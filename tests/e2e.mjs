@@ -1,0 +1,197 @@
+// Browser checks on index.html: no JS errors, every tab renders, the main flows write schema v2 data,
+// backup round trip, old-format restore, bad pastes change nothing, migration on load is idempotent.
+// Run: npm run e2e
+//   PLAYWRIGHT_CORE  path to a playwright-core (or playwright) install, if it isn't resolvable from here
+//   CHROME_PATH      a Chromium or headless shell binary, if the one playwright expects isn't installed
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+let pw;
+for (const m of [process.env.PLAYWRIGHT_CORE, 'playwright-core', 'playwright'].filter(Boolean)) { try { pw = require(m); break; } catch (e) {} }
+if (!pw) { console.log('SKIPPED: playwright-core not found. Set PLAYWRIGHT_CORE.'); process.exit(0); }
+
+const url = new URL('../index.html', import.meta.url).href;
+const fixture = n => readFileSync(new URL('fixtures/' + n, import.meta.url), 'utf8');
+const exe = process.env.CHROME_PATH;
+const browser = await pw.chromium.launch(exe ? { executablePath: exe } : {});
+let failed = 0, passed = 0;
+
+async function page(init) {
+  const ctx = await browser.newContext();
+  // Google Fonts are not needed for the checks and would make the run depend on the network.
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const p = await ctx.newPage();
+  p.errs = [];
+  p.on('pageerror', e => p.errs.push(e.message));
+  p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) p.errs.push(m.text()); });
+  if (init) await p.addInitScript(init.fn, init.arg);
+  await p.goto(url);
+  return p;
+}
+const store = p => p.evaluate(() => JSON.parse(localStorage.getItem('exhale.v1')));
+const list = (S, t) => Object.values(S.months).flatMap(m => m[t] || []);
+async function check(name, fn) {
+  try { await fn(); passed++; console.log('ok   ' + name); }
+  catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).toString().split('\n').slice(0, 4).join('\n     ')); }
+}
+async function restore(p, text) {
+  await p.click('[data-act=settings]');
+  await p.fill('#rs', text);
+  await p.click('[data-act=restore]');
+}
+
+await check('first run: no errors, schema v2 stored, every tab renders', async () => {
+  const p = await page();
+  const S = await store(p);
+  assert.equal(S.core.v, 2);
+  for (const t of ['session', 'free', 'plan', 'prods', 'guide']) {
+    await p.click('nav button[data-tab=' + t + ']');
+    assert.equal(await p.getAttribute('main section', 'data-screen'), t);
+  }
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('session, SOS, slip, postpone, step down, kit flows write v2 records', async () => {
+  const p = await page();
+  await p.click('nav button[data-tab=session]');
+  await p.click('[data-act=start]');
+  for (let i = 0; i < 3; i++) await p.click('#pad');
+  await p.click('[data-act=endSession]');
+  await p.click('[data-act=tagSession][data-tag=Boredom]');
+  await p.click('[data-act=sos]');
+  await p.click('#sos [data-act=sosClose]');
+  await p.click('[data-act=sos]');
+  await p.click('#sos [data-act=sosEnd][data-ok="1"]');
+  await p.click('nav button[data-tab=free]');
+  await p.click('[data-act=slip]');
+  await p.click('#slipTags button:has-text("Vape empty")');
+  await p.click('#slipTags button:has-text("Stress")');
+  await p.click('[data-act=slipSave]');
+  await p.click('nav button[data-tab=plan]');
+  await p.click('[data-act=postpone]');
+  await p.click('[data-act=advance]');
+  assert.match(await p.textContent('#sheet'), /Not all readiness checks are green yet/);
+  await p.click('[data-act=advanceGo]');
+  await p.click('nav button[data-tab=prods]');
+  await p.click('[data-act=fitted] >> nth=0');
+  const S = await store(p);
+  const [s] = list(S, 's');
+  assert.equal(s.p, 3);
+  assert.equal(s.pod, 'pod-06');
+  assert.equal(s.mg, 20);
+  assert.equal(s.trigger, 'Phone/bored');
+  assert.deepEqual(list(S, 'c').map(c => c.outcome).sort(), ['closed', 'passed']);
+  const [x] = list(S, 'x');
+  assert.equal(x.hadVape, 'empty');
+  assert.equal(x.trigger, 'Stress');
+  assert.equal(S.core.plan.history.length, 2);
+  assert.equal(S.core.plan.history[0].postpones.length, 1);
+  assert.equal(S.core.plan.history[1].step, 'step1');
+  assert.equal(list(S, 'p').length, 3);
+  await p.click('nav button[data-tab=plan]');
+  assert.match(await p.textContent('main'), /Step 1/);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('backup round trip restores the same data', async () => {
+  const p = await page();
+  await p.click('[data-act=start]');
+  await p.click('#pad');
+  await p.click('[data-act=endSession]');
+  await p.click('[data-act=closeSheet] >> nth=0');
+  await p.click('[data-act=settings]');
+  const text = await p.inputValue('#bk');
+  const bk = JSON.parse(text);
+  assert.equal(bk.app, 'exhale');
+  assert.equal(bk.v, 2);
+  await p.click('[data-act=closeSheet] >> nth=-1');
+  await p.evaluate(() => { localStorage.clear(); });
+  await p.reload();
+  assert.equal(list(await store(p), 's').length, 0);
+  await restore(p, text);
+  await p.click('[data-act=restoreGo]');
+  const S = await store(p);
+  assert.deepEqual(list(S, 's'), list(bk, 's'));
+  assert.deepEqual(S.core.plan, bk.core.plan);
+  assert.deepEqual(S.core.prods, bk.core.prods);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('bad pastes show a message and change nothing', async () => {
+  const p = await page();
+  await p.click('[data-act=start]');
+  await p.click('#pad');
+  await p.click('[data-act=endSession]');
+  await p.click('[data-act=closeSheet] >> nth=0');
+  const before = JSON.stringify(await store(p));
+  for (const t of ['garbage', '{"app":"exhale"', '{"app":"other","core":{"set":{}}}', '']) {
+    await restore(p, t);
+    assert.match(await p.textContent('#toast'), /doesn't look like|different app|couldn't be read/);
+    assert.equal(await p.locator('[data-act=restoreGo]').count(), 0, 'no confirm for a bad paste');
+    await p.click('[data-act=closeSheet] >> nth=-1');
+  }
+  assert.equal(JSON.stringify(await store(p)), before);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('restore a backup from the original web app (main)', async () => {
+  const p = await page();
+  const raw = fixture('main-backup.json');
+  await restore(p, 'Here is my backup:\n' + raw);
+  await p.click('[data-act=restoreGo]');
+  const S = await store(p);
+  const old = JSON.parse(raw);
+  assert.equal(S.core.v, 2);
+  assert.equal(S.core.set.quit, old.core.set.quit);
+  assert.equal(list(S, 's').length, 1);
+  assert.equal(list(S, 's')[0].tag, 'Boredom');
+  assert.equal(S.core.legacy.plan.phases.length, 5);
+  for (const t of ['session', 'free', 'plan', 'prods']) await p.click('nav button[data-tab=' + t + ']');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('migration on load: v1 storage upgraded once, copy kept, reload changes nothing', async () => {
+  const raw = JSON.parse(fixture('android-v1-backup.json'));
+  const v1 = JSON.stringify({ core: raw.core, months: raw.months });
+  const p = await page({ fn: v => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('exhale.v1', v); sessionStorage.setItem('seeded', '1'); } }, arg: v1 });
+  const a = await store(p);
+  assert.equal(a.core.v, 2);
+  assert.equal(a.core.set.theme, 'aero');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'aero');
+  assert.equal(await p.evaluate(() => localStorage.getItem('exhale.v1.pre2')), v1);
+  await p.reload();
+  const b = await store(p);
+  const strip = S => { const c = JSON.parse(JSON.stringify(S)); delete c.core.u; delete c.core.set.lastOpen; for (const m of Object.values(c.months)) delete m.u; return c; };
+  assert.deepEqual(strip(b), strip(a));
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('unreadable storage is kept aside, app starts fresh', async () => {
+  const p = await page({ fn: () => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('exhale.v1', '{"core":'); sessionStorage.setItem('seeded', '1'); } } });
+  assert.equal(await p.evaluate(() => localStorage.getItem('exhale.broken')), '{"core":');
+  assert.equal((await store(p)).core.v, 2);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('theme switch survives a reload', async () => {
+  const p = await page();
+  await p.click('[data-act=settings]');
+  await p.click('[data-act=theme][data-v=aero]');
+  await p.reload();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'aero');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await browser.close();
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

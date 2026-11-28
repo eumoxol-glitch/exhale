@@ -1,0 +1,9 @@
+{
+  "name": "exhale",
+  "private": true,
+  "description": "Test scripts only. The app itself is index.html and needs no build.",
+  "scripts": {
+    "test": "TZ=Europe/Berlin node --test tests/core.test.mjs",
+    "e2e": "node tests/e2e.mjs"
+  }
+}

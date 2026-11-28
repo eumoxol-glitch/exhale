@@ -1,0 +1,163 @@
+{
+ "app": "exhale",
+ "v": 1,
+ "at": 1795900894938,
+ "core": {
+  "u": 1795900894934,
+  "set": {
+   "quit": 1795820400000,
+   "cpd": 20,
+   "pack": 10,
+   "per": 20,
+   "limP": 12,
+   "limM": 10,
+   "vib": true,
+   "snd": true,
+   "popMode": "auto",
+   "theme": "aero",
+   "cur": "mx0x0ucggv6nda",
+   "lastBackup": 0,
+   "restored": 0
+  },
+  "plan": {
+   "start": 1795820400000,
+   "phases": [
+    {
+     "id": "mx0x0ucgsrsy3h",
+     "name": "Settle in",
+     "mg": 20,
+     "weeks": 6,
+     "target": 16,
+     "adj": 7,
+     "post": 1,
+     "note": "Stay on 20 mg. The only job right now is no cigarettes. Vape in sessions, not all day."
+    },
+    {
+     "id": "mx0x0ucgqp5978",
+     "name": "First step down",
+     "mg": 10,
+     "weeks": 6,
+     "target": 12,
+     "adj": 0,
+     "post": 0,
+     "note": "Switch to 10 mg (12 mg is fine too). The first few days may feel a little hungrier; it settles in 1 to 2 weeks."
+    },
+    {
+     "id": "mx0x0ucga4et9e",
+     "name": "Low",
+     "mg": 5,
+     "weeks": 6,
+     "target": 9,
+     "adj": 0,
+     "post": 0,
+     "note": "Move to 5 or 6 mg. From here, habit matters more than nicotine: keep sessions short and spaced."
+    },
+    {
+     "id": "mx0x0ucg7hjipd",
+     "name": "Zero nicotine",
+     "mg": 0,
+     "weeks": 4,
+     "target": 5,
+     "adj": 0,
+     "post": 0,
+     "note": "0 mg liquid. You keep the ritual and the hand-to-mouth habit while the nicotine is gone."
+    },
+    {
+     "id": "mx0x0ucgvwenwr",
+     "name": "Vape-free",
+     "mg": 0,
+     "weeks": 0,
+     "target": 0,
+     "adj": 0,
+     "post": 0,
+     "note": "Put the device away. Keeping it in a drawer for a while is fine if it feels safer."
+    }
+   ]
+  },
+  "prods": [
+   {
+    "id": "mx0x0ucggv6nda",
+    "kind": "liquid",
+    "name": "Citrus",
+    "flav": "Citrus / fruit",
+    "mg": 20,
+    "pod": "0.6 Ω pod",
+    "price": null,
+    "rate": 0,
+    "again": false,
+    "notes": "Nic salt. Lives in the 0.6 Ω pod."
+   },
+   {
+    "id": "mx0x0ucg778y0t",
+    "kind": "liquid",
+    "name": "Red tobacco",
+    "flav": "Tobacco",
+    "mg": 20,
+    "pod": "0.8 Ω pod",
+    "price": null,
+    "rate": 0,
+    "again": false,
+    "notes": "A bit harsh, but I like that it tastes neutral. Lives in the 0.8 Ω pod."
+   },
+   {
+    "id": "mx0x0ucge6n41m",
+    "kind": "pod",
+    "name": "Luxe Q3 pod 0.6 Ω",
+    "flav": "Citrus pod",
+    "mg": null,
+    "pod": "0.6 Ω",
+    "price": null,
+    "rate": 0,
+    "again": false,
+    "notes": "Lower resistance: warmer, more vapour per puff.",
+    "fitted": 1795900894934
+   },
+   {
+    "id": "mx0x0ucgr5t04u",
+    "kind": "pod",
+    "name": "Luxe Q3 pod 0.8 Ω",
+    "flav": "Tobacco pod",
+    "mg": null,
+    "pod": "0.8 Ω",
+    "price": null,
+    "rate": 0,
+    "again": false,
+    "notes": "Slightly cooler and gentler per puff.",
+    "fitted": 1795820400000
+   }
+  ]
+ },
+ "months": {
+  "2026-11": {
+   "u": 1795900894701,
+   "s": [
+    {
+     "id": "mx0x0upqxyw48q",
+     "t": 1795900894069,
+     "e": 1795900894334,
+     "p": 4,
+     "d": 0,
+     "prod": "mx0x0ucggv6nda",
+     "tag": "Boredom"
+    }
+   ],
+   "x": [
+    {
+     "id": "mx0x0ux4qjyxi1",
+     "t": 1795900894600,
+     "tag": "Social, Vape empty",
+     "note": "test note"
+    }
+   ],
+   "c": [
+    {
+     "id": "mx0x0uzx9imnsc",
+     "t": 1795900894701,
+     "ok": true
+    }
+   ],
+   "b": [],
+   "del": []
+  }
+ }
+}

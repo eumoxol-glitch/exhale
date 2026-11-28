@@ -1,0 +1,457 @@
+// Unit tests for the data layer and step-down rules (the <script id="exhale-core"> block in index.html).
+// Run: npm test   (or: TZ=Europe/Berlin node --test tests/)
+process.env.TZ = 'Europe/Berlin';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadCore } from './load-core.mjs';
+
+const C = loadCore();
+const fixture = n => readFileSync(new URL('fixtures/' + n, import.meta.url), 'utf8');
+const D = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
+const json = o => JSON.stringify(o);
+// values from the VM have other prototypes: compare plain copies
+const deq = (a, b, m) => assert.deepEqual(a === undefined ? a : JSON.parse(JSON.stringify(a)), b, m);
+const QUIT = D(2026, 11, 28, 0);
+
+// A fresh state on the owner defaults, with the clock at `now`.
+function state(now = D(2026, 11, 28)) { return C.fresh(now); }
+// Check-ins for the 7 days before `now` (about each day), with per-day overrides.
+function checkins(st, now, o = {}, days = 7) {
+  for (let i = days; i >= 1; i--) {
+    const day = C.dk(C.addDays(now, -i));
+    C.logCheckin(st, C.addDays(now, -i + 1) - 3600e3 * 4, Object.assign({ day, urge: 1, stress: false, close: false, cigs: 0 }, typeof o === 'function' ? o(i) : o));
+  }
+}
+// Sessions: `puffs` per day on one pod, for days [from, to).
+function sessions(st, pod, from, to, puffs) {
+  for (let t = C.dayStart(from); t < C.dayStart(to); t = C.addDays(t, 1)) {
+    const p = typeof puffs === 'function' ? puffs(t) : puffs;
+    C.add(st, 's', { id: 's' + pod + t, t: t + 10 * 3600e3, e: t + 10 * 3600e3 + 6e5, p, d: 0, prod: '', pod, mg: 20, tag: '', trigger: '' });
+  }
+}
+function refills(st, pod, from, to, mlPerDay, liquid = 'liq-citrus') {
+  for (let t = C.dayStart(from); t < C.dayStart(to); t = C.addDays(t, 1))
+    C.add(st, 'r', { id: 'r' + pod + t, t: t + 9 * 3600e3, ml: mlPerDay, mg: 20, pod, liquid });
+}
+
+test('fresh state: schema 2, settle first, first step due 20 Feb 2027', () => {
+  const st = state();
+  assert.equal(st.core.v, 2);
+  assert.equal(C.current(st).step.id, 'settle');
+  assert.equal(C.current(st).step.minDays, 84);
+  assert.equal(C.dk(C.dueAt(st)), '2027-02-20');
+  deq(C.defaultSteps().map(s => s.mg), [20, 10, 6, 3, 0, 0]);
+  deq(C.defaultSteps()[1].options, [10, 12]);
+  assert.equal(C.defaultSteps()[3].skippable, true);
+  assert.equal(C.items(st, 'p').length, 2, 'both pods have a fitted event');
+});
+
+test('migration is idempotent on fresh, main and android v1 data', () => {
+  const now = D(2026, 11, 29);
+  for (const raw of [json(state()), fixture('main-backup.json'), fixture('android-v1-backup.json')]) {
+    const once = C.migrate(JSON.parse(raw), now);
+    const twice = C.migrate(JSON.parse(json(once)), now + 5 * 864e5);
+    assert.equal(json(twice), json(once));
+    assert.equal(json(C.migrate(once, now)), json(once));
+  }
+});
+
+test('migrate main web app backup (v1)', () => {
+  const raw = JSON.parse(fixture('main-backup.json'));
+  const before = json(raw);
+  const st = C.migrate(raw, D(2026, 11, 29));
+  assert.equal(json(raw), before, 'input not mutated');
+  assert.equal(st.core.v, 2);
+  assert.equal(st.core.set.theme, 'main');
+  assert.equal(st.core.set.quit, raw.core.set.quit);
+  assert.ok(st.core.legacy.plan.phases.length === 5, 'old plan kept for reference');
+  assert.equal(st.core.plan.history.length, 1);
+  assert.equal(C.current(st).step.id, 'settle');
+  assert.equal(C.current(st).entry.postpones.length, 0, 'old postpone counts dropped');
+  const [s] = C.items(st, 's');
+  assert.equal(s.tag, 'Boredom', 'old tag kept verbatim');
+  assert.equal(s.trigger, 'Phone/bored');
+  assert.ok(s.pod, 'session got the pod of its liquid');
+  assert.equal(C.prod(st, s.pod).kind, 'pod');
+  assert.equal(s.mg, 20);
+  const [x] = C.items(st, 'x');
+  assert.equal(x.trigger, 'With smokers');
+  assert.equal(x.hadVape, 'empty');
+  assert.equal(x.note, 'test note');
+  const [c] = C.items(st, 'c');
+  assert.equal(c.outcome, 'passed');
+  for (const p of C.pods(st)) { assert.ok(C.podFitted(st, p.id) > 0); assert.equal(p.fitted, undefined); assert.ok(p.ohm === 0.6 || p.ohm === 0.8); }
+  for (const l of C.liquids(st)) assert.ok(C.prod(st, l.podId), 'liquid linked to its pod');
+  // the pod refitted in the old app has two events: quit date and the refit
+  assert.equal(C.items(st, 'p').length, 2);
+});
+
+test('migrate android v1 backup keeps the theme', () => {
+  const st = C.migrate(JSON.parse(fixture('android-v1-backup.json')), D(2026, 11, 29));
+  assert.equal(st.core.set.theme, 'aero');
+});
+
+test('migrate maps an old mid-plan phase onto the new steps', () => {
+  const now = D(2027, 2, 1); // second old phase (12 mg) runs 12 Jan to 23 Feb
+  const start = D(2026, 12, 1, 0);
+  const old = { app: 'exhale', v: 1, core: { set: { quit: start }, plan: { start, phases: [
+    { id: 'a', name: 'Settle in', mg: 20, weeks: 6, target: 16, adj: 0, post: 0 },
+    { id: 'b', name: 'First', mg: 12, weeks: 6, target: 12, adj: 0, post: 2 },
+    { id: 'c', name: 'Low', mg: 5, weeks: 6, target: 9, adj: 0, post: 0 },
+    { id: 'd', name: 'Vape-free', mg: 0, weeks: 0, target: 0, adj: 0, post: 0 }] }, prods: [] }, months: {} };
+  const st = C.migrate(old, now);
+  const cur = C.current(st);
+  assert.equal(cur.step.id, 'step1');
+  assert.equal(cur.entry.mg, 12);
+  assert.equal(cur.entry.start, start + 42 * 864e5);
+  // in the old 5 mg phase: nearest new strength is 6 mg
+  assert.equal(C.current(C.migrate(old, D(2027, 3, 1))).step.id, 'step2');
+  // past the whole old plan: open-ended last phase maps to "stop"
+  assert.equal(C.current(C.migrate(old, D(2028, 1, 1))).step.id, 'stop');
+});
+
+test('migrate refuses newer schema and junk, fills gaps in partial data', () => {
+  assert.throws(() => C.migrate({ core: { v: 3, set: {} }, months: {} }, 0), /newer/);
+  assert.throws(() => C.migrate({ foo: 1 }, 0), /no-core/);
+  assert.throws(() => C.migrate([], 0), /not-object/);
+  const st = C.migrate({ core: { set: { quit: 'x', cpd: -4 } }, months: { 'junk': 1, '2026-12': { s: [{ t: 'bad' }, { t: 5, p: '3' }, null] } } }, 1000);
+  assert.equal(st.core.set.quit, 1000);
+  assert.equal(st.core.set.cpd, 1);
+  assert.equal(st.months.junk, undefined);
+  assert.equal(st.months['2026-12'].s.length, 1);
+  assert.equal(st.months['2026-12'].s[0].p, 3);
+  assert.ok(st.months['2026-12'].s[0].id);
+});
+
+test('checkBackup: bad pastes are rejected with a message and change nothing', () => {
+  for (const t of ['', 'hello', '{"app":"exhale"', '{"app":"other","core":{"set":{}}}', '[1,2]', '{"app":"exhale","core":{"v":9,"set":{}}}', 'null']) {
+    const r = C.checkBackup(t, 0);
+    assert.equal(r.ok, false, t);
+    assert.ok(r.message && !/—/.test(r.message), 'has a message without em dash');
+  }
+  assert.match(C.checkBackup('{"app":"exhale","core":{"v":9,"set":{}}}', 0).message, /newer/);
+});
+
+test('checkBackup: accepts current, main and mail-wrapped backups', () => {
+  const now = D(2026, 12, 2);
+  const cur = json(C.backup(state(), now));
+  assert.equal(C.checkBackup(cur, now).ok, true);
+  const m = C.checkBackup(fixture('main-backup.json'), now);
+  assert.equal(m.ok, true);
+  assert.equal(m.info.from, 1);
+  assert.equal(m.info.counts.s, 1);
+  const wrapped = 'Exhale backup\n\n' + fixture('main-backup.json') + '\n\nSent from my phone';
+  assert.equal(C.checkBackup(wrapped, now).ok, true);
+  assert.equal(C.checkBackup('﻿' + cur, now).ok, true);
+});
+
+test('backup round trip is lossless', () => {
+  const now = D(2026, 12, 5);
+  const st = state(now);
+  C.logSlip(st, now, { trigger: 'Alcohol', hadVape: 'no', next: 'leave early' });
+  C.logCheckin(st, now, { urge: 2, stress: true, close: false, alcohol: true, conf: 8 });
+  C.logRefill(st, now, { pod: 'pod-06' });
+  C.addPlan(st, now, { trigger: 'Coffee', text: 'If coffee, then walk first' });
+  const back = C.checkBackup(json(C.backup(st, now)), now);
+  assert.equal(json(back.data), json(st));
+});
+
+test('mix helper and strength', () => {
+  assert.equal(C.mixMg({ a: 6, b: 0, ra: 1, rb: 1 }), 3);
+  assert.equal(C.mixMg({ a: 20, b: 0, ra: 1, rb: 3 }), 5);
+  assert.equal(C.mixMg({ a: 6, b: 0, ra: 0, rb: 0 }), null);
+  assert.equal(C.liquidMg({ mg: 20, mix: { a: 12, b: 6, ra: 1, rb: 1 } }), 9);
+  assert.equal(C.liquidMg({ mg: 20, mix: null }), 20);
+  assert.equal(C.inBetweenMg(20, 10), 12);
+  assert.equal(C.inBetweenMg(10, 6), 8);
+  deq(C.STRENGTH_PRESETS, [20, 12, 10, 6, 3, 0]);
+});
+
+test('check-in: one per day, editable; confidence keeps its time', () => {
+  const now = D(2026, 12, 6);
+  const st = state(now);
+  C.logCheckin(st, now, { urge: 2 });
+  C.logCheckin(st, now + 6e5, { urge: 4, conf: 7 });
+  const ks = C.items(st, 'k');
+  assert.equal(ks.length, 1);
+  assert.equal(ks[0].day, '2026-12-05');
+  assert.equal(ks[0].urge, 4);
+  deq(C.latestConfidence(st), { value: 7, t: now + 6e5 });
+  assert.equal(C.URGE_LABELS[3], 'strong');
+});
+
+test('smoke-free days: a slip costs one day; away days pause until answered', () => {
+  const st = state();
+  assert.equal(C.smokeFreeDays(st, D(2026, 11, 28)).days, 1);
+  assert.equal(C.smokeFreeDays(st, D(2026, 12, 7)).days, 10);
+  C.logSlip(st, D(2026, 12, 3), {});
+  assert.equal(C.smokeFreeDays(st, D(2026, 12, 7)).days, 9);
+  // last open 7 Dec, next open 12 Dec: 8 to 11 Dec unconfirmed
+  st.core.set.lastOpen = D(2026, 12, 7);
+  const a = C.markAway(st, D(2026, 12, 12));
+  deq([a.from, a.to], ['2026-12-08', '2026-12-11']);
+  deq(C.smokeFreeDays(st, D(2026, 12, 12)), { days: 10, paused: 4, total: 15 });
+  C.confirmAway(st, D(2026, 12, 12), { '2026-12-09': 2 });
+  assert.equal(st.core.away.length, 0);
+  assert.equal(C.smokeFreeDays(st, D(2026, 12, 12)).days, 13);
+  assert.ok(C.items(st, 'x').filter(x => x.unknownTime).length === 2);
+  // a 2-day gap is not "away"
+  st.core.set.lastOpen = D(2026, 12, 12);
+  assert.equal(C.markAway(st, D(2026, 12, 15)), null);
+});
+
+test('savings are net of kit and liquid spend', () => {
+  const st = state();
+  C.add(st, 'b', { id: 'b1', t: D(2026, 11, 29), pid: 'liq-citrus', name: 'Citrus', price: 5, qty: 1 });
+  C.logSlip(st, D(2026, 11, 30), {});
+  const s = C.savings(st, QUIT + 10 * 864e5);
+  assert.equal(s.notSmoked, 199);
+  assert.equal(s.notSpent, 99.5);
+  assert.equal(s.net, 94.5);
+});
+
+test('holidays and low stock before Sundays and holidays', () => {
+  deq(C.germanHolidays(2027).map(h => h.day), ['2027-01-01', '2027-03-26', '2027-03-29', '2027-05-01', '2027-05-06', '2027-05-17', '2027-10-03', '2027-12-25', '2027-12-26']);
+  assert.equal(C.dk(C.easter(2026)), '2026-04-05');
+  assert.equal(C.closedReason(D(2026, 12, 6)), 'Sunday');
+  assert.equal(C.closedReason(D(2026, 12, 25)), '1. Weihnachtstag');
+  assert.equal(C.closedReason(D(2026, 12, 23)), null);
+  const st = state();
+  const fri = D(2026, 12, 4);
+  deq(C.lowStock(st, fri), [], 'no stock count, no warning');
+  C.setStock(st, D(2026, 11, 20), 'liq-citrus', 0, 5);
+  refills(st, 'pod-06', D(2026, 11, 21), fri, 1); // 1 ml a day
+  // 5 ml counted, 13 ml used since: 0 left
+  assert.equal(C.lowStock(st, fri)[0].reason, 'empty');
+  C.setStock(st, D(2026, 12, 3, 23), 'liq-citrus', 0, 2.5);
+  const l = C.lowStock(st, fri)[0];
+  assert.equal(l.closedFrom, '2026-12-06');
+  assert.equal(l.reopen, '2026-12-07');
+  assert.equal(l.reason, 'beforeClosed', '2.5 ml, about 1 ml a day, 3 days to Monday');
+  // buying a bottle fixes it
+  C.add(st, 'b', { id: 'b2', t: D(2026, 12, 4, 9), pid: 'liq-citrus', name: 'Citrus', price: 5, qty: 1 });
+  assert.equal(C.lowStock(st, fri)[0].low, false);
+  // Christmas: 25 and 26 Dec 2026 (Fri, Sat) then Sunday 27: reopen Monday 28
+  const x = C.lowStock(st, D(2026, 12, 23))[0];
+  assert.equal(x.closedFrom, '2026-12-25');
+  assert.equal(x.reopen, '2026-12-28');
+});
+
+test('per-pod stats never pool pods; refills give nicotine per week', () => {
+  const now = D(2026, 12, 10);
+  const st = state(now);
+  sessions(st, 'pod-06', D(2026, 12, 4), D(2026, 12, 11), 60);
+  sessions(st, 'pod-08', D(2026, 12, 4), D(2026, 12, 11), 20);
+  sessions(st, '', D(2026, 12, 4), D(2026, 12, 11), 99);
+  refills(st, 'pod-06', D(2026, 12, 4), D(2026, 12, 11), 2);
+  const ps = C.podStats(st, now, 7);
+  assert.equal(ps['pod-06'].puffsPerDay, 60);
+  assert.equal(ps['pod-08'].puffsPerDay, 20);
+  assert.equal(Object.keys(ps).length, 2);
+  const n = C.nicotineWeek(st, now);
+  assert.equal(n.week.ml, 14);
+  assert.equal(n.week.mg, 280);
+  assert.equal(n.prev.ml, 0);
+});
+
+test('if-then plans: at most 3', () => {
+  const st = state();
+  for (let i = 0; i < 5; i++) C.addPlan(st, i, { trigger: 'Coffee', text: 'Plan ' + i });
+  assert.equal(st.core.plans.length, 3);
+  assert.equal(C.plansFor(st, 'Coffee').length, 3);
+  assert.equal(C.addPlan(st, 9, { trigger: 'Stress', text: 'x' }), null);
+});
+
+/* ---------- step-down rules ---------- */
+const DAY84 = D(2027, 2, 20, 9);
+
+test('canStepDown: ready at day 84 with good check-ins', () => {
+  const st = state();
+  checkins(st, DAY84, i => (i === 2 ? { conf: 8 } : {}));
+  const r = C.canStepDown(st, DAY84);
+  assert.equal(r.ok, true, json(r.failing));
+  assert.equal(r.due, true);
+  assert.equal(r.next.id, 'step1');
+  deq(r.rules.map(x => x.id), ['smokeFree', 'minDays', 'noCigs', 'checkins', 'urge', 'confidence', 'stress']);
+});
+
+test('canStepDown: each rule fails with its reason', () => {
+  const cases = [
+    ['smokeFree', st => C.logSlip(st, D(2026, 12, 20), {}), 'red'],
+    ['noCigs', st => C.logSlip(st, D(2027, 2, 12), {}), 'red'],
+    ['checkins', st => { for (const k of C.items(st, 'k').slice(0, 3)) C.remove(st, 'k', k.id); }, 'amber'],
+    ['urge', st => checkins(st, DAY84, i => (i <= 2 ? { urge: 3 } : {})), 'red'],
+    ['confidence', st => checkins(st, DAY84, i => (i === 2 ? { conf: 6 } : {})), 'red'],
+    ['stress', st => checkins(st, DAY84, i => (i <= 3 ? { stress: true } : {})), 'red'],
+  ];
+  for (const [id, change, status] of cases) {
+    const st = state();
+    checkins(st, DAY84, i => (i === 2 ? { conf: 8 } : {}));
+    change(st);
+    const r = C.canStepDown(st, DAY84);
+    assert.equal(r.ok, false, id);
+    const f = r.failing.find(x => x.id === id);
+    assert.ok(f, id + ' should fail: ' + json(r.failing));
+    assert.equal(f.status, status, id);
+    assert.ok(f.text && !/—/.test(f.text));
+  }
+});
+
+test('canStepDown: confidence older than 7 days is amber; one strong-urge day is fine', () => {
+  const st = state();
+  C.logCheckin(st, D(2027, 2, 10), { day: '2027-02-09', conf: 9 });
+  checkins(st, DAY84, i => (i === 1 ? { urge: 5 } : {}));
+  const r = C.canStepDown(st, DAY84);
+  deq(r.failing.map(f => f.id + ':' + f.status), ['confidence:amber']);
+  assert.match(r.failing[0].text, /No confidence answer/);
+});
+
+test('confidence failure names the day', () => {
+  const st = state();
+  checkins(st, DAY84, i => (i === 6 ? { conf: 6 } : {}));
+  const f = C.canStepDown(st, DAY84).failing.find(x => x.id === 'confidence');
+  assert.match(f.text, /^Confidence was 6 on \w+day \(needs 7\)\.$/);
+});
+
+test('unanswered away days in the last 14 make the cigarette rule amber', () => {
+  const st = state();
+  checkins(st, DAY84, i => (i === 2 ? { conf: 8 } : {}));
+  st.core.away.push({ from: '2027-02-10', to: '2027-02-12', t: 0 });
+  const f = C.canStepDown(st, DAY84).failing;
+  deq(f.map(x => x.id + ':' + x.status), ['noCigs:amber']);
+});
+
+test('auto postpone: due and not ready moves the step a week, once', () => {
+  const st = state();
+  checkins(st, DAY84, i => (i === 2 ? { conf: 5 } : {}));
+  const p = C.autoPostpone(st, DAY84);
+  assert.ok(p);
+  deq(p.reasons, ['confidence']);
+  assert.equal(C.dk(p.until), '2027-02-27');
+  assert.equal(C.autoPostpone(st, DAY84 + 3600e3), null, 'not again within the week');
+  assert.equal(C.dk(C.dueAt(st)), '2027-02-27');
+  assert.equal(C.canStepDown(st, DAY84).due, false);
+  // not due yet: nothing happens
+  const st2 = state();
+  assert.equal(C.autoPostpone(st2, D(2027, 1, 10)), null);
+  // manual postpone adds a week to the due date
+  const st3 = state();
+  C.applyPostpone(st3, D(2027, 1, 10));
+  assert.equal(C.dk(C.dueAt(st3)), '2027-02-27');
+});
+
+test('a cigarette in Settle pushes the first step to 84 days after it', () => {
+  const st = state();
+  C.logSlip(st, D(2027, 1, 5, 20), {});
+  assert.equal(C.dk(C.dueAt(st)), '2027-03-30');
+});
+
+// Step down on 20 Feb 2027 using the 0.6 pod; 14 days before at 60 puffs/day and 2 ml/day.
+function stepped(after) {
+  const st = state();
+  sessions(st, 'pod-06', D(2027, 2, 6), DAY84, 60);
+  refills(st, 'pod-06', D(2027, 2, 6), DAY84, 2);
+  checkins(st, DAY84, i => (i === 2 ? { conf: 8 } : {}));
+  C.applyStepDown(st, DAY84, { mg: 10 });
+  if (after) after(st);
+  return st;
+}
+
+test('step down records history with pod and mg', () => {
+  const st = stepped();
+  const cur = C.current(st);
+  assert.equal(cur.step.id, 'step1');
+  assert.equal(cur.entry.mg, 10);
+  assert.equal(cur.entry.pod, 'pod-06', 'most used pod in the last 14 days');
+  assert.equal(cur.entry.by, 'down');
+  assert.equal(st.core.plan.history[0].end, DAY84);
+  assert.equal(C.dk(C.dueAt(st)), '2027-03-13');
+});
+
+test('compensation: pending before day 8, then 1.3x on puffs or ml', () => {
+  const day = n => C.addDays(DAY84, n - 1);
+  const pend = stepped(st => sessions(st, 'pod-06', DAY84, day(8), 90));
+  assert.equal(C.compensation(pend, day(7)).pending, true);
+  // within range: 70 puffs, 2 ml
+  const ok = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 70); refills(st, 'pod-06', DAY84, day(8), 2); });
+  const c1 = C.compensation(ok, day(8));
+  assert.equal(c1.known, true);
+  assert.equal(c1.over, false);
+  assert.equal(Math.round(c1.puffs.ratio * 100), 117);
+  // puffs over: 85 a day is 1.42x
+  const hi = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 85); refills(st, 'pod-06', DAY84, day(8), 2); });
+  const c2 = C.compensation(hi, day(8));
+  assert.equal(c2.over, true);
+  assert.equal(c2.puffs.over, true);
+  assert.equal(c2.ml.over, false);
+  const rule = C.readiness(hi, day(8)).find(r => r.id === 'compensation');
+  assert.equal(rule.status, 'red');
+  assert.match(rule.text, /42% more/);
+  // ml over alone also counts
+  const ml = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 60); refills(st, 'pod-06', DAY84, day(8), 3); });
+  assert.equal(C.compensation(ml, day(8)).over, true);
+  assert.equal(C.compensation(ml, day(8)).puffs.over, false);
+});
+
+test('compensation: other pod is ignored; first 2 days after a new pod are left out', () => {
+  const day = n => C.addDays(DAY84, n - 1);
+  const other = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 60); sessions(st, 'pod-08', DAY84, day(8), 200); });
+  assert.equal(C.compensation(other, day(8)).over, false);
+  // a coil change on day 3: days 3 and 4 run hot, but they are left out
+  const coil = stepped(st => {
+    sessions(st, 'pod-06', DAY84, day(8), t => (t >= C.dayStart(day(3)) && t < C.dayStart(day(5)) ? 300 : 62));
+    C.logNewPod(st, day(3), 'pod-06');
+  });
+  const c = C.compensation(coil, day(8));
+  assert.equal(c.puffs.nowDays, 5);
+  assert.equal(c.over, false);
+});
+
+test('compensation still high at day 21 suggests an in-between strength or a step back', () => {
+  const day = n => C.addDays(DAY84, n - 1);
+  const st = stepped(st => sessions(st, 'pod-06', DAY84, day(22), 90));
+  const c = C.compensation(st, day(21));
+  assert.equal(c.persistent, true);
+  deq(c.suggest, { inBetweenMg: 12, stepBack: true });
+  assert.equal(C.canStepDown(st, day(22)).failing.some(f => f.id === 'compensation'), true);
+});
+
+test('no compensation check in Settle or after a step back', () => {
+  assert.equal(C.compensation(state(), DAY84).applies, false);
+  const st = stepped();
+  C.applyStepBack(st, C.addDays(DAY84, 3));
+  assert.equal(C.compensation(st, C.addDays(DAY84, 12)).applies, false);
+});
+
+test('step back: offered after a cigarette or 2+ near misses; resets the step clock only', () => {
+  const st = stepped();
+  const d5 = C.addDays(DAY84, 5);
+  assert.equal(C.stepBackOffer(st, d5).offer, false);
+  C.logSlip(st, C.addDays(DAY84, 4), {});
+  deq(C.stepBackOffer(st, d5).reasons, ['cigarette']);
+  const st2 = stepped(s => { C.logCheckin(s, C.addDays(DAY84, 2), { close: true }); C.logCheckin(s, C.addDays(DAY84, 3), { close: true }); });
+  deq(C.stepBackOffer(st2, C.addDays(DAY84, 4)).reasons, ['closeCalls']);
+  assert.equal(C.stepBackOffer(state(), DAY84).offer, false, 'never in Settle');
+  const before = C.smokeFreeDays(st, d5).days;
+  const e = C.applyStepBack(st, d5);
+  assert.equal(e.step, 'settle');
+  assert.equal(e.mg, 20);
+  assert.equal(e.by, 'back');
+  assert.equal(C.smokeFreeDays(st, d5).days, before, 'smoke-free days unaffected');
+  assert.equal(C.applyStepBack(st, d5), null, 'nothing below Settle');
+});
+
+test('skippable step and the last step', () => {
+  const st = state();
+  st.core.plan.history[0].step = 'step2';
+  const e = C.applyStepDown(st, DAY84, { skip: true });
+  assert.equal(e.step, 'step4');
+  assert.equal(e.mg, 0);
+  C.applyStepDown(st, DAY84 + 1);
+  assert.equal(C.current(st).step.id, 'stop');
+  const r = C.canStepDown(st, DAY84 + 2);
+  assert.equal(r.ok, false);
+  assert.equal(r.failing[0].id, 'last');
+  assert.equal(C.applyStepDown(st, DAY84 + 3), null);
+});
