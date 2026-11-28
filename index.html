@@ -410,6 +410,356 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script id="exhale-core">
+/* =====================================================================
+   EXHALE CORE: data model (schema v2), migration, backup checks and the
+   step-down rules. Pure functions only: no DOM, no storage, no clock.
+   Every function that needs the time takes `now` (ms). Functions named
+   log*, apply*, set* change the state they are given and return what
+   they added. The data model is documented in docs/DATA.md.
+   Tests load this block on its own (tests/core.test.mjs), so it must not
+   use anything from the main script below.
+   ===================================================================== */
+var ExhaleCore=(function(){
+'use strict';
+const DAY=864e5,SCHEMA=2;
+/* month buckets: s sessions, x slips (cigarettes), c SOS uses, b purchases, k check-ins, r refills, n said no, p new pod fitted */
+const LISTS=['s','x','c','b','k','r','n','p'];
+const TRIGGERS=['Coffee','After a meal','Waking up','Stress','Alcohol','With smokers','Phone/bored','Tired','Low mood','Hungry','Lonely'];
+/* old tags that map onto the shared list; anything else stays as a legacy label */
+const LEGACY_TRIGGERS={'Coffee':'Coffee','After a meal':'After a meal','Waking up':'Waking up','Stress':'Stress','Alcohol':'Alcohol','Boredom':'Phone/bored','Social':'With smokers'};
+const URGE_LABELS=['none','slight','moderate','strong','very strong','extremely strong'];
+const STRENGTH_PRESETS=[20,12,10,6,3,0];
+const SOS_OUTCOMES=['passed','eased','session','closed'];
+const SOS_KINDS=['smoke','vape'];
+const HAD_VAPE=['yes','no','empty'];
+/* working choices from the brief, not published values */
+const R={settleDays:84,compX:1.3,urgeStrong:3,urgeDaysMax:1,confMin:7,confMaxAgeDays:7,stressDaysMax:2,noCigDays:14,checkinsMin:5,
+ compFrom:8,compTo:21,podSettleDays:2,closeCallsBack:2,maxPlans:3,bottleMl:10,fillMl:2,awayDays:3,postponeDays:7};
+
+/* ---------- dates (local time, safe across DST) ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const dk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mk=ts=>dk(ts).slice(0,7);
+const keyTs=k=>{const [y,m,d]=String(k).split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const dayStart=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
+const addDays=(ts,n)=>{const d=new Date(ts);d.setDate(d.getDate()+n);return d.getTime()};
+/* whole calendar days from a to b (0 on the same day) */
+const dayDiff=(a,b)=>Math.round((dayStart(b)-dayStart(a))/DAY);
+/* n day keys ending `endOffset` days from today (0 = today, -1 = yesterday), oldest first */
+function lastDays(now,n,endOffset){const out=[],t0=dayStart(now);for(let i=n-1;i>=0;i--)out.push(dk(addDays(t0,(endOffset||0)-i)));return out}
+const isKey=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k);
+
+/* ---------- small helpers ---------- */
+const isObj=o=>o!=null&&typeof o==='object'&&!Array.isArray(o);
+const num=(v,def)=>{if(v==null||v===''||typeof v==='boolean')return def;const n=Number(v);return Number.isFinite(n)?n:def};
+const str=(v,max)=>v==null?'':String(v).slice(0,max||500);
+const bool=(v,def)=>typeof v==='boolean'?v:def;
+const oneOf=(v,list,def)=>list.includes(v)?v:def;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+let seq=0;
+const uid=now=>Math.floor(num(now,0)).toString(36)+(seq++).toString(36)+Math.random().toString(36).slice(2,6);
+const round=(v,step)=>Math.round(v/step)*step;
+
+/* ---------- defaults ---------- */
+function defaultSteps(){return [
+ {id:'settle',name:'Settle',mg:20,options:[20],minDays:84,target:16,note:'Stay on 20 mg. The only job right now is no cigarettes. Vape in sessions, not all day.'},
+ {id:'step1',name:'Step 1',mg:10,options:[10,12],minDays:21,target:12,note:'10 or 12 mg. The first week is usually the hardest. Some extra puffing after a drop is normal.'},
+ {id:'step2',name:'Step 2',mg:6,options:[6],minDays:21,target:9,note:'6 mg. From here, habit matters more than nicotine. Keep sessions short and spaced.'},
+ {id:'step3',name:'Step 3',mg:3,options:[3],minDays:14,target:7,skippable:true,note:'3 mg. You can skip this one and go straight to 0 mg.'},
+ {id:'step4',name:'Step 4',mg:0,options:[0],minDays:14,target:5,note:'0 mg. You keep the ritual while the nicotine is gone.'},
+ {id:'stop',name:'Stop the vape',mg:0,options:[],minDays:0,target:0,final:true,note:'Put the device away. Going back to the vape is fine. Going back to cigarettes is the thing to prevent.'}]}
+function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',cur:'',
+ lastBackup:0,restored:0,lastOpen:0,safetySeen:0,whatsNew:0,reason:'',remind:false,checkinHour:4,sosHaptics:true}}
+function startEntry(step,mg,start){return {id:'h-'+step+'-'+start,step,mg,pod:'',start,end:0,by:'start',postpones:[]}}
+function emptyMonth(){const m={u:0,del:[]};for(const t of LISTS)m[t]=[];return m}
+/* First run. The quit date and kit are this build's owner defaults; the first-run flow will ask for them. */
+function fresh(now){
+ const quit=new Date(2026,10,28).getTime(),l1='liq-citrus',l2='liq-tobacco',p1='pod-06',p2='pod-08';
+ const set=Object.assign(defaultSet(now),{quit,cur:l1});
+ const st={core:{v:SCHEMA,u:0,set,
+  plan:{start:quit,steps:defaultSteps(),history:[startEntry('settle',20,quit)]},
+  prods:[
+   {id:l1,kind:'liquid',name:'Citrus',flav:'Citrus / fruit',mg:20,mix:null,podId:p1,pod:'0.6 Ω pod',price:null,bottleMl:R.bottleMl,stock:null,rate:0,again:false,notes:'Nic salt. Lives in the 0.6 Ω pod.'},
+   {id:l2,kind:'liquid',name:'Red tobacco',flav:'Tobacco',mg:20,mix:null,podId:p2,pod:'0.8 Ω pod',price:null,bottleMl:R.bottleMl,stock:null,rate:0,again:false,notes:'A bit harsh, but I like that it tastes neutral. Lives in the 0.8 Ω pod.'},
+   {id:p1,kind:'pod',name:'Luxe Q3 pod 0.6 Ω',flav:'Citrus pod',mg:null,ohm:0.6,pod:'0.6 Ω',fillMl:R.fillMl,price:null,rate:0,again:false,notes:'Lower resistance: warmer, more vapour per puff.'},
+   {id:p2,kind:'pod',name:'Luxe Q3 pod 0.8 Ω',flav:'Tobacco pod',mg:null,ohm:0.8,pod:'0.8 Ω',fillMl:R.fillMl,price:null,rate:0,again:false,notes:'Slightly cooler and gentler per puff.'}],
+  plans:[],away:[],legacy:null},
+ months:{}};
+ add(st,'p',{id:'fit-'+p1+'-'+quit,t:quit,pod:p1});add(st,'p',{id:'fit-'+p2+'-'+quit,t:quit,pod:p2});
+ return normalise(st,now)}
+
+/* ---------- list access ---------- */
+function bucket(st,ts){const k=mk(ts);if(!isObj(st.months[k]))st.months[k]=emptyMonth();return st.months[k]}
+function add(st,t,item){const m=bucket(st,item.t);(m[t]||(m[t]=[])).push(item);return item}
+function items(st,t){const r=[];for(const m of Object.values(st.months||{})){const del=new Set(m.del||[]);for(const i of (m[t]||[]))if(!del.has(i.id))r.push(i)}return r.sort((a,b)=>a.t-b.t)}
+function remove(st,t,id){for(const k in st.months){const m=st.months[k];const i=(m[t]||[]).findIndex(x=>x.id===id);if(i>=0){m[t].splice(i,1);(m.del||(m.del=[])).push(id);return k}}return null}
+const prod=(st,id)=>(st.core.prods||[]).find(p=>p.id===id);
+const pods=st=>(st.core.prods||[]).filter(p=>p.kind==='pod');
+const liquids=st=>(st.core.prods||[]).filter(p=>p.kind==='liquid');
+
+/* ---------- strength ---------- */
+/* mix of two liquids: {a: mg, b: mg, ra: parts of a, rb: parts of b}, e.g. 6 + 0 at 1:1 = 3 mg */
+function mixMg(mix){if(!isObj(mix))return null;const a=num(mix.a,null),b=num(mix.b,null),ra=num(mix.ra,null),rb=num(mix.rb,null);
+ if(a==null||b==null||ra==null||rb==null||ra<0||rb<0||ra+rb<=0)return null;return Math.round((a*ra+b*rb)/(ra+rb)*10)/10}
+function liquidMg(l){if(!l)return null;const m=mixMg(l.mix);return m!=null?m:num(l.mg,null)}
+/* an in-between strength for "compensation still high at day 21": a preset strictly between, else the midpoint */
+function inBetweenMg(hi,lo){if(hi==null||lo==null||hi<=lo)return null;const mid=(hi+lo)/2;
+ const c=STRENGTH_PRESETS.filter(p=>p<hi&&p>lo).sort((x,y)=>Math.abs(x-mid)-Math.abs(y-mid));return c.length?c[0]:round(mid,.5)}
+function parseOhm(s){const m=String(s||'').match(/(\d+(?:[.,]\d+)?)\s*(?:Ω|ohm)/i);return m?Number(m[1].replace(',','.')):null}
+
+/* ---------- migration ---------- */
+/* Accepts a parsed or raw backup/storage object: {core, months} or {app:'exhale', v, at, core, months}. Throws on anything else. */
+function unwrap(raw){if(typeof raw==='string')raw=parseLoose(raw);
+ if(!isObj(raw))throw new Error('not-object');
+ if(raw.app!=null&&raw.app!=='exhale')throw new Error('not-exhale');
+ if(!isObj(raw.core)||!isObj(raw.core.set))throw new Error('no-core');
+ return {core:clone(raw.core),months:isObj(raw.months)?clone(raw.months):{}}}
+/* Idempotent: migrate(migrate(x)) deep-equals migrate(x). */
+function migrate(raw,now){const st=unwrap(raw);const v=num(st.core.v,1);
+ if(v>SCHEMA)throw new Error('newer');
+ if(v<2)fromV1(st,now);
+ normalise(st,now);return st}
+function oldPhaseNow(plan,now){const ps=Array.isArray(plan&&plan.phases)?plan.phases.filter(isObj):[];if(!ps.length)return null;
+ let t=num(plan.start,now);for(let i=0;i<ps.length;i++){const p=ps[i],open=i===ps.length-1&&!num(p.weeks,0);const e=open?Infinity:t+Math.max(0,num(p.weeks,0)*7+num(p.adj,0))*DAY;
+  if(now<e||i===ps.length-1)return {i,mg:num(p.mg,20),s:t,open,last:i===ps.length-1};t=e}return null}
+function fromV1(st,now){const c=st.core,set=c.set,quit=num(set.quit,now);
+ const prods=Array.isArray(c.prods)?c.prods.filter(isObj):[];c.prods=prods;
+ const podList=prods.filter(p=>p.kind==='pod');
+ for(const p of podList){if(p.ohm==null)p.ohm=parseOhm(p.pod)??parseOhm(p.name);
+  const f=num(p.fitted,null);if(f!=null)add(st,'p',{id:'fit-'+p.id+'-'+f,t:f,pod:p.id});delete p.fitted}
+ for(const l of prods.filter(p=>p.kind==='liquid')){if(l.podId==null){const o=parseOhm(l.pod);const m=o!=null&&podList.find(p=>p.ohm===o);l.podId=m?m.id:''}}
+ /* old week-based phases are replaced by the rule-gated plan; the current one maps to the step with the nearest strength */
+ const steps=defaultSteps(),old=oldPhaseNow(c.plan,now);let step='settle',mg=20,start=num(c.plan&&c.plan.start,quit);
+ if(old&&old.i>0){if(old.last&&old.open)step='stop';else{const cand=steps.filter(s=>!s.final&&s.id!=='settle').sort((a,b)=>Math.abs(a.mg-old.mg)-Math.abs(b.mg-old.mg)||b.mg-a.mg);step=cand[0].id}
+  mg=old.mg;start=old.s}
+ c.legacy={plan:isObj(c.plan)?clone(c.plan):null};
+ c.plan={start:num(c.plan&&c.plan.start,quit),steps,history:[startEntry(step,mg,start)]};
+ const liq=id=>prods.find(p=>p.id===id&&p.kind==='liquid');
+ for(const k in st.months){const m=st.months[k];if(!isObj(m))continue;
+  for(const s of Array.isArray(m.s)?m.s:[]){if(!isObj(s))continue;const l=liq(s.prod);if(s.pod==null)s.pod=l&&l.podId||'';if(s.mg==null)s.mg=l?liquidMg(l):null;if(s.trigger==null)s.trigger=LEGACY_TRIGGERS[s.tag]||''}
+  for(const x of Array.isArray(m.x)?m.x:[]){if(!isObj(x))continue;const tags=str(x.tag).split(/,\s*/).filter(Boolean);
+   if(x.trigger==null)x.trigger=(tags.map(t=>LEGACY_TRIGGERS[t]).find(Boolean))||'';if(x.hadVape==null)x.hadVape=tags.includes('Vape empty')?'empty':null;if(x.next==null)x.next=''}
+  for(const o of Array.isArray(m.c)?m.c:[]){if(!isObj(o))continue;if(o.outcome==null)o.outcome=o.ok?'passed':'session'}}
+ c.v=SCHEMA}
+function normItem(t,i,k,idx){if(!isObj(i))return null;const ts=num(i.t,null);if(ts==null)return null;i.t=ts;if(typeof i.id!=='string'||!i.id)i.id='m'+t+'-'+k+'-'+ts+'-'+idx;
+ if(t==='s'){i.e=num(i.e,ts);i.p=Math.max(0,num(i.p,0));i.d=Math.max(0,num(i.d,0));i.prod=str(i.prod,80);i.pod=str(i.pod,80);i.mg=num(i.mg,null);i.tag=str(i.tag,80);i.trigger=str(i.trigger,40)}
+ else if(t==='x'){i.tag=str(i.tag,200);i.note=str(i.note,140);i.trigger=str(i.trigger,40);i.hadVape=oneOf(i.hadVape,HAD_VAPE,null);i.next=str(i.next,140);if(i.unknownTime!==true)delete i.unknownTime}
+ else if(t==='c'){i.outcome=oneOf(i.outcome,SOS_OUTCOMES,i.ok?'passed':'closed');i.kind=oneOf(i.kind,SOS_KINDS,null);i.ok=i.outcome==='passed'||i.outcome==='eased'}
+ else if(t==='b'){i.price=num(i.price,0);i.qty=Math.max(1,Math.round(num(i.qty,1)));i.pid=str(i.pid,80);i.name=str(i.name,80)}
+ else if(t==='k'){i.day=isKey(i.day)?i.day:dk(addDays(ts,-1));i.cigs=num(i.cigs,null);const u=num(i.urge,null);i.urge=u==null?null:Math.max(0,Math.min(5,Math.round(u)));
+  i.stress=bool(i.stress,null);i.close=bool(i.close,null);i.closeNote=str(i.closeNote,140);i.alcohol=bool(i.alcohol,null);const cf=num(i.conf,null);i.conf=cf==null?null:Math.max(0,Math.min(10,Math.round(cf)));i.confT=i.conf==null?null:num(i.confT,ts)}
+ else if(t==='r'){i.ml=Math.max(0,num(i.ml,0));i.mg=num(i.mg,null);i.pod=str(i.pod,80);i.liquid=str(i.liquid,80)}
+ else if(t==='n'){i.trigger=str(i.trigger,40)}
+ else if(t==='p'){i.pod=str(i.pod,80)}
+ return i}
+function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
+ const set=c.set=Object.assign(defaultSet(now),c.set);
+ set.quit=num(set.quit,now);for(const k of ['cpd','pack','per','limP','limM','lastBackup','restored','lastOpen','safetySeen','whatsNew','checkinHour']){const d=defaultSet(now)[k];set[k]=num(set[k],d)}
+ set.cpd=Math.max(1,set.cpd);set.per=Math.max(1,set.per);set.pack=Math.max(0,set.pack);
+ for(const k of ['vib','snd','remind','sosHaptics'])set[k]=bool(set[k],defaultSet(now)[k]);
+ set.theme=typeof set.theme==='string'&&set.theme?set.theme:'main';set.reason=str(set.reason,200);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
+ c.prods=(Array.isArray(c.prods)?c.prods:[]).filter(isObj);
+ c.prods.forEach((p,i)=>{if(typeof p.id!=='string'||!p.id)p.id='prod-'+i;p.kind=p.kind==='pod'?'pod':'liquid';p.name=str(p.name,60)||(p.kind==='pod'?'Pod':'Liquid');
+  p.flav=str(p.flav,40);p.notes=str(p.notes,400);p.pod=str(p.pod,40);p.price=num(p.price,null);p.rate=Math.max(0,Math.min(5,num(p.rate,0)));p.again=!!p.again;
+  if(p.kind==='liquid'){p.mg=num(p.mg,null);p.mix=mixMg(p.mix)!=null?{a:+p.mix.a,b:+p.mix.b,ra:+p.mix.ra,rb:+p.mix.rb}:null;p.podId=str(p.podId,80);p.bottleMl=Math.max(1,num(p.bottleMl,R.bottleMl));
+   p.stock=isObj(p.stock)&&num(p.stock.ml,null)!=null?{ml:Math.max(0,+p.stock.ml),at:num(p.stock.at,0)}:null}
+  else{p.mg=null;p.ohm=num(p.ohm,null);p.fillMl=Math.max(.1,num(p.fillMl,R.fillMl))}});
+ if(!c.prods.some(p=>p.id===set.cur&&p.kind==='liquid')){const l=c.prods.find(p=>p.kind==='liquid');set.cur=l?l.id:''}
+ if(!isObj(c.plan))c.plan={};const pl=c.plan;pl.start=num(pl.start,set.quit);
+ if(!Array.isArray(pl.steps)||!pl.steps.filter(isObj).length)pl.steps=defaultSteps();
+ pl.steps=pl.steps.filter(isObj);pl.steps.forEach((s,i)=>{if(typeof s.id!=='string'||!s.id)s.id='step-'+i;s.name=str(s.name,40)||'Step';s.mg=Math.max(0,num(s.mg,0));
+  s.options=Array.isArray(s.options)?s.options.map(Number).filter(Number.isFinite):[s.mg];s.minDays=Math.max(0,Math.round(num(s.minDays,21)));s.target=Math.max(0,Math.round(num(s.target,0)));s.note=str(s.note,300);s.skippable=!!s.skippable;s.final=!!s.final});
+ pl.history=(Array.isArray(pl.history)?pl.history:[]).filter(e=>isObj(e)&&num(e.start,null)!=null);
+ if(!pl.history.length)pl.history=[startEntry(pl.steps[0].id,pl.steps[0].mg,pl.start)];
+ for(const e of pl.history){if(typeof e.id!=='string'||!e.id)e.id='h-'+e.step+'-'+e.start;e.start=+e.start;e.end=num(e.end,0);e.mg=num(e.mg,null);e.pod=str(e.pod,80);e.by=oneOf(e.by,['start','down','back'],'start');
+  if(!pl.steps.some(s=>s.id===e.step))e.step=pl.steps[0].id;
+  e.postpones=(Array.isArray(e.postpones)?e.postpones:[]).filter(p=>isObj(p)&&num(p.until,null)!=null).map(p=>({t:num(p.t,0),until:+p.until,reasons:Array.isArray(p.reasons)?p.reasons.map(String):[],auto:!!p.auto}))}
+ c.plans=(Array.isArray(c.plans)?c.plans:[]).filter(p=>isObj(p)&&str(p.text).trim()).slice(0,R.maxPlans).map((p,i)=>({id:typeof p.id==='string'&&p.id?p.id:'plan-'+i,trigger:str(p.trigger,40),text:str(p.text,200),t:num(p.t,0)}));
+ c.away=(Array.isArray(c.away)?c.away:[]).filter(a=>isObj(a)&&isKey(a.from)&&isKey(a.to)&&a.from<=a.to).map(a=>({from:a.from,to:a.to,t:num(a.t,0)}));
+ if(c.legacy===undefined)c.legacy=null;
+ const months=st.months=isObj(st.months)?st.months:{};
+ for(const k of Object.keys(months)){let m=months[k];if(!/^\d{4}-\d{2}$/.test(k)||!isObj(m)){delete months[k];continue}
+  m.u=num(m.u,0);m.del=Array.isArray(m.del)?m.del.filter(x=>typeof x==='string'):[];
+  for(const t of LISTS){m[t]=(Array.isArray(m[t])?m[t]:[]).map((i,idx)=>normItem(t,i,k,idx)).filter(Boolean)}}
+ return st}
+
+/* ---------- backups ---------- */
+/* Parses pasted text: plain JSON, or JSON with mail-client text around it. */
+function parseLoose(text){let t=String(text==null?'':text).replace(/^﻿/,'').trim();
+ try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a){return JSON.parse(t.slice(a,b+1))}throw e}}
+const ERR={parse:'That doesn\'t look like an Exhale backup. Check the whole text was copied.','not-object':'That doesn\'t look like an Exhale backup.','not-exhale':'That backup is from a different app.',
+ 'no-core':'That doesn\'t look like an Exhale backup.','newer':'That backup is from a newer version of Exhale. Update the app first.',other:'That backup couldn\'t be read. Nothing was changed.'};
+/* Never touches the current data. Returns {ok, data (migrated), info} or {ok:false, error, message}. */
+function checkBackup(text,now){let raw;
+ try{raw=typeof text==='string'?parseLoose(text):text}catch(e){return {ok:false,error:'parse',message:ERR.parse}}
+ let data;try{data=migrate(raw,now)}catch(e){const c=ERR[e.message]?e.message:'other';return {ok:false,error:c,message:ERR[c]}}
+ const counts={};let last=0;for(const t of LISTS){const l=items(data,t);counts[t]=l.length;if(l.length)last=Math.max(last,l[l.length-1].t)}
+ return {ok:true,data,info:{at:num(raw.at,0),from:num(raw.core&&raw.core.v,1),counts,last}}}
+function backup(st,now){return {app:'exhale',v:SCHEMA,at:now,core:st.core,months:st.months}}
+function lastItemAt(st){let last=0;for(const t of LISTS){const l=items(st,t);if(l.length)last=Math.max(last,l[l.length-1].t)}return last}
+
+/* ---------- cigarettes, smoke-free days, away days ---------- */
+const slips=st=>items(st,'x');
+function lastCigarette(st){const x=slips(st);return x.length?x[x.length-1].t:0}
+function awayDays(st){const out=new Set();for(const a of st.core.away||[]){for(let t=keyTs(a.from),e=keyTs(a.to);t<=e;t=addDays(t,1))out.add(dk(t))}return out}
+/* Smoke-free days: days from the quit day to today with no cigarette logged. Unconfirmed days (away, not answered yet) are paused, not counted. */
+function smokeFreeDays(st,now){const q=st.core.set.quit;if(now<q)return {days:0,paused:0,total:0};
+ const sl=new Set(slips(st).filter(x=>x.t>=dayStart(q)).map(x=>dk(x.t))),aw=awayDays(st);let days=0,paused=0,total=0;
+ for(let t=dayStart(q),e=dayStart(now);t<=e;t=addDays(t,1)){const k=dk(t);total++;if(sl.has(k))continue;if(aw.has(k)){paused++;continue}days++}
+ return {days,paused,total}}
+/* Call on every app open. After 3+ days without opening, the days in between become unconfirmed until "Any cigarettes while you were away?" is answered. */
+function markAway(st,now){const set=st.core.set,last=num(set.lastOpen,0);set.lastOpen=now;
+ if(!last||now<=last)return null;const missed=dayDiff(last,now)-1;if(missed<R.awayDays)return null;
+ const a={from:dk(addDays(last,1)),to:dk(addDays(now,-1)),t:now};st.core.away.push(a);return a}
+/* Answer the away question. cigsByDay: {"YYYY-MM-DD": n}; empty means none. Logs time-unknown cigarettes at midday. */
+function confirmAway(st,now,cigsByDay){const out=[];for(const [k,n] of Object.entries(cigsByDay||{})){if(!isKey(k))continue;for(let i=0;i<Math.max(0,Math.round(num(n,0)));i++)out.push(logSlip(st,now,{t:keyTs(k)+12*36e5,unknownTime:true}))}
+ st.core.away=[];return out}
+
+/* ---------- logging ---------- */
+function logSlip(st,now,o){o=o||{};const x={id:uid(now),t:num(o.t,now),tag:'',note:str(o.note,140),trigger:str(o.trigger,40),hadVape:oneOf(o.hadVape,HAD_VAPE,null),next:str(o.next,140)};if(o.unknownTime)x.unknownTime=true;return add(st,'x',x)}
+function logSaidNo(st,now,o){return add(st,'n',{id:uid(now),t:now,trigger:str((o||{}).trigger,40)})}
+function logSos(st,now,o){o=o||{};const outcome=oneOf(o.outcome,SOS_OUTCOMES,'closed');return add(st,'c',{id:uid(now),t:now,kind:oneOf(o.kind,SOS_KINDS,null),outcome,ok:outcome==='passed'||outcome==='eased'})}
+function logNewPod(st,now,pod){return add(st,'p',{id:uid(now),t:now,pod:str(pod,80)})}
+function podFitted(st,pod){const e=items(st,'p').filter(p=>p.pod===pod);return e.length?e[e.length-1].t:0}
+function podLiquid(st,pod){return liquids(st).find(l=>l.podId===pod)||null}
+function logRefill(st,now,o){o=o||{};const pod=str(o.pod,80);const l=prod(st,o.liquid)||podLiquid(st,pod)||prod(st,st.core.set.cur);const p=prod(st,pod);
+ const ml=Math.max(0,num(o.ml,p&&p.fillMl||R.fillMl));return add(st,'r',{id:uid(now),t:now,ml,mg:liquidMg(l),pod,liquid:l?l.id:''})}
+/* Daily check-in, about yesterday by default. One per day: saving again updates it. */
+function logCheckin(st,now,o){o=o||{};const day=isKey(o.day)?o.day:dk(addDays(now,-1));
+ let k=items(st,'k').filter(i=>i.day===day).pop();if(!k)k=add(st,'k',{id:uid(now),t:now,day,cigs:null,urge:null,stress:null,close:null,closeNote:'',alcohol:null,conf:null,confT:null});else k.edited=now;
+ if('cigs' in o)k.cigs=num(o.cigs,null);if('urge' in o){const u=num(o.urge,null);k.urge=u==null?null:Math.max(0,Math.min(5,Math.round(u)))}
+ for(const f of ['stress','close','alcohol'])if(f in o)k[f]=bool(o[f],null);if('closeNote' in o)k.closeNote=str(o.closeNote,140);
+ if('conf' in o){const c=num(o.conf,null);k.conf=c==null?null:Math.max(0,Math.min(10,Math.round(c)));k.confT=k.conf==null?null:now}
+ return k}
+function checkinsByDay(st){const m=new Map();for(const k of items(st,'k'))m.set(k.day,k);return m}
+function latestConfidence(st){let best=null;for(const k of items(st,'k'))if(k.conf!=null&&(!best||k.confT>=best.confT))best=k;return best?{value:best.conf,t:best.confT}:null}
+function addPlan(st,now,o){if(st.core.plans.length>=R.maxPlans)return null;const text=str(o&&o.text,200).trim();if(!text)return null;const p={id:uid(now),trigger:str(o.trigger,40),text,t:now};st.core.plans.push(p);return p}
+function plansFor(st,trigger){return st.core.plans.filter(p=>p.trigger===trigger)}
+
+/* ---------- money ---------- */
+/* Money not spent on cigarettes, net of what was spent on vape kit and liquid since the quit date. */
+function savings(st,now){const s=st.core.set,days=Math.max(0,(now-s.quit)/DAY),cigs=slips(st).filter(x=>x.t>=s.quit).length;
+ const notSmoked=Math.max(0,s.cpd*days-cigs),notSpent=notSmoked*s.pack/s.per,spent=sum(items(st,'b').filter(b=>b.t>=s.quit).map(b=>num(b.price,0)));
+ return {notSmoked,notSpent,spent,net:notSpent-spent,cigs}}
+
+/* ---------- liquid stock and closed shops ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da).getTime()}
+/* German national public holidays (all states) */
+function germanHolidays(y){const e=easter(y);return [[new Date(y,0,1).getTime(),'Neujahr'],[addDays(e,-2),'Karfreitag'],[addDays(e,1),'Ostermontag'],[new Date(y,4,1).getTime(),'Tag der Arbeit'],
+ [addDays(e,39),'Christi Himmelfahrt'],[addDays(e,50),'Pfingstmontag'],[new Date(y,9,3).getTime(),'Tag der Deutschen Einheit'],[new Date(y,11,25).getTime(),'1. Weihnachtstag'],[new Date(y,11,26).getTime(),'2. Weihnachtstag']].map(([t,name])=>({day:dk(t),name}))}
+function closedReason(ts){const d=new Date(ts);if(d.getDay()===0)return 'Sunday';const h=germanHolidays(d.getFullYear()).find(x=>x.day===dk(ts));return h?h.name:null}
+function stockMl(st,l){if(!l||!l.stock)return null;const at=l.stock.at;
+ const bought=sum(items(st,'b').filter(b=>b.pid===l.id&&b.t>at).map(b=>(b.qty||1)*l.bottleMl)),used=sum(items(st,'r').filter(r=>r.liquid===l.id&&r.t>at).map(r=>r.ml));
+ return Math.max(0,l.stock.ml+bought-used)}
+function setStock(st,now,liquidId,bottles,openMl){const l=prod(st,liquidId);if(!l||l.kind!=='liquid')return null;l.stock={ml:Math.max(0,num(bottles,0))*l.bottleMl+Math.max(0,num(openMl,0)),at:now};return l.stock}
+/* For each liquid with a stock count: is it low, either below one pod fill or not enough to last past the next Sunday or public holiday (starting within 2 days)? */
+function lowStock(st,now){const t0=dayStart(now),out=[];
+ for(const l of liquids(st)){const ml=stockMl(st,l);if(ml==null)continue;
+  const used=sum(items(st,'r').filter(r=>r.liquid===l.id&&r.t>addDays(t0,-14)).map(r=>r.ml)),perDay=used/14;
+  const pod=prod(st,l.podId),fill=pod?pod.fillMl:R.fillMl;
+  let closedFrom=null,reopen=null,closedName=null;
+  for(let d=1;d<=2&&closedFrom==null;d++){const ts=addDays(t0,d),why=closedReason(ts);if(why){closedFrom=dk(ts);closedName=why;let r=d+1;while(closedReason(addDays(t0,r)))r++;reopen=r}}
+  const need=closedFrom&&perDay?perDay*reopen:0;
+  const reason=ml<fill?'empty':(need&&ml<need?'beforeClosed':null);
+  out.push({liquid:l.id,ml,bottles:Math.ceil(ml/l.bottleMl),perDay,daysLeft:perDay?ml/perDay:null,closedFrom,closedName,reopen:reopen!=null?dk(addDays(t0,reopen)):null,low:!!reason,reason})}
+ return out}
+
+/* ---------- per-pod stats and nicotine ---------- */
+/* Never pools pods: 0.6 and 0.8 ohm puffs are not comparable. Sessions with no pod are left out. */
+function podStats(st,now,days){days=days||7;const keys=new Set(lastDays(now,days,0)),out={};
+ for(const p of pods(st))out[p.id]={pod:p.id,sessions:0,puffs:0,draw:0,ml:0,nicMg:0};
+ for(const s of items(st,'s'))if(s.pod&&out[s.pod]&&keys.has(dk(s.t))){const o=out[s.pod];o.sessions++;o.puffs+=s.p;o.draw+=s.d}
+ for(const r of items(st,'r'))if(out[r.pod]&&keys.has(dk(r.t))){const o=out[r.pod];o.ml+=r.ml;o.nicMg+=r.ml*(r.mg||0)}
+ for(const o of Object.values(out)){o.puffsPerDay=o.puffs/days;o.mlPerDay=o.ml/days}
+ return out}
+/* Nicotine per week from refills (ml x mg), this week (last 7 days) and the 7 before. */
+function nicotineWeek(st,now){const w=(from)=>{const keys=new Set(lastDays(now,7,from)),pp={};let ml=0,mg=0;
+  for(const r of items(st,'r'))if(keys.has(dk(r.t))){const o=pp[r.pod]||(pp[r.pod]={ml:0,mg:0});o.ml+=r.ml;o.mg+=r.ml*(r.mg||0);ml+=r.ml;mg+=r.ml*(r.mg||0)}return {ml,mg,pods:pp}};
+ return {week:w(0),prev:w(-7)}}
+
+/* ---------- step-down rules ---------- */
+function current(st){const pl=st.core.plan,entry=pl.history[pl.history.length-1];let index=pl.steps.findIndex(s=>s.id===entry.step);if(index<0)index=0;
+ return {plan:pl,entry,index,step:pl.steps[index],next:pl.steps[index+1]||null}}
+/* puffs (or ml) per day on one pod, by day key */
+function podDayMap(st,pod,list){const m=new Map();for(const i of items(st,list))if(i.pod===pod){const k=dk(i.t);m.set(k,(m.get(k)||0)+(list==='s'?i.p:i.ml))}return m}
+function compExcluded(st,pod){const out=awayDays(st);for(const e of items(st,'p'))if(e.pod===pod)for(let d=0;d<R.podSettleDays;d++)out.add(dk(addDays(e.t,d)));return out}
+function windowMean(keys,map,excl){const use=keys.filter(k=>!excl.has(k));return {days:use.length,total:sum(use.map(k=>map.get(k)||0)),mean:use.length?sum(use.map(k=>map.get(k)||0))/use.length:null}}
+/* Compensation check after a drop, same pod only. Runs from day 8 of the step: mean per day over the last 7 full days
+   against the 14 days before the drop, on puffs AND on ml refilled. Over 1.3x on either counts. The first 2 days after a
+   new pod (coil change) and unconfirmed away days are left out of both windows. */
+function compensation(st,now){const {entry,index,plan}=current(st);
+ if(index===0||entry.by!=='down'||!entry.pod)return {applies:false};
+ const day=dayDiff(entry.start,now)+1;if(day<R.compFrom)return {applies:true,day,pending:true,over:false,known:false};
+ const start=dayStart(entry.start),excl=compExcluded(st,entry.pod);
+ const base=lastDays(start,14,-1),recent=lastDays(now,7,-1).filter(k=>keyTs(k)>=start);
+ const one=(list,needBase)=>{const m=podDayMap(st,entry.pod,list),b=windowMean(base,m,excl),r=windowMean(recent,m,excl);
+  const known=b.days>=7&&r.days>=4&&b.mean>0&&(!needBase||b.total>0);const ratio=known?r.mean/b.mean:null;return {base:b.mean,now:r.mean,baseDays:b.days,nowDays:r.days,ratio,known,over:known&&ratio>R.compX}};
+ const puffs=one('s'),ml=one('r',true),over=puffs.over||ml.over;
+ const prev=plan.history.length>1?plan.history[plan.history.length-2].mg:null;
+ return {applies:true,day,pod:entry.pod,puffs,ml,over,known:puffs.known||ml.known,inWindow:day<=R.compTo,persistent:over&&day>=R.compTo,
+  suggest:over&&day>=R.compTo?{inBetweenMg:inBetweenMg(prev,entry.mg),stepBack:true}:null}}
+/* When the step is due: earliest date by the rules, moved by any postpone */
+function dueAt(st){const {entry,index,step}=current(st);let t=addDays(dayStart(entry.start),step.minDays);
+ if(index===0)t=Math.max(t,addDays(dayStart(lastCigarette(st)||st.core.set.quit),R.settleDays));
+ for(const p of entry.postpones)if(p.until>t)t=p.until;return t}
+const wd=ts=>new Date(ts).toLocaleDateString('en-GB',{weekday:'long'});
+/* The readiness list. status: green (passes), red (fails), amber (not enough data to tell; does not pass). */
+function readiness(st,now){const cur=current(st),{entry,index,step}=cur,rules=[];
+ const rule=(id,status,text,data)=>rules.push({id,status,ok:status==='green',text,data:data||{}});
+ const aw=awayDays(st),lc=lastCigarette(st);
+ if(index===0){const since=dayDiff(lc||st.core.set.quit,now),n=Math.max(0,since);
+  rule('smokeFree',n>=R.settleDays?'green':'red',n>=R.settleDays?R.settleDays+' days without a cigarette.':n+' of '+R.settleDays+' days without a cigarette.',{days:n,need:R.settleDays})}
+ const inStep=dayDiff(entry.start,now);
+ rule('minDays',inStep>=step.minDays?'green':'red',inStep>=step.minDays?'At least '+step.minDays+' days on this step.':'Day '+(inStep+1)+' on this step. Needs '+step.minDays+' days.',{days:inStep,need:step.minDays});
+ const w14=lastDays(now,R.noCigDays,0),c14=slips(st).filter(x=>x.t>=keyTs(w14[0])).length,awIn14=w14.some(k=>aw.has(k));
+ rule('noCigs',c14?'red':awIn14?'amber':'green',c14?c14+(c14===1?' cigarette':' cigarettes')+' in the last 14 days.':awIn14?'Answer "Any cigarettes while you were away?" first.':'No cigarettes in the last 14 days.',{count:c14});
+ const w7=lastDays(now,7,-1),byDay=checkinsByDay(st),ks=w7.map(k=>byDay.get(k)).filter(Boolean);
+ rule('checkins',ks.length>=R.checkinsMin?'green':'amber','Check-ins: '+ks.length+' of the last 7.'+(ks.length>=R.checkinsMin?'':' Needs '+R.checkinsMin+' to tell.'),{count:ks.length,need:R.checkinsMin});
+ const urge=ks.filter(k=>k.urge!=null&&k.urge>=R.urgeStrong).length;
+ rule('urge',urge<=R.urgeDaysMax?'green':'red','Strong urges to smoke on '+urge+' of the last 7 days.'+(urge<=R.urgeDaysMax?'':' Needs '+R.urgeDaysMax+' or fewer.'),{count:urge});
+ const conf=latestConfidence(st),fresh=conf&&now-conf.t<=R.confMaxAgeDays*DAY;
+ rule('confidence',!fresh?'amber':conf.value>=R.confMin?'green':'red',!fresh?'No confidence answer in the last 7 days.':conf.value>=R.confMin?'Confidence '+conf.value+' of 10.':'Confidence was '+conf.value+' on '+wd(conf.t)+' (needs '+R.confMin+').',conf||{});
+ const stress=ks.filter(k=>k.stress===true).length;
+ rule('stress',stress<=R.stressDaysMax?'green':'red','Stressful days: '+stress+' of the last 7.'+(stress<=R.stressDaysMax?'':' Needs '+R.stressDaysMax+' or fewer.'),{count:stress});
+ const comp=compensation(st,now);
+ if(comp.applies)rule('compensation',comp.over?'red':'green',comp.over?'More puffing than before the drop ('+Math.round(((comp.puffs.over?comp.puffs.ratio:comp.ml.ratio)-1)*100)+'% more). Some extra puffing after a drop is normal.':'No sign of extra puffing since the drop.',comp);
+ return rules}
+/* canStepDown per the brief. {ok, failing, rules, due, dueAt, next}. The person always confirms; this only advises. */
+function canStepDown(st,now){const {next}=current(st);if(!next)return {ok:false,failing:[{id:'last',status:'red',ok:false,text:'This is the last step.'}],rules:[],due:false,dueAt:null,next:null};
+ const rules=readiness(st,now),failing=rules.filter(r=>!r.ok),at=dueAt(st);return {ok:!failing.length,failing,rules,due:now>=at,dueAt:at,next}}
+/* Step due and not ready: postpone 7 days and keep the reasons. Safe to call on every open. */
+function autoPostpone(st,now){const r=canStepDown(st,now);if(!r.next||!r.due||r.ok)return null;
+ const p={t:now,until:addDays(dayStart(now),R.postponeDays),reasons:r.failing.map(f=>f.id),auto:true};current(st).entry.postpones.push(p);return p}
+function applyPostpone(st,now){const {entry,next}=current(st);if(!next)return null;const base=Math.max(dueAt(st),dayStart(now));
+ const p={t:now,until:addDays(base,R.postponeDays),reasons:[],auto:false};entry.postpones.push(p);return p}
+/* Any cigarette since the step started, or 2+ "nearly smoked" in the last 7 days: offer one step back. Never in Settle. */
+function stepBackOffer(st,now){const {entry,index}=current(st);if(index===0)return {offer:false};
+ const cigs=slips(st).filter(x=>x.t>=entry.start&&x.t<=now).length,byDay=checkinsByDay(st),close=lastDays(now,7,-1).map(k=>byDay.get(k)).filter(k=>k&&k.close===true).length;
+ const reasons=[];if(cigs)reasons.push('cigarette');if(close>=R.closeCallsBack)reasons.push('closeCalls');return {offer:!!reasons.length,reasons,cigs,closeCalls:close}}
+/* the pod used most in the last 14 days, for "same pod keeps the compensation check fair" */
+function mostUsedPod(st,now){const keys=new Set(lastDays(now,14,0)),c={};for(const s of items(st,'s'))if(s.pod&&keys.has(dk(s.t)))c[s.pod]=(c[s.pod]||0)+s.p;
+ const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(best)return best[0];const l=prod(st,st.core.set.cur);return l&&l.podId||''}
+function newEntry(st,now,step,mg,pod,by){const pl=st.core.plan,cur=pl.history[pl.history.length-1];cur.end=now;const e={id:'h-'+step.id+'-'+now,step:step.id,mg,pod,start:now,end:0,by,postpones:[]};pl.history.push(e);return e}
+/* opts: {mg, pod, skip (jump over a skippable next step)} */
+function applyStepDown(st,now,opts){opts=opts||{};const {plan,index}=current(st);let ni=index+1;if(opts.skip&&plan.steps[ni]&&plan.steps[ni].skippable)ni++;
+ const step=plan.steps[ni];if(!step)return null;return newEntry(st,now,step,num(opts.mg,step.mg),opts.pod!=null?str(opts.pod,80):mostUsedPod(st,now),'down')}
+/* One step back, no penalty: the step clock restarts, smoke-free days are untouched. */
+function applyStepBack(st,now){const {plan,index,entry}=current(st);if(index===0)return null;const step=plan.steps[index-1];
+ const prev=plan.history.slice().reverse().find(e=>e.step===step.id);return newEntry(st,now,step,prev&&prev.mg!=null?prev.mg:step.mg,entry.pod,'back')}
+
+return {SCHEMA,LISTS,TRIGGERS,LEGACY_TRIGGERS,URGE_LABELS,STRENGTH_PRESETS,SOS_OUTCOMES,HAD_VAPE,RULES:R,
+ dk,mk,keyTs,dayStart,addDays,dayDiff,lastDays,
+ defaultSteps,fresh,migrate,normalise,parseLoose,checkBackup,backup,lastItemAt,
+ bucket,add,items,remove,emptyMonth,prod,pods,liquids,
+ mixMg,liquidMg,inBetweenMg,parseOhm,
+ lastCigarette,smokeFreeDays,awayDays,markAway,confirmAway,
+ logSlip,logSaidNo,logSos,logNewPod,podFitted,podLiquid,logRefill,logCheckin,checkinsByDay,latestConfidence,addPlan,plansFor,
+ savings,easter,germanHolidays,closedReason,stockMl,setStock,lowStock,podStats,nicotineWeek,
+ current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,mostUsedPod,applyStepDown,applyStepBack};
+})();
+</script>
 <script>
 {
 const DAY=864e5, LS='exhale.v1', LSA='exhale.active';
