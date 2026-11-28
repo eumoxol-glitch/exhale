@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="main">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1113">
 <title>Exhale</title>
+<script>/* Apply the saved theme before the first paint (full logic: applyTheme in the main script). */
+try{var t=((JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{}).theme;if(t==='aero')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -23,10 +25,20 @@
    THEME TOKENS
    Every colour, font, radius, shadow and the main spacing live here.
    Rules below only use var(--...). To restyle the app, change these.
-   A light theme would go in :root[data-theme=light]{...} with the same names
-   (and --bar-icons:dark so Android draws dark status bar icons).
-   The Android bubble draws natively: its colours are in
-   android/app/src/main/java/app/exhale/BubbleView.kt (object BubbleColors).
+
+   THEMES: <html data-theme="..."> picks one. :root below is the main theme
+   ("main") and holds every token. Each other theme is a :root[data-theme=ID]
+   block further down that overrides colour tokens only (any token it leaves
+   out falls back to the main value). The list of themes the app offers is
+   THEMES in the script; the choice is saved in settings (set.theme).
+   A light theme sets color-scheme:light and --bar-icons:dark so Android draws
+   dark status bar icons.
+
+   The Android bubble draws natively. The page reads the --bubble-* tokens and
+   a few role tokens (see bubblePalette() in the script) and sends them to the
+   app on every theme change, so the bubble follows the theme. The app keeps
+   built-in defaults equal to the main theme, used until the page sends one
+   (android/app/src/main/java/app/exhale/BubbleView.kt, BubblePalette).
    ===================================================================== */
 :root{
  color-scheme:dark;
@@ -74,6 +86,16 @@
  --gauge-done-1:#4a2624;  /* same, once the limit is reached */
  --gauge-done-2:#2a1716;
 
+ /* Android puff bubble (drawn natively; sent to the app, see bubblePalette()).
+    It also uses --calm, --accent, --alert, --ink, --ink-muted, --alert-ink,
+    --alert-soft, --on-calm, --gauge-body-*, --gauge-done-* and --bg. */
+ --bubble-track:#2a3036;     /* rim background */
+ --bubble-hold-1:#2c4a47;    /* body while holding, centre */
+ --bubble-hold-2:#1d3533;    /* body while holding, edge */
+ --bubble-shadow:#00000099;  /* soft shadow under the bubble */
+ --bubble-trash:#1f2327cc;   /* drag-to-hide target at rest */
+ --bubble-trash-hot:#ff6f6fee;/* drag-to-hide target with the bubble over it */
+
  /* gradients */
  --grad-brand:radial-gradient(circle at 35% 35%,#ffe2cf,var(--accent) 60%,#c96d45);
  --grad-start:radial-gradient(circle at 50% 38%,var(--gauge-body-1),var(--gauge-body-2) 70%);
@@ -112,6 +134,68 @@
 
  /* Room taken by the status bar, navigation bar and cutouts. Browsers fill these from env(); the Android app sets them from native insets (see exhaleInsets). */
  --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
+
+/* ===================================================================== THEME: Frutiger Aero
+   Placeholder values (glossy sky, aqua, grass green) until the designer's
+   palette lands. Only colours change; type, radii and spacing stay. */
+:root[data-theme="aero"]{
+ color-scheme:light;
+ --bar-icons:dark;
+
+ --bg:#9fd8f2;
+ --surface-1:#d9f1fb;
+ --surface-2:#c4e8f7;
+ --surface-3:#a9dcf0;
+ --surface-sheet:#e2f4fc;
+ --surface-toast:#0f4c6e;
+ --nav-bg:rgba(200,234,248,.94);
+ --line:#9ccfe6;
+ --line-nav:#8cc6e0;
+ --backdrop:rgba(8,40,62,.45);
+
+ --ink:#0b2a40;
+ --ink-soft:#173d57;
+ --ink-muted:#3f6a85;
+ --ink-off:#9cc4d8;
+
+ --calm:#1a9e6e;
+ --calm-deep:#7fd6a8;
+ --on-calm:#08341f;
+ --on-calm-strong:#ffffff;
+ --accent:#0a84c6;
+ --accent-deep:#bfe3f5;
+ --on-accent:#ffffff;
+ --accent-line:#0a84c688;
+ --alert:#e0533d;
+ --alert-soft:#c0402c;
+ --alert-line:#e0533d88;
+ --alert-ink:#9e2a18;
+ --danger-bg:#f6c9bf;
+ --on-danger:#7a1f10;
+
+ --ring-track:#bfe3f3;
+ --gauge-track:#b4dcee;
+ --gauge-body-1:#f2fbff;
+ --gauge-body-2:#b8e2f5;
+ --gauge-done-1:#fde3dc;
+ --gauge-done-2:#f3b9aa;
+
+ --bubble-track:#b4dcee;
+ --bubble-hold-1:#d4f5e2;
+ --bubble-hold-2:#8fdcb4;
+ --bubble-shadow:#0a3a5866;
+ --bubble-trash:#0f4c6ecc;
+ --bubble-trash-hot:#e0533dee;
+
+ --grad-brand:radial-gradient(circle at 35% 35%,#ffffff,#5ec8f2 55%,#0a84c6);
+ --grad-pad:linear-gradient(180deg,#f2fbff,#c4e8f7);
+ --pad-border:#8cc6e0;
+ --grad-pad-hold:linear-gradient(180deg,#d4f5e2,#8fdcb4);
+ --grad-sos:radial-gradient(circle at 50% 40%,#d4f5e2,#7cc8e8 70%);
+ --grad-limit:radial-gradient(circle at 50% 40%,#fde3dc,#7cc8e8 70%);
+ --grad-breath:radial-gradient(circle,#1a9e6e55,#1a9e6e11 70%);
+ --shadow-start:0 0 0 10px #c4e8f7,0 0 0 11px #8cc6e0,0 30px 60px -20px #0a3a5866;
+}
 
 /* ===================================================================== BASE */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -348,6 +432,9 @@ const hm=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-d
 function dur(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);if(s<60)return (ms<10000&&ms%1000?(ms/1000).toFixed(1):s)+'s';const m=Math.floor(s/60);if(m<60)return m+':'+pad(s%60);return Math.floor(m/60)+'h '+pad(m%60)+'m'}
 function clock(ms){const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+pad(s%60)}
 function span(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
+/* Themes the app offers. Each id other than "main" has a :root[data-theme=ID] block in the stylesheet. */
+const THEMES=[{id:'main',name:'Main'},{id:'aero',name:'Frutiger Aero'}];
+const themeId=v=>THEMES.some(t=>t.id===v)?v:'main';
 const ICON_STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
 function defPhases(){return [
@@ -358,7 +445,7 @@ function defPhases(){return [
  {id:uid(),name:'Vape-free',mg:0,weeks:0,target:0,adj:0,post:0,note:'Put the device away. Keeping it in a drawer for a while is fine if it feels safer.'}]}
 function defaults(){
  const quit=new Date(2026,10,28,0,0).getTime(),l1=uid(),l2=uid();
- return {core:{u:0,set:{quit,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',cur:l1,lastBackup:0,restored:0},
+ return {core:{u:0,set:{quit,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',cur:l1,lastBackup:0,restored:0},
   plan:{start:quit,phases:defPhases()},
   prods:[
    {id:l1,kind:'liquid',name:'Citrus',flav:'Citrus / fruit',mg:20,pod:'0.6 Ω pod',price:null,rate:0,again:false,notes:'Nic salt. Lives in the 0.6 Ω pod.'},
@@ -510,9 +597,7 @@ function nativeSync(){if(!NATIVE)return;let ops=[];try{ops=JSON.parse(ExhaleNati
 window.exhaleNativeSync=nativeSync;
 /* System bar sizes from the app (CSS px). The app draws under the status and navigation bars and calls this on every change. */
 window.exhaleInsets=o=>{if(!o)return;const r=document.documentElement.style;for(const [k,n] of [['t','top'],['r','right'],['b','bottom'],['l','left']])if(isFinite(o[k]))r.setProperty('--safe-'+n,Math.max(0,+o[k])+'px')};
-{const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg')}
-if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}
- try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}}
+if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}}
 window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){sosClose();return true}return false};
 
 /* ---------- pop-out counter: floating PiP window, or notification button ---------- */
@@ -520,6 +605,25 @@ const canFloat=()=>!NATIVE&&!!(document.pictureInPictureEnabled&&HTMLCanvasEleme
 const canNotif=()=>!NATIVE&&!!('Notification' in window&&'serviceWorker' in navigator&&window.ServiceWorkerRegistration&&'showNotification' in ServiceWorkerRegistration.prototype&&'indexedDB' in window);
 const FL={v:null,c:null,g:null,shown:null,anim:null,loop:0,pal:null};
 function palette(){const n=['calm','accent','alert','bg','gauge-body-1','gauge-body-2','gauge-done-1','gauge-done-2','gauge-track','ink','alert-ink','alert-soft','ink-muted','font-display','font-body'];const o={};for(const k of n)o[k]=tok(k);return o}
+/* ---------- themes ---------- */
+/* Bubble colour keys sent to the Android app, and the token each one reads. Keep in step with BubblePalette in BubbleView.kt. */
+const BUBBLE_TOKENS={calm:'calm',accent:'accent',alert:'alert',ink:'ink',inkMuted:'ink-muted',alertInk:'alert-ink',alertSoft:'alert-soft',onCalm:'on-calm',
+ track:'bubble-track',body1:'gauge-body-1',body2:'gauge-body-2',done1:'gauge-done-1',done2:'gauge-done-2',hold1:'bubble-hold-1',hold2:'bubble-hold-2',
+ shadow:'bubble-shadow',trash:'bubble-trash',trashHot:'bubble-trash-hot',bg:'bg'};
+let cssCtx=null;
+/* Any CSS colour to "#AARRGGBB" (Android's format), or null if the browser can't parse it. */
+function argb(v){if(!v)return null;try{cssCtx=cssCtx||document.createElement('canvas').getContext('2d');
+ cssCtx.fillStyle='#000';cssCtx.fillStyle=v;const a=cssCtx.fillStyle;cssCtx.fillStyle='#fff';cssCtx.fillStyle=v;if(a!==cssCtx.fillStyle)return null;
+ let r,g,b,al=1;if(a[0]==='#'){r=parseInt(a.slice(1,3),16);g=parseInt(a.slice(3,5),16);b=parseInt(a.slice(5,7),16)}
+ else{const m=a.match(/[\d.]+/g);if(!m||m.length<3)return null;[r,g,b]=m.map(Number);if(m[3]!=null)al=+m[3]}
+ const h=n=>Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0').toUpperCase();return '#'+h(al*255)+h(r)+h(g)+h(b)}catch(e){return null}}
+function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(tok(BUBBLE_TOKENS[k]));if(v)c[k]=v}return {theme:document.documentElement.dataset.theme||'main',colors:c}}
+/* Set the theme on <html>, then everything outside CSS that copies its colours: browser bar, pop-out counter, Android bars and bubble. */
+function applyTheme(){const id=themeId(st().theme);document.documentElement.dataset.theme=id;FL.pal=null;
+ const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg');
+ if(NATIVE){try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}
+  try{if(typeof ExhaleNative.theme==='function')ExhaleNative.theme(JSON.stringify(bubblePalette()))}catch(e){}}
+ if(FL.c)drawFloat()}
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
 function drawFloat(){const c=FL.c;if(!c||!A)return;const g=FL.g,W=c.width,H=c.height,lim=st().limP,n=A.puffs.length,left=lim-n,now=performance.now();
  if(FL.shown==null)FL.shown=left;
@@ -677,7 +781,7 @@ const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.ge
 function nativeSettings(){let ok=false,v='';try{ok=ExhaleNative.canOverlay();v=ExhaleNative.version()}catch(e){}
  return '<h3 class="sec-title">Puff bubble</h3><p class="xs mut m-0">'+(ok?'Allowed to float over other apps.':'Not allowed to float over other apps yet. Turn on "Display over other apps".')+' For a steady bubble, set Battery to Unrestricted in the app settings.</p><div class="two mt-3"><button class="btn sm" data-act="nOverlay">Over other apps</button><button class="btn sm" data-act="nApp">App and battery</button></div><p class="note">App version '+esc(v)+'</p>'}
 function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
- openSheet('<h2>Settings</h2><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
+ openSheet('<h2>Settings</h2><h3 class="sec-title">Look</h3><div class="seg mt-2" role="group" aria-label="Theme" id="sTh">'+THEMES.map(t=>'<button data-act="theme" data-v="'+t.id+'" aria-pressed="'+(themeId(s.theme)===t.id)+'">'+esc(t.name)+'</button>').join('')+'</div><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
  '<div class="two"><label class="f">Cigarettes a day before<input type="number" id="sC" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label><label class="f">Pack price €<input type="number" id="sPr" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label></div>'+
  '<label class="f">Cigarettes per pack<input type="number" id="sPe" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label>'+
  '<h3 class="sec-title">Session soft limit</h3><p class="xs mut m-0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
@@ -718,7 +822,8 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
- settings:()=>settingsSheet(),closeSheet:()=>closeSheet(),
+ settings:()=>settingsSheet(),
+ theme:b=>{st().theme=themeId(b.dataset.v);save(['core']);applyTheme();for(const x of document.querySelectorAll('#sTh button'))x.setAttribute('aria-pressed',x===b);render()},closeSheet:()=>closeSheet(),
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();if(A.pop==='notif')bridgeSync();toast('Last puff removed.')}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
@@ -796,6 +901,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(NATIVE
 
 if(A&&A.pop==='float'){A.pop=null;persistA()}
 if(canNotif()){if(A&&A.pop==='notif')bridgeSync();else if(!A)notifClose()}
+applyTheme();
 if(NATIVE)nativeSync();
 render();
 if(!NATIVE&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
