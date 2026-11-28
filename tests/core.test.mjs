@@ -201,6 +201,16 @@ test('smoke-free days: a slip costs one day; away days pause until answered', ()
   assert.equal(C.markAway(st, D(2026, 12, 15)), null);
 });
 
+test('smoke-free summary for the headline', () => {
+  const st = state();
+  C.logSlip(st, D(2026, 12, 3, 21), {});
+  st.core.away.push({ from: '2026-12-05', to: '2026-12-06', t: 0 });
+  const f = C.smokeFreeSummary(st, D(2026, 12, 10));
+  deq([f.days, f.paused, f.total, f.sinceQuit, f.lastCigaretteDaysAgo], [10, 2, 13, 12, 7]);
+  deq(f.away, ['2026-12-05', '2026-12-06']);
+  assert.equal(C.smokeFreeSummary(state(), D(2026, 12, 10)).lastCigaretteDaysAgo, null);
+});
+
 test('savings are net of kit and liquid spend', () => {
   const st = state();
   C.add(st, 'b', { id: 'b1', t: D(2026, 11, 29), pid: 'liq-citrus', name: 'Citrus', price: 5, qty: 1 });

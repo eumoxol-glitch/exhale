@@ -182,6 +182,73 @@ await check('unreadable storage is kept aside, app starts fresh', async () => {
   await p.context().close();
 });
 
+await check('undo: ending a session reopens it; slip, delete and step down undo', async () => {
+  const p = await page();
+  await p.click('[data-act=start]');
+  for (let i = 0; i < 2; i++) await p.click('#pad');
+  await p.click('[data-act=endSession]');
+  assert.match(await p.textContent('#toast'), /Session logged\. 2 puffs\./);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 's').length, 0);
+  assert.equal(await p.textContent('#aP'), '2', 'session back as it was');
+  await p.click('#pad');
+  await p.click('[data-act=endSession]');
+  await p.click('[data-act=closeSheet] >> nth=0');
+  assert.equal(list(await store(p), 's')[0].p, 3);
+  await p.click('[data-act=delSession]');
+  assert.equal(list(await store(p), 's').length, 0);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 's').length, 1);
+  await p.click('nav button[data-tab=free]');
+  await p.click('[data-act=slip]');
+  await p.click('[data-act=slipSave]');
+  assert.equal(list(await store(p), 'x').length, 1);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'x').length, 0);
+  await p.click('nav button[data-tab=plan]');
+  await p.click('[data-act=advance]');
+  await p.click('[data-act=advanceGo]');
+  assert.equal((await store(p)).core.plan.history.length, 2);
+  await p.click('#toast [data-act=undo]');
+  assert.equal((await store(p)).core.plan.history.length, 1);
+  // the undo button goes away after 6 s
+  await p.click('[data-act=postpone]');
+  await p.waitForTimeout(6300);
+  assert.equal(await p.locator('#toast.show').count(), 0);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('return after days away: question first, then those days count', async () => {
+  const p = await page({ fn: () => {
+    if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1');
+    // a stored state whose last open was 6 days ago
+    localStorage.setItem('exhale.v1', JSON.stringify({ core: { v: 2, set: { quit: Date.now() - 20 * 864e5, lastOpen: Date.now() - 6 * 864e5 } }, months: {} }));
+  } });
+  assert.match(await p.textContent('#sheet'), /Welcome back\.[\s\S]*paused, not at zero: 5 days/);
+  await p.click('[data-act=closeSheet] >> nth=-1');
+  await p.click('nav button[data-tab=free]');
+  assert.equal(await p.textContent('#fDays'), '16');
+  await p.click('[data-act=away]');
+  await p.click('[data-act=awayYes]');
+  await p.fill('#sheet input[data-day] >> nth=1', '2');
+  await p.click('[data-act=awaySave]');
+  const S = await store(p);
+  assert.equal(S.core.away.length, 0);
+  assert.equal(list(S, 'x').length, 2);
+  assert.ok(list(S, 'x').every(x => x.unknownTime));
+  assert.equal(await p.textContent('#fDays'), '20');
+  assert.match(await p.textContent('#fSub'), /Last cigarette 4 days ago/);
+  await p.click('#toast [data-act=undo]');
+  assert.equal((await store(p)).core.away.length, 1);
+  assert.equal(list(await store(p), 'x').length, 0);
+  await p.click('[data-act=away]');
+  await p.click('[data-act=awayNo]');
+  assert.equal(await p.textContent('#fDays'), '21');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
 await check('theme switch survives a reload', async () => {
   const p = await page();
   await p.click('[data-act=settings]');

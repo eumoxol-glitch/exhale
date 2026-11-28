@@ -359,8 +359,12 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 .breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:var(--grad-breath);border:2px solid var(--calm);transform:scale(.55);transition:transform 4s ease-in-out}
 .breath.in{transform:scale(1)}
 .full .acts{display:grid;gap:var(--gap);width:min(100%,360px)}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%) translateY(20px);background:var(--surface-toast);color:var(--ink);padding:14px 18px;border-radius:var(--r-lg);max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%) translateY(20px);background:var(--surface-toast);color:var(--ink);padding:14px 18px;border-radius:var(--r-lg);width:max-content;max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+/* toast with an Undo button, 6 s (see toast() and undoable()) */
+.toast-undo{display:none;min-height:var(--tap);margin:-10px -6px -10px 10px;padding:0 10px;color:var(--accent);font-weight:var(--fw-bold)}
+.toast.undo{display:flex;align-items:center;gap:4px;text-align:left}.toast.undo .toast-undo{display:inline-flex;align-items:center}
+.toast.show.undo{pointer-events:auto}
 
 /* ===================================================================== SPACING UTILITIES
    For one-off spacing in the templates. !important so they beat component rules like .card h3. */
@@ -409,7 +413,7 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
     <button class="btn ghost wide" data-act="limitSnooze">Just finishing up</button>
   </div>
 </div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button class="toast-undo" data-act="undo">Undo</button></div>
 <script id="exhale-core">
 /* =====================================================================
    EXHALE CORE: data model (schema v2), migration, backup checks and the
@@ -610,6 +614,11 @@ function smokeFreeDays(st,now){const q=st.core.set.quit;if(now<q)return {days:0,
  const sl=new Set(slips(st).filter(x=>x.t>=dayStart(q)).map(x=>dk(x.t))),aw=awayDays(st);let days=0,paused=0,total=0;
  for(let t=dayStart(q),e=dayStart(now);t<=e;t=addDays(t,1)){const k=dk(t);total++;if(sl.has(k))continue;if(aw.has(k)){paused++;continue}days++}
  return {days,paused,total}}
+/* Unconfirmed day keys, oldest first */
+function awayPending(st){return [...awayDays(st)].sort()}
+/* Everything the smoke-free headline needs, in one call. */
+function smokeFreeSummary(st,now){const sf=smokeFreeDays(st,now),q=st.core.set.quit,lc=lastCigarette(st);
+ return {days:sf.days,paused:sf.paused,total:sf.total,quit:q,sinceQuit:Math.max(0,dayDiff(q,now)),lastCigarette:lc||null,lastCigaretteDaysAgo:lc?dayDiff(lc,now):null,away:awayPending(st),money:savings(st,now)}}
 /* Call on every app open. After 3+ days without opening, the days in between become unconfirmed until "Any cigarettes while you were away?" is answered. */
 function markAway(st,now){const set=st.core.set,last=num(set.lastOpen,0);set.lastOpen=now;
  if(!last||now<=last)return null;const missed=dayDiff(last,now)-1;if(missed<R.awayDays)return null;
@@ -763,7 +772,7 @@ return {SCHEMA,LISTS,TRIGGERS,LEGACY_TRIGGERS,URGE_LABELS,STRENGTH_PRESETS,SOS_O
  defaultSteps,fresh,migrate,normalise,parseLoose,checkBackup,backup,lastItemAt,
  bucket,add,items,remove,emptyMonth,prod,pods,liquids,
  mixMg,liquidMg,inBetweenMg,parseOhm,
- lastCigarette,smokeFreeDays,awayDays,markAway,confirmAway,
+ lastCigarette,smokeFreeDays,smokeFreeSummary,awayDays,awayPending,markAway,confirmAway,
  logSlip,logSaidNo,logSos,logNewPod,podFitted,podLiquid,logRefill,logCheckin,checkinsByDay,latestConfidence,addPlan,plansFor,
  savings,easter,germanHolidays,closedReason,stockMl,setStock,lowStock,podStats,nicotineWeek,
  current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,dismissStepBack,mostUsedPod,applyStepDown,applyStepBack};
@@ -879,7 +888,15 @@ let AC=null;
 function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
 function tone(freqs,len){if(!st().snd||!AC)return;try{let t=AC.currentTime;for(const f of freqs){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.05);t+=len*.7}}catch(e){}}
 function buzz(p){if(!st().vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
-let toastT;function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200)}
+/* toast(msg, ms) shows a line. toast(msg, 0, undo) adds an Undo button for 6 s; undo() runs at most once. */
+let toastT,undoFn=null;const UNDO_MS=6000;
+function toast(msg,ms,undo){const t=$('#toast');$('#toastMsg').textContent=msg;undoFn=undo||null;t.classList.toggle('undo',!!undo);t.classList.add('show');clearTimeout(toastT);
+ toastT=setTimeout(()=>{t.classList.remove('show');undoFn=null},undo?UNDO_MS:(ms||3200))}
+function runUndo(){const f=undoFn;undoFn=null;clearTimeout(toastT);$('#toast').classList.remove('show');if(f){f();buzz([10,60,10])}}
+/* Inverse actions for the undo toast */
+const undoAdd=(t,item)=>()=>{const k=C.remove(S,t,item.id);if(k)save([k]);render()};
+const undoDel=(t,item)=>()=>{const m=month(item.t);m.del=(m.del||[]).filter(i=>i!==item.id);m[t].push(item);m[t].sort((a,b)=>a.t-b.t);save([mk(item.t)]);render()};
+const undoCore=()=>{const snap=JSON.stringify(S.core);return ()=>{const keep=S.core.set.lastOpen;S.core=JSON.parse(snap);S.core.set.lastOpen=keep;save(['core']);render()}};
 const KIND=['You are still doing the hard part. A pause is not a failure.','Moving slower is still moving. Your plan, your pace.','Most people who quit for good take a few detours. This is one of them.','Good call. Pushing through misery makes relapse likelier than taking an extra week.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
@@ -1053,27 +1070,30 @@ if(canNotif())navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&
 
 function endSession(){if(!A)return;const ps=A.puffs;
  if(!ps.length){A=null;persistA();wl&&wl.release&&wl.release().catch(()=>{});render();toast('Empty session discarded.');return}
+ const prevA=JSON.parse(JSON.stringify(A));delete prevA.pop;
  const l=prod(A.prod);const s={id:uid(),t:A.t,e:Date.now(),p:ps.length,d:ps.reduce((a,x)=>a+x.d,0),prod:A.prod||'',pod:l&&l.podId||'',mg:C.liquidMg(l),tag:'',trigger:''};
  A=null;persistA();try{wl&&wl.release&&wl.release()}catch(e){}
  addItem('s',s);render();
- openSheet('<h2>Logged. Nice and tidy.</h2><p class="mut sm">'+s.p+' puffs, '+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. What set this one off? (optional)</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide mt-4" data-act="closeSheet">Skip</button>')}
+ toast('Session logged. '+s.p+(s.p===1?' puff.':' puffs.'),0,()=>{const k=C.remove(S,'s',s.id);if(k)save([k]);A=prevA;persistA();closeSheet();render()});
+ openSheet('<h2>Logged. What set this one off?</h2><p class="mut sm">'+s.p+' puffs, '+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. Optional.</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide mt-4" data-act="closeSheet">Skip</button>')}
 
 /* ---------- smoke-free tab ---------- */
 const MS=[[12,'Carbon monoxide in your blood drops back to normal.'],[48,'Taste and smell start to sharpen.'],[72,'Breathing often feels easier as the airways relax.'],[14*24,'Circulation and lung function begin to improve (2 to 12 weeks).'],[30*24,'Coughing and breathlessness start to ease (1 to 9 months).'],[365*24,'Your excess risk of heart disease is about half that of a smoker.']];
 function rFree(){
- const s=st(),q=sinceQuit(),slips=all('x'),ls=lastSlip(),streakFrom=Math.max(s.quit,ls);
+ const s=st(),q=sinceQuit(),slips=all('x'),sum=C.smokeFreeSummary(S,Date.now());
  const buys=all('b').filter(b=>b.t>=s.quit),spent=buys.reduce((a,b)=>a+(+b.price||0),0);
  const hrs=q/36e5;
- return '<div class="card counter"><div class="lbl">Smoke-free streak</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut m-0 mt-3" id="fSub"></p></div>'+
+ return (sum.away.length?'<button class="card row sp nudge" data-act="away"><span class="sm"><b>'+sum.away.length+(sum.away.length===1?' day':' days')+' paused, not at zero.</b> Any cigarettes while you were away?</span><span class="sm nudge-cta">Answer</span></button>':'')+
+ '<div class="card counter"><div class="lbl">Smoke-free days</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut m-0 mt-3" id="fSub"></p></div>'+
  '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut m-0 mt-1 mb-3">not spent on cigarettes</p>'+
  '<div class="grid3"><div class="stat"><b class="num" id="fCigs">0</b><span>cigarettes not smoked</span></div><div class="stat"><b class="num">'+eur(spent)+'</b><span>spent on vape kit</span></div><div class="stat"><b class="num" id="fNet">€0</b><span>net saved</span></div></div>'+
  '<p class="note">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
  '<button class="btn wide tall my-2" data-act="slip">I smoked one</button>'+
  '<div class="card"><h2>Since you stopped smoking</h2>'+MS.map(([h,t])=>{const done=hrs>=h;return '<div class="ms'+(done?' done':'')+'"><i></i><div><div>'+t+'</div><div class="xs mut">'+(done?'Reached '+dShort(s.quit+h*36e5):'In '+span(s.quit+h*36e5-Date.now()))+'</div></div></div>'}).join('')+
  '<p class="note">These are the commonly cited milestones for stopping smoke. Nicotine itself still raises heart rate and blood pressure while you vape, which is one more reason the plan steps it down.</p></div>'+
- '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on; the streak restarts, your total days never do.</p>')+'</div>'+
+ '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on. A slip costs one day, never the whole run.</p>')+'</div>'+
  '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Find it on the Session tab.</span></p></div>'}
-function slipSheet(){openSheet('<h2>That\'s okay.</h2><p class="mut">One cigarette doesn\'t undo '+Math.floor(sinceQuit()/DAY)+' days. Log it, notice what led there, and carry on. Your total days since quitting stay; only the streak restarts.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
+function slipSheet(){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet('<h2>Thanks for logging it.</h2><p class="mut">One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Notice what led there, and carry on. Your smoke-free days stay.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
 
 /* ---------- plan tab ---------- */
 function rPlan(){
@@ -1177,25 +1197,32 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
+ undo:()=>runUndo(),
+ away:()=>awaySheet(),
+ awayNo:()=>{const u=undoCore();C.confirmAway(S,Date.now(),{});save(['core']);closeSheet();render();toast('Thanks. Those days count as smoke-free.',0,u)},
+ awayYes:()=>{const days=C.awayPending(S);openSheet('<h2>Cigarettes while you were away</h2><p class="mut sm">Fill in what you remember. Leave a day blank for none.</p>'+days.map(k=>'<label class="f">'+dLong(C.keyTs(k))+'<input type="number" inputmode="numeric" min="0" max="80" data-day="'+k+'"></label>').join('')+'<div class="two"><button class="btn ghost" data-act="away">Back</button><button class="btn pri" data-act="awaySave">Save</button></div>')},
+ awaySave:()=>{const m={};for(const i of document.querySelectorAll('#sheet input[data-day]')){const n=parseInt(i.value,10);if(n>0)m[i.dataset.day]=Math.min(80,n)}
+  const u=undoCore(),added=C.confirmAway(S,Date.now(),m);save(['core',...new Set(added.map(x=>mk(x.t)))]);closeSheet();render();
+  const n=added.length;toast(n?'Thanks for logging it. '+n+(n===1?' cigarette':' cigarettes')+' logged.':'Thanks. Those days count as smoke-free.',0,()=>{for(const x of added)C.remove(S,'x',x.id);save(added.map(x=>mk(x.t)));u()})},
  settings:()=>settingsSheet(),
  theme:b=>{st().theme=themeId(b.dataset.v);save(['core']);applyTheme();for(const x of document.querySelectorAll('#sTh button'))x.setAttribute('aria-pressed',x===b);render()},closeSheet:()=>closeSheet(),
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();if(A.pop==='notif')bridgeSync();toast('Last puff removed.')}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
  tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;s.trigger=C.LEGACY_TRIGGERS[s.tag]||'';save([mk(s.t)])}closeSheet();render()},
- delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.')}},
+ delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.',0,undoDel('s',s))}},
  range:b=>{chartRange=+b.dataset.v;render()},metric:b=>{chartMetric=b.dataset.v;render()},
  sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose()},
- sosEnd:b=>{const ok=b.dataset.ok==='1';save([mk(C.logSos(S,Date.now(),{outcome:ok?'passed':'session'}).t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.');if(ok)tone([659,784],.35)},
+ sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session'});save([mk(c.t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35)},
  limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
  slip:()=>slipSheet(),
  toggleChip:b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'),
- slipSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent);const x=C.logSlip(S,Date.now(),{note:$('#slipNote').value.trim(),trigger:on.map(t=>C.LEGACY_TRIGGERS[t]).find(Boolean)||'',hadVape:on.includes('Vape empty')?'empty':null});x.tag=on.join(', ');save([mk(x.t)]);closeSheet();render();toast('Logged. Next session as normal. You\'ve got this.',4000)},
- delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render()}},
- postpone:()=>{if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),4500)}},
+ slipSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent);const x=C.logSlip(S,Date.now(),{note:$('#slipNote').value.trim(),trigger:on.map(t=>C.LEGACY_TRIGGERS[t]).find(Boolean)||'',hadVape:on.includes('Vape empty')?'empty':null});x.tag=on.join(', ');save([mk(x.t)]);closeSheet();render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x))},
+ delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();toast('Cigarette removed.',0,undoDel('x',x))}},
+ postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
  advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;confirmSheet('Move on now?',(r.ok?'All the readiness checks are green. ':'Not all readiness checks are green yet: '+r.failing.map(f=>esc(f.text)).join(' ')+' ')+'The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step')},
- advanceGo:()=>{if(C.applyStepDown(S,Date.now()))save(['core']);closeSheet();render();toast('New step. Be patient with yourself this week.')},
+ advanceGo:()=>{const u=undoCore(),e=C.applyStepDown(S,Date.now());closeSheet();if(!e)return;save(['core']);render();toast(C.current(S).step.name+' started. '+e.mg+' mg. The first week is usually the hardest.',0,u)},
  toggleEdit:()=>{editingPhases=!editingPhases;render()},
  editPhase:b=>phaseSheet(b.dataset.id),
  savePhase:b=>{const p=S.core.plan.steps.find(x=>x.id===b.dataset.id);if(!p)return;p.name=$('#phN').value.trim()||p.name;p.mg=Math.max(0,num('#phM',p.mg));p.minDays=Math.max(0,Math.round(num('#phW',p.minDays)));p.target=Math.max(0,Math.round(num('#phT',p.target)));p.note=$('#phX').value.trim();save(['core']);closeSheet();render()},
@@ -1216,9 +1243,9 @@ const ACT={
  rate:b=>{const p=prod(b.dataset.id);if(p){const v=+b.dataset.v;p.rate=p.rate===v?0:v;save(['core']);render()}},
  again:b=>{const p=prod(b.dataset.id);if(p){p.again=!p.again;save(['core']);render()}},
  useProd:b=>{st().cur=b.dataset.id;save(['core']);render();toast('Sessions will be logged with this liquid.')},
- fitted:b=>{const p=prod(b.dataset.id);if(p){save([mk(C.logNewPod(S,Date.now(),p.id).t)]);render();toast('Fresh pod. Fill it and wait 5 to 10 minutes before the first puff.',4500)}},
- bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}addItem('b',{id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price,qty:1});render();toast('Logged '+eur(+p.price)+'.')},
- delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render()}},
+ fitted:b=>{const p=prod(b.dataset.id);if(p){const e=C.logNewPod(S,Date.now(),p.id);save([mk(e.t)]);render();toast('Fresh pod. Fill it and wait 5 to 10 minutes before the first puff.',0,undoAdd('p',e))}},
+ bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}const it={id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price,qty:1};addItem('b',it);render();toast('Logged '+eur(+p.price)+'.',0,undoAdd('b',it))},
+ delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render();toast('Purchase removed.',0,undoDel('b',x))}},
  saveSettings:()=>{const s=st();const q=fromLocal($('#sQ').value),ps=fromLocal($('#sPS').value);if(q)s.quit=q;if(ps)S.core.plan.start=ps;
   s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;if($('#sPM'))s.popMode=$('#sPM').value;
   save(['core']);nativePush();closeSheet();render();toast('Settings saved.')},
@@ -1249,22 +1276,27 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preven
 function tick(){const now=Date.now();if(FL.c)drawFloat();
  if(A&&$('#aP')){const n=A.puffs.length,d=A.puffs.reduce((a,x)=>a+x.d,0),last=A.puffs[n-1];$('#aP').textContent=n;$('#aT').textContent=clock(now-A.t);$('#aD').textContent=dur(d);$('#aL').textContent=last?(last.d?dur(last.d):'tap'):'–';
   const pr=Math.min(1,sessionProgress()),r=$('#ring');r.style.strokeDashoffset=(678.6*(1-pr)).toFixed(1);r.dataset.level=pr>=1?'over':pr>=.8?'near':'ok';checkLimit()}
- if($('#fDays')){const s=st(),from=Math.max(s.quit,lastSlip()),sm=now-from,days=Math.floor(sm/DAY);$('#fDays').textContent=days;$('#fDaysL').textContent=(days===1?'day':'days')+', '+Math.floor(sm%DAY/36e5)+' h';
-  const tot=now-s.quit;$('#fSub').textContent=lastSlip()?Math.floor(tot/DAY)+' days since you quit on '+dShort(s.quit)+'. Streak counts from your last slip.':'Since '+dLong(s.quit)+'. Every hour counts.';
-  const per=s.pack/s.per,cigs=Math.max(0,s.cpd*tot/DAY-all('x').length),saved=cigs*per,spent=all('b').filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
-  $('#fMoney').textContent=eur(saved);$('#fCigs').textContent=Math.floor(cigs);$('#fNet').textContent=eur(saved-spent)}
+ if($('#fDays')){const f=C.smokeFreeSummary(S,now),m=f.money;$('#fDays').textContent=f.days;$('#fDaysL').textContent=f.days===1?'day':'days';
+  $('#fSub').textContent='Day '+(f.sinceQuit+1)+' since you quit on '+dShort(f.quit)+'.'+(f.lastCigaretteDaysAgo!=null?' Last cigarette '+(f.lastCigaretteDaysAgo?f.lastCigaretteDaysAgo+(f.lastCigaretteDaysAgo===1?' day':' days')+' ago.':'today.'):'')+(f.paused?' '+f.paused+(f.paused===1?' day':' days')+' paused until you answer.':'');
+  $('#fMoney').textContent=eur(m.notSpent);$('#fCigs').textContent=Math.floor(m.notSmoked);$('#fNet').textContent=eur(m.net)}
  if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=c.e>now?span(c.e-now):'Due now'}}
 let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){housekeeping();if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(housekeeping())setTimeout(askAway,0);if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
 
 if(A&&A.pop==='float'){A.pop=null;persistA()}
 if(canNotif()){if(A&&A.pop==='notif')bridgeSync();else if(!A)notifClose()}
 /* Daily bookkeeping: days away become unconfirmed, a due step that isn't ready is postponed a week. */
 function housekeeping(){const now=Date.now(),a=C.markAway(S,now),p=C.autoPostpone(S,now);save(['core']);return a||p}
+/* Return after 3+ days away: one question before those days count. "Not now" asks again on the next open. */
+function awaySheet(){const days=C.awayPending(S);if(!days.length){closeSheet();return}const n=days.length;
+ openSheet('<h2>Welcome back.</h2><p class="mut">No need to fill in the gaps. Start from today.</p><p>Your smoke-free days are paused, not at zero: '+n+(n===1?' day':' days')+', '+dShort(C.keyTs(days[0]))+(n>1?' to '+dShort(C.keyTs(days[n-1])):'')+'. Any cigarettes while you were away?</p>'+
+ '<div class="two"><button class="btn" data-act="awayYes">Yes</button><button class="btn pri" data-act="awayNo">No, none</button></div><button class="btn ghost wide mt-3" data-act="closeSheet">Not now</button>')}
+function askAway(){if(C.awayPending(S).length&&!A&&!$('#sheetbg').classList.contains('open'))awaySheet()}
 housekeeping();
 applyTheme();
 if(NATIVE)nativeSync();
 render();
+askAway();
 if(!NATIVE&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
