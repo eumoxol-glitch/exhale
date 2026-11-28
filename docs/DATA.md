@@ -185,3 +185,11 @@ npm run e2e     # headless browser checks (tests/e2e.mjs), needs playwright-core
 
 `tests/fixtures/main-backup.json` and `android-v1-backup.json` are real v1 backups made by running the old apps
 headless with test data.
+
+## Android bridge queue
+
+The native bubble and session notification never change the data directly. They append to a queue in the app's
+SharedPreferences (`Store.kt`), which the page folds in through `window.exhaleNativeSync()`:
+`{op:'puff', t, d}` adds a puff (d = hold time in ms), `{op:'undo', t}` removes the latest puff, `{op:'end', t}`
+ends the session at `t`. While an `end` is queued, the native side treats the session as off.
+Launcher shortcuts call `window.exhaleShortcut('sos' | 'start')`; the web version uses `index.html?go=sos|start`.
