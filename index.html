@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1113">
+<title>Exhale</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm, never preachy; a friend with a stopwatch.
+   IDEA: a breath gauge; each session is one long exhale drawn as a ring.
+   PICTURE: the session ring and the hold-to-draw pad, large, first screen.
+   COLOUR and TYPE: graphite night, mist teal for calm, ember peach accent, coral only at the limit; Outfit numerals, Manrope text.
+   LAYOUT: one column, thumb zone at the bottom, tab bar pinned. */
+:root{color-scheme:dark;--bg:#0f1113;--s1:#171a1d;--s2:#1f2327;--s3:#2a2f34;--ink:#f2eee8;--mut:#9aa1a8;--mist:#8fd6cf;--mistd:#2d4f4c;--peach:#ffb38a;--peachd:#4a3428;--coral:#ff6f6f;--r:20px;--fd:Outfit,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 0;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--mist);outline-offset:2px}
+h1,h2,h3{font-family:var(--fd);font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.brand{font-family:var(--fd);font-weight:700;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe2cf,var(--peach) 60%,#c96d45)}
+.sync{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.ok{background:var(--mist)}.dot.warn{background:var(--peach)}
+.iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--s1)}
+main{padding:6px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.card{background:var(--s1);border-radius:var(--r);padding:18px;margin:12px 0}
+.card h2{font-size:20px;margin-bottom:10px}.card h3{font-size:17px;margin-bottom:6px}
+.mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--s2);border-radius:14px;padding:12px}
+.stat b{display:block;font-family:var(--fd);font-weight:500;font-size:clamp(22px,7vw,30px);line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+.btn{min-height:52px;padding:0 20px;border-radius:16px;background:var(--s3);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--peach);color:#24130a}.btn.calm{background:var(--mistd);color:#dff6f3}
+.btn.ghost{background:transparent;border:1.5px solid var(--s3)}.btn.wide{width:100%}
+.btn.sm{min-height:44px;padding:0 14px;border-radius:12px;font-size:15px}
+.btn.danger{background:#3a2224;color:#ffc9c9}
+.stack2{display:grid;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,19,.94);backdrop-filter:blur(12px);border-top:1px solid #1d2125;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{min-height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--ink);background:var(--s1)}
+nav button[aria-current=true] svg{color:var(--peach)}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* session */
+.hero{display:grid;place-items:center;padding:18px 0 8px;position:relative}
+.startbtn{width:min(72vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,#2f3a3c,#1a1f22 70%);box-shadow:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;display:grid;place-items:center;text-align:center;position:relative}
+.startbtn b{font-family:var(--fd);font-size:30px;font-weight:500;display:block}
+.startbtn span{color:var(--mut);font-size:14px}
+.startbtn::after{content:"";position:absolute;inset:-22px;border-radius:50%;border:1.5px solid var(--mistd);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.94);opacity:.25}50%{transform:scale(1.03);opacity:.9}}
+.ringwrap{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:0 auto}
+.ringwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ringc{position:absolute;inset:0;display:grid;place-items:center;text-align:center;align-content:center;gap:2px}
+.ringc .big{font-family:var(--fd);font-size:clamp(56px,20vw,84px);font-weight:300;line-height:1}
+.ringc .t{font-family:var(--fd);font-size:22px;color:var(--mut)}
+.pad{width:100%;min-height:150px;border-radius:28px;background:linear-gradient(180deg,#23292d,#1a1e21);border:1.5px solid #2c3338;display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;margin-top:14px;transition:transform .12s,background .2s}
+.pad b{font-family:var(--fd);font-size:26px;font-weight:500;display:block}
+.pad span{color:var(--mut);font-size:14px}
+.pad.hold{background:linear-gradient(180deg,#2c4a47,#1d3533);border-color:var(--mist);transform:scale(.985)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;background:var(--s2);font-size:15px;font-weight:600;display:inline-flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--mistd);color:#dff6f3}
+.chart{position:relative;height:170px;display:flex;align-items:flex-end;gap:4px;padding-top:10px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
+.bar{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:var(--mist);min-height:3px}
+.bar.today{background:var(--peach)}.bar.zero{background:var(--s3)}
+.col small{font-size:12px;color:var(--mut);height:16px;white-space:nowrap}
+.ref{position:absolute;left:0;right:0;border-top:1.5px dashed;pointer-events:none}
+.ref span{position:absolute;right:0;top:-18px;font-size:12px;white-space:nowrap;background:var(--s1);padding:0 4px}
+.seg{display:inline-flex;background:var(--s2);border-radius:12px;padding:3px}
+.seg button{min-height:38px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
+.list{display:grid;gap:2px}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #22272b}
+.li:last-child{border:0}
+.li .grow{flex:1}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* free */
+.counter{text-align:center;padding:26px 10px 18px}
+.counter .big{font-family:var(--fd);font-weight:300;font-size:clamp(84px,30vw,128px);line-height:.95}
+.counter .lbl{font-size:17px;color:var(--mut)}
+.money{font-family:var(--fd);font-size:clamp(32px,10vw,44px);font-weight:500;color:var(--mist);white-space:nowrap}
+.ms{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0}
+.ms i{width:22px;height:22px;border-radius:50%;border:2px solid var(--s3);margin-top:2px;display:grid;place-items:center}
+.ms.done i{background:var(--mist);border-color:var(--mist)}
+.ms.done i::after{content:"";width:8px;height:5px;border:2px solid #10302d;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.prog{height:10px;background:var(--s2);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--peach);border-radius:99px}
+/* plan */
+.phase{border-left:3px solid var(--s3);padding:4px 0 14px 16px;position:relative}
+.phase::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--s3)}
+.phase.now{border-color:var(--peach)}.phase.now::before{background:var(--peach)}
+.phase.past::before{background:var(--mist)}.phase.past{border-color:var(--mistd)}
+.mg{font-family:var(--fd);font-weight:500;font-size:15px;background:var(--s2);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.cd{font-family:var(--fd);font-weight:300;font-size:clamp(40px,13vw,58px);line-height:1;white-space:nowrap}
+/* products */
+.pcard{background:var(--s2);border-radius:16px;padding:14px;margin-top:10px}
+.stars{display:flex;gap:2px}.stars button{width:40px;height:40px;display:grid;place-items:center;color:#3d444a}
+.stars button.on{color:var(--peach)}.stars svg{width:24px;height:24px;fill:currentColor}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--s3);color:var(--mut);white-space:nowrap}
+.tag.hot{background:var(--mistd);color:#dff6f3}
+/* guide */
+details{background:var(--s1);border-radius:var(--r);margin:10px 0;overflow:hidden}
+summary{list-style:none;padding:18px;font-family:var(--fd);font-size:19px;font-weight:500;display:flex;justify-content:space-between;align-items:center;min-height:60px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;color:var(--peach);font-weight:300}
+details[open] summary::after{content:"\2212"}
+details .body{padding:0 18px 16px;color:#d6d2cc}
+details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
+/* overlays */
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheetbg.open{display:flex}
+.sheet{background:#16191c;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom))}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--s3);margin:4px auto 12px}
+label.f{display:grid;gap:6px;margin:12px 0;font-size:14px;color:var(--mut);font-weight:600}
+input[type=text],input[type=number],input[type=datetime-local],input[type=date],select,textarea{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;background:var(--s2);border:1.5px solid transparent;font-size:16px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--mist);outline:0}
+textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
+.toggle{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:600}
+.toggle input{width:26px;height:26px;accent-color:var(--mist)}
+.full{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#1b2d2c,#0d0f10 70%)}
+.full.open{display:flex}
+.full.limit{background:radial-gradient(circle at 50% 40%,#3a2320,#0d0f10 70%)}
+.full h2{font-size:clamp(30px,9vw,42px);margin:16px 0 8px}
+.full p{max-width:30em;color:#d9d4ce;margin:0 0 18px}
+.breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#8fd6cf55,#8fd6cf11 70%);border:2px solid var(--mist);transform:scale(.55);transition:transform 4s ease-in-out}
+.breath.in{transform:scale(1)}
+.full .acts{display:grid;gap:10px;width:min(100%,360px)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#262b30;color:var(--ink);padding:14px 18px;border-radius:16px;max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.startbtn::after{animation:none}.breath{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Exhale</div>
+  <div class="row" style="gap:8px">
+    <span class="sync" id="sync"><span class="dot"></span><span>On this phone</span></span>
+    <button class="iconbtn" data-act="settings" aria-label="Settings and backup"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+</header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-tab="session"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Session</button>
+  <button data-tab="free"><svg class="i" viewBox="0 0 24 24"><path d="M3 15h13v3H3zM18 15h3v3h-3"/><path d="M18 12c0-2 2-2 2-4s-2-2-2-4"/><path d="M3 21 21 3"/></svg>Smoke-free</button>
+  <button data-tab="plan"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4v-5h4v-5h4V5h4"/></svg>Plan</button>
+  <button data-tab="prods"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="19" rx="3"/><path d="M8 8h8M11 5h2"/></svg>My kit</button>
+  <button data-tab="guide"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg>Guide</button>
+</nav>
+<div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="full" id="sos" role="dialog" aria-modal="true">
+  <div class="breath" id="breath"></div>
+  <h2 id="sosT">Breathe in</h2>
+  <p id="sosP">Cravings peak and fade within a few minutes. Ride this one out with me. <span class="num" id="sosLeft">3:00</span> left.</p>
+  <div class="acts">
+    <button class="btn calm wide" data-act="sosEnd" data-ok="1">It passed</button>
+    <button class="btn ghost wide" data-act="sosEnd" data-ok="0">I vaped anyway, that's okay</button>
+    <button class="btn ghost wide" data-act="sosClose">Close</button>
+  </div>
+</div>
+<div class="full limit" id="limit" role="alertdialog" aria-modal="true">
+  <svg width="64" height="64" viewBox="0 0 24 24" class="i" style="color:var(--peach)"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.5"/></svg>
+  <h2>That's a session</h2>
+  <p id="limitP">You've had your puffs. Put it down somewhere out of reach and get back to your day.</p>
+  <div class="acts">
+    <button class="btn pri wide" data-act="limitEnd">Put it away, end session</button>
+    <button class="btn ghost wide" data-act="limitSnooze">Just finishing up</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const DAY=864e5, LS='exhale.v1', LSA='exhale.active';
+const TAGS=['Coffee','After a meal','Work break','Stress','Boredom','Social','Driving','Craving','Waking up','Other'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const dk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mk=ts=>dk(ts).slice(0,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const eurF=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'});
+const eur=n=>eurF.format(n||0);
+const dShort=ts=>new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const dLong=ts=>new Date(ts).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const hm=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+function dur(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);if(s<60)return (ms<10000&&ms%1000?(ms/1000).toFixed(1):s)+'s';const m=Math.floor(s/60);if(m<60)return m+':'+pad(s%60);return Math.floor(m/60)+'h '+pad(m%60)+'m'}
+function clock(ms){const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+pad(s%60)}
+function span(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
+const ICON_STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
+
+function defPhases(){return [
+ {id:uid(),name:'Settle in',mg:20,weeks:6,target:16,adj:0,post:0,note:'Stay on 20 mg. The only job right now is no cigarettes. Vape in sessions, not all day.'},
+ {id:uid(),name:'First step down',mg:10,weeks:6,target:12,adj:0,post:0,note:'Switch to 10 mg (12 mg is fine too). The first few days may feel a little hungrier; it settles in 1 to 2 weeks.'},
+ {id:uid(),name:'Low',mg:5,weeks:6,target:9,adj:0,post:0,note:'Move to 5 or 6 mg. From here, habit matters more than nicotine: keep sessions short and spaced.'},
+ {id:uid(),name:'Zero nicotine',mg:0,weeks:4,target:5,adj:0,post:0,note:'0 mg liquid. You keep the ritual and the hand-to-mouth habit while the nicotine is gone.'},
+ {id:uid(),name:'Vape-free',mg:0,weeks:0,target:0,adj:0,post:0,note:'Put the device away. Keeping it in a drawer for a while is fine if it feels safer.'}]}
+function defaults(){
+ const quit=new Date(2026,10,28,0,0).getTime(),l1=uid(),l2=uid();
+ return {core:{u:0,set:{quit,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,cur:l1,lastBackup:0,restored:0},
+  plan:{start:quit,phases:defPhases()},
+  prods:[
+   {id:l1,kind:'liquid',name:'Citrus',flav:'Citrus / fruit',mg:20,pod:'0.6 Ω pod',price:null,rate:0,again:false,notes:'Nic salt. Lives in the 0.6 Ω pod.'},
+   {id:l2,kind:'liquid',name:'Red tobacco',flav:'Tobacco',mg:20,pod:'0.8 Ω pod',price:null,rate:0,again:false,notes:'A bit harsh, but I like that it tastes neutral. Lives in the 0.8 Ω pod.'},
+   {id:uid(),kind:'pod',name:'Luxe Q3 pod 0.6 Ω',flav:'Citrus pod',mg:null,pod:'0.6 Ω',price:null,rate:0,again:false,notes:'Lower resistance: warmer, more vapour per puff.',fitted:quit},
+   {id:uid(),kind:'pod',name:'Luxe Q3 pod 0.8 Ω',flav:'Tobacco pod',mg:null,pod:'0.8 Ω',price:null,rate:0,again:false,notes:'Slightly cooler and gentler per puff.',fitted:quit}]},
+ months:{}}}
+
+/* ---------- storage ---------- */
+let S;
+try{S=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){S=null}
+if(!S||!S.core){S=defaults()}
+{const d=defaults();S.core.set=Object.assign(d.core.set,S.core.set||{});S.core.plan=S.core.plan||d.core.plan;S.core.prods=S.core.prods||d.core.prods;S.months=S.months||{}}
+let A=null;try{A=JSON.parse(localStorage.getItem(LSA)||'null')}catch(e){}
+const dirty=new Set();
+let localOK=true;
+function persist(){try{localStorage.setItem(LS,JSON.stringify(S));localOK=true}catch(e){localOK=false}}
+function persistA(){try{A?localStorage.setItem(LSA,JSON.stringify(A)):localStorage.removeItem(LSA)}catch(e){}}
+function month(ts){const m=mk(ts);return S.months[m]||(S.months[m]={u:0,s:[],x:[],c:[],b:[],del:[]})}
+function save(keys){const now=Date.now();for(const k of keys){if(k==='core')S.core.u=now;else if(S.months[k])S.months[k].u=now;dirty.add(k)}persist();queueFlush();setSync()}
+function all(t){const r=[];for(const m of Object.values(S.months)){const del=new Set(m.del||[]);for(const i of (m[t]||[]))if(!del.has(i.id))r.push(i)}return r.sort((a,b)=>a.t-b.t)}
+function addItem(t,item){const m=month(item.t);m[t].push(item);save([mk(item.t)])}
+function delItem(t,item){const k=mk(item.t),m=S.months[k];if(!m)return;m[t]=m[t].filter(i=>i.id!==item.id);(m.del||(m.del=[])).push(item.id);save([k])}
+if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(()=>{})}catch(e){}}
+
+/* ---------- cloud sync (Claude account, private to you) ---------- */
+const cloud={col:null,state:'local',timer:null,busy:false,known:new Set()};
+function setSync(x){if(x)cloud.state=x;const el=$('#sync');if(!el)return;
+ const lb=st().lastBackup,age=lb?Math.floor((Date.now()-lb)/DAY):null;const m=age!=null&&age<7?['ok',age?'Backup '+age+' d ago':'Backed up today']:['warn',age==null?'No backup yet':'Backup '+age+' d ago'];
+ const pending=cloud.col&&dirty.size&&cloud.state==='ok';
+ el.innerHTML='<span class="dot '+(pending?'warn':m[0])+'"></span><span>'+(pending?'Syncing…':m[1])+'</span>'}
+function mergeMonth(a,b){const del=new Set([...(a.del||[]),...(b.del||[])]);const out={u:Math.max(a.u||0,b.u||0),del:[...del]};
+ for(const t of ['s','x','c','b']){const map=new Map();for(const i of [...(a[t]||[]),...(b[t]||[])])if(!del.has(i.id))map.set(i.id,i);out[t]=[...map.values()].sort((p,q)=>p.t-q.t)}return out}
+function queueFlush(){if(!cloud.col)return;clearTimeout(cloud.timer);cloud.timer=setTimeout(flush,1500)}
+async function flush(){if(!cloud.col||cloud.busy)return;cloud.busy=true;setSync();
+ try{while(dirty.size){const k=[...dirty][0];dirty.delete(k);
+   const ref=cloud.col.doc(k==='core'?'core':'m-'+k);
+   if(k==='core')await ref.set(clone(S.core));
+   else if(S.months[k])await ref.set(clone(S.months[k]));
+   else await ref.delete();
+   cloud.known.add(k)}
+  setSync('ok')}
+ catch(e){setSync('err');setTimeout(()=>{cloud.busy=false;flush()},20000);return}
+ cloud.busy=false;if(dirty.size)queueFlush();setSync()}
+async function initCloud(){
+ if(typeof claude==='undefined'||!claude.use)return;
+ try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user)return;const id=await user.id();if(!id)return;
+  const col=db.collection('data/users/'+id);
+  const t=0;
+  const snap=await col.get();clearTimeout(t);
+  let changed=false;const seen=new Set();
+  for(const d of snap.docs){const v=d.data()||{};
+   if(d.id==='core'){seen.add('core');if((v.u||0)>(S.core.u||0)&&v.set){S.core=clone(v);changed=true}else if((v.u||0)<(S.core.u||0))dirty.add('core')}
+   else if(d.id.startsWith('m-')){const k=d.id.slice(2);seen.add(k);cloud.known.add(k);
+    if((v.u||0)<(S.core.set.restored||0)){dirty.add(k);continue}
+    const loc=S.months[k];
+    if(!loc){S.months[k]=mergeMonth(v,{});changed=true}
+    else{const mm=mergeMonth(loc,v);if(JSON.stringify(mm)!==JSON.stringify(loc)){S.months[k]=mm;changed=true}if(JSON.stringify(mm)!==JSON.stringify(v))dirty.add(k)}}}
+  if(!seen.has('core'))dirty.add('core');
+  for(const k in S.months)if(!seen.has(k))dirty.add(k);
+  cloud.col=col;persist();setSync('ok');if(changed)render();flush();
+ }catch(e){setSync('err')}}
+
+/* ---------- derived ---------- */
+const st=()=>S.core.set;
+function phases(){const pl=S.core.plan,ps=pl.phases;let t=pl.start;return ps.map((p,i)=>{const s=t;const open=i===ps.length-1&&!p.weeks;const e=open?Infinity:s+Math.max(0,(p.weeks*7+(p.adj||0)))*DAY;t=e;return Object.assign({},p,{s,e,i,open})})}
+function curPhase(){const now=Date.now(),ph=phases();return ph.find(p=>now<p.e)||ph[ph.length-1]}
+function dayStats(key){const ss=all('s').filter(s=>dk(s.t)===key);return {n:ss.length,p:ss.reduce((a,s)=>a+s.p,0),d:ss.reduce((a,s)=>a+s.d,0),list:ss}}
+function sinceQuit(){return Date.now()-st().quit}
+function lastSlip(){const x=all('x');return x.length?x[x.length-1].t:0}
+function prod(id){return S.core.prods.find(p=>p.id===id)}
+function liquids(){return S.core.prods.filter(p=>p.kind==='liquid')}
+
+/* ---------- feedback: sound, vibration ---------- */
+let AC=null;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function tone(freqs,len){if(!st().snd||!AC)return;try{let t=AC.currentTime;for(const f of freqs){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.05);t+=len*.7}}catch(e){}}
+function buzz(p){if(!st().vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+let toastT;function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200)}
+const KIND=['You are still doing the hard part. A pause is not a failure.','Moving slower is still moving. Your plan, your pace.','Most people who quit for good take a few detours. This is one of them.','Good call. Pushing through misery makes relapse likelier than taking an extra week.'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- tabs ---------- */
+let tab='session';try{tab=localStorage.getItem('exhale.tab')||'session'}catch(e){}
+let chartMetric='n',chartRange=7,editingPhases=false;
+function setTab(t){tab=t;try{localStorage.setItem('exhale.tab',t)}catch(e){}render();window.scrollTo(0,0)}
+function render(){
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.tab===tab);
+ const R={session:rSession,free:rFree,plan:rPlan,prods:rProds,guide:rGuide}[tab]||rSession;
+ $('#main').innerHTML=R();if(tab==='session')drawChart();tick();setSync()}
+
+/* ---------- session tab ---------- */
+function rSession(){
+ const ph=curPhase(),today=dayStats(dk(Date.now()));
+ const liq=liquids();const cur=prod(A?A.prod:st().cur)||liq[0];
+ const prodChips=liq.map(p=>'<button class="chip" data-act="pickProd" data-id="'+esc(p.id)+'" aria-pressed="'+(cur&&cur.id===p.id)+'">'+esc(p.name)+(p.mg!=null?' · '+esc(p.mg)+' mg':'')+'</button>').join('');
+ if(A){return '<div class="hero"><div class="ringwrap"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="108" fill="none" stroke="#1f2427" stroke-width="14"/><circle id="ring" cx="120" cy="120" r="108" fill="none" stroke="var(--mist)" stroke-width="14" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="678.6" style="transition:stroke-dashoffset .4s,stroke .4s"/></svg><div class="ringc"><div class="big num" id="aP">0</div><div class="xs mut">puffs of '+st().limP+'</div><div class="t num" id="aT">0:00</div></div></div></div>'+
+  '<button class="pad" id="pad" aria-label="Puff pad: tap to count a puff, or press and hold while you draw"><div><b id="padB">Hold while you draw</b><span id="padS">or just tap to count a puff</span></div></button>'+
+  '<div class="grid3" style="margin-top:12px"><div class="stat"><b class="num" id="aD">0s</b><span>draw time</span></div><div class="stat"><b class="num" id="aL">–</b><span>last puff</span></div><div class="stat"><b class="num" id="aM">'+st().limM+'</b><span>min limit</span></div></div>'+
+  '<div class="two" style="margin-top:12px"><button class="btn" data-act="undoPuff">Undo puff</button><button class="btn pri" data-act="endSession">End session</button></div>'+
+  '<div class="card"><h3>Using</h3><div class="chips">'+prodChips+'</div></div>'}
+ const tgt=ph.target,left=Math.max(0,tgt-today.n);
+ const lbA=st().lastBackup,nudge=all('s').length>=5&&(!lbA||Date.now()-lbA>7*DAY);
+ return (nudge?'<button class="card row sp" style="width:100%;text-align:left;background:var(--peachd)" data-act="settings"><span class="sm"><b>Time for a backup.</b> Your data lives only on this phone.</span><span class="sm" style="color:var(--peach);font-weight:700">Back up</span></button>':'')+'<div class="hero"><button class="startbtn" data-act="start"><div><b>Start session</b><span>'+(tgt?(today.n<tgt?left+' of '+tgt+' left today':'Over today\'s '+tgt+', go easy'):'Vape-free phase')+'</span></div></button></div>'+
+ '<div class="two"><button class="btn calm" data-act="sos">Craving SOS</button><button class="btn ghost" data-act="tab" data-t="free">I smoked one</button></div>'+
+ '<div class="card"><div class="row sp"><h2>Today</h2><span class="xs mut">'+dLong(Date.now())+'</span></div><div class="grid3"><div class="stat"><b class="num">'+today.n+'</b><span>sessions</span></div><div class="stat"><b class="num">'+today.p+'</b><span>puffs</span></div><div class="stat"><b class="num">'+dur(today.d)+'</b><span>draw time</span></div></div>'+
+ '<p class="sm mut" style="margin:12px 0 0">Old habit: '+st().cpd+' cigarettes a day. Phase target: '+(tgt||0)+' sessions. Using '+(cur?esc(cur.name):'no liquid set')+'.</p></div>'+
+ '<div class="card"><div class="row sp"><h2>Trend</h2><div class="seg" role="group" aria-label="Range"><button data-act="range" data-v="7" aria-pressed="'+(chartRange===7)+'">7 days</button><button data-act="range" data-v="28" aria-pressed="'+(chartRange===28)+'">28 days</button></div></div>'+
+ '<div class="seg" role="group" aria-label="Metric" style="margin-top:10px"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div>'+
+ '<div class="chart" id="chart"></div><p class="sm" id="trend" style="margin:12px 0 0"></p></div>'+
+ '<div class="card"><h2>Today\'s sessions</h2>'+(today.list.length?'<div class="list">'+today.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw · '+dur(s.e-s.t)+'</span>'+(s.tag?'<div class="xs mut">'+esc(s.tag)+(prod(s.prod)?' · '+esc(prod(s.prod).name):'')+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>').join('')+'</div>':'<p class="mut sm">Nothing logged yet today. Tap Start session each time you pick it up.</p>')+'</div>'}
+function drawChart(){
+ const el=$('#chart');if(!el)return;const n=chartRange,days=[];
+ for(let i=n-1;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);const k=dk(d);days.push({k,d,v:dayStats(k)})}
+ const val=x=>chartMetric==='n'?x.v.n:chartMetric==='p'?x.v.p:x.v.d/60000;
+ const cpd=st().cpd,tgt=curPhase().target;
+ let max=Math.max(1,...days.map(val));if(chartMetric==='n')max=Math.max(max,cpd);max*=1.12;
+ const tk=dk(Date.now());
+ let h=days.map((x,i)=>{const v=val(x),lbl=n===7?x.d.toLocaleDateString('en-GB',{weekday:'narrow'}):(i%7===6||i===0?x.d.getDate():'');return '<div class="col" title="'+dShort(x.d)+'"><div class="bar'+(x.k===tk?' today':'')+'" style="height:calc((100% - 22px) * '+(v/max).toFixed(4)+')"></div><small>'+lbl+'</small></div>'}).join('');
+ if(chartMetric==='n'){h+='<div class="ref" style="border-color:#ff8f8f88;bottom:calc(22px + (100% - 32px) * '+(cpd/max).toFixed(4)+')"><span style="color:#ff9d9d">'+cpd+' cigarettes</span></div>';
+  if(tgt&&tgt!==cpd)h+='<div class="ref" style="border-color:#ffb38a88;bottom:calc(22px + (100% - 32px) * '+(tgt/max).toFixed(4)+')"><span style="color:var(--peach)">target '+tgt+'</span></div>'}
+ el.innerHTML=h;
+ const ss=all('s'),avg=(a,b)=>{let t=0;for(let i=a;i<b;i++){const d=new Date();d.setDate(d.getDate()-i);t+=dayStats(dk(d)).n}return t/(b-a)};
+ const qd=Math.max(1,Math.ceil((Date.now()-st().quit)/DAY));
+ const w=Math.min(7,qd),a1=avg(0,w),a2=qd>7?avg(7,Math.min(14,qd)):null;
+ const tr=$('#trend');
+ if(!ss.length){tr.innerHTML='<span class="mut">Your bars appear as you log sessions. The dashed line is your old '+cpd+' cigarettes a day.</span>';return}
+ const pct=Math.round((1-a1/cpd)*100);
+ tr.innerHTML='Averaging <b>'+a1.toFixed(1)+'</b> sessions a day'+(w<7?' so far':' this week')+', '+(pct>=0?'<b style="color:var(--mist)">'+pct+'% fewer</b> than':'<b style="color:var(--peach)">'+(-pct)+'% more</b> than')+' your old '+cpd+' cigarettes.'+(a2!=null?' Week before: '+a2.toFixed(1)+(a1<a2?', trending down.':a1>a2?', a little up. Worth watching.':', holding steady.'):'')}
+
+function startSession(){audio();A={t:Date.now(),puffs:[],prod:st().cur,warned:false,snooze:0,alerted:false};persistA();buzz(30);render();
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{A&&(A._wl=1);wl=l}).catch(()=>{})}catch(e){}}
+let wl=null;
+function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();tick();checkLimit()}
+function sessionProgress(){if(!A)return 0;const s=st();return Math.max(A.puffs.length/s.limP,(Date.now()-A.t)/(s.limM*6e4))}
+function checkLimit(){if(!A)return;const p=sessionProgress();
+ if(p>=.8&&!A.warned){A.warned=true;persistA();tone([660],.3);buzz(80);toast('Nearly there. A couple more and put it down.')}
+ if(p>=1&&!A.alerted&&(A.snooze===0||A.puffs.length>=A.snooze||Date.now()>=A.snoozeT)){A.alerted=true;persistA();showLimit()}}
+function showLimit(){const n=A.puffs.length,m=Math.floor((Date.now()-A.t)/6e4);$('#limitP').textContent=n+' puffs over '+m+' min. Put it down somewhere out of reach and get back to your day.';$('#limit').classList.add('open');tone([523,659,784],.5);buzz([200,120,200,120,400])}
+function endSession(){if(!A)return;const ps=A.puffs;
+ if(!ps.length){A=null;persistA();wl&&wl.release&&wl.release().catch(()=>{});render();toast('Empty session discarded.');return}
+ const s={id:uid(),t:A.t,e:Date.now(),p:ps.length,d:ps.reduce((a,x)=>a+x.d,0),prod:A.prod||'',tag:''};
+ A=null;persistA();try{wl&&wl.release&&wl.release()}catch(e){}
+ addItem('s',s);render();
+ openSheet('<h2>Logged. Nice and tidy.</h2><p class="mut sm">'+s.p+' puffs, '+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. What set this one off? (optional)</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide" style="margin-top:16px" data-act="closeSheet">Skip</button>')}
+
+/* ---------- smoke-free tab ---------- */
+const MS=[[12,'Carbon monoxide in your blood drops back to normal.'],[48,'Taste and smell start to sharpen.'],[72,'Breathing often feels easier as the airways relax.'],[14*24,'Circulation and lung function begin to improve (2 to 12 weeks).'],[30*24,'Coughing and breathlessness start to ease (1 to 9 months).'],[365*24,'Your excess risk of heart disease is about half that of a smoker.']];
+function rFree(){
+ const s=st(),q=sinceQuit(),slips=all('x'),ls=lastSlip(),streakFrom=Math.max(s.quit,ls);
+ const buys=all('b').filter(b=>b.t>=s.quit),spent=buys.reduce((a,b)=>a+(+b.price||0),0);
+ const hrs=q/36e5;
+ return '<div class="card counter"><div class="lbl">Smoke-free streak</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut" id="fSub" style="margin:10px 0 0"></p></div>'+
+ '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut" style="margin:4px 0 12px">not spent on cigarettes</p>'+
+ '<div class="grid3"><div class="stat"><b class="num" id="fCigs">0</b><span>cigarettes not smoked</span></div><div class="stat"><b class="num">'+eur(spent)+'</b><span>spent on vape kit</span></div><div class="stat"><b class="num" id="fNet">€0</b><span>net saved</span></div></div>'+
+ '<p class="xs mut" style="margin:10px 0 0">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
+ '<button class="btn wide" style="margin:6px 0;min-height:60px" data-act="slip">I smoked one</button>'+
+ '<div class="card"><h2>Since you stopped smoking</h2>'+MS.map(([h,t])=>{const done=hrs>=h;return '<div class="ms'+(done?' done':'')+'"><i></i><div><div>'+t+'</div><div class="xs mut">'+(done?'Reached '+dShort(s.quit+h*36e5):'In '+span(s.quit+h*36e5-Date.now()))+'</div></div></div>'}).join('')+
+ '<p class="xs mut" style="margin:8px 0 0">These are the commonly cited milestones for stopping smoke. Nicotine itself still raises heart rate and blood pressure while you vape, which is one more reason the plan steps it down.</p></div>'+
+ '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on; the streak restarts, your total days never do.</p>')+'</div>'+
+ '<div class="card"><h2>Cravings ridden out</h2><p class="sm" style="margin:0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Find it on the Session tab.</span></p></div>'}
+function slipSheet(){openSheet('<h2>That\'s okay.</h2><p class="mut">One cigarette doesn\'t undo '+Math.floor(sinceQuit()/DAY)+' days. Log it, notice what led there, and carry on. Your total days since quitting stay; only the streak restarts.</p><p class="sm" style="font-weight:700;margin-bottom:6px">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
+
+/* ---------- plan tab ---------- */
+function rPlan(){
+ const ph=phases(),c=curPhase(),nx=ph[c.i+1],now=Date.now();
+ const prog=c.open?1:Math.min(1,(now-c.s)/(c.e-c.s));
+ const cards=ph.map(p=>{const cls=now>=p.e?'past':p.id===c.id?'now':'';return '<div class="phase '+cls+'"><div class="row sp"><h3 style="margin:0">'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut" style="margin:4px 0">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm" style="margin-top:8px" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
+ return '<div class="card"><div class="xs mut">Now · phase '+(c.i+1)+' of '+ph.length+'</div><h2 style="font-size:28px;margin:4px 0 6px">'+esc(c.name)+' <span class="mg">'+esc(c.mg)+' mg</span></h2><p class="sm" style="margin:0 0 14px">'+esc(c.note)+'</p>'+
+ (c.open?'<p class="sm mut">No more steps. Keep the habits that worked.</p>':'<div class="xs mut">Next step in</div><div class="cd num" id="pCd">–</div><div class="xs mut" style="margin:4px 0 10px">on '+dLong(c.e)+'</div><div class="prog"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div>'+
+ (nx?'<div class="card" style="background:var(--s2);margin:14px 0 0"><div class="xs mut">What comes next</div><h3 style="margin:4px 0">'+esc(nx.name)+' <span class="mg">'+esc(nx.mg)+' mg</span></h3><div class="sm">'+esc(nx.note)+'</div><div class="xs mut" style="margin-top:6px">'+(nx.target?'Aim for up to '+esc(nx.target)+' sessions a day.':'')+'</div></div>':'')+
+ '<div class="two" style="margin-top:14px"><button class="btn calm" data-act="postpone">Postpone a week</button><button class="btn ghost" data-act="advance">I\'m ready now</button></div>')+'</div>'+
+ '<div class="card"><div class="row sp"><h2>The whole plan</h2><button class="btn sm '+(editingPhases?'pri':'')+'" data-act="toggleEdit">'+(editingPhases?'Done':'Edit')+'</button></div><div style="margin-top:12px;padding-left:6px">'+cards+'</div>'+(editingPhases?'<div class="two" style="margin-top:8px"><button class="btn sm" data-act="addPhase">Add step</button><button class="btn sm ghost" data-act="resetPlan">Reset to default</button></div>':'')+'</div>'+
+ '<details><summary>Why these defaults</summary><div class="body"><ul>'+
+ '<li><b>4 to 6 weeks at 20 mg first.</b> Switching from cigarettes is the big change. Give your body and routine time to settle before changing anything else.</li>'+
+ '<li><b>Roughly halving each step</b> (20 → 10 → 5 → 0) keeps each drop noticeable but manageable. 12, 6 or 3 mg work just as well if that\'s what you can buy.</li>'+
+ '<li><b>About 6 weeks per step.</b> Cravings after a drop usually ease within one to two weeks; the rest is consolidation.</li>'+
+ '<li><b>Sessions shrink too, about a quarter per step.</b> Lower nicotine tempts you to puff more. Your session and puff counts will show whether you\'re compensating.</li>'+
+ '<li><b>One change at a time.</b> If a step feels rough, postpone rather than white-knuckle it. Many people find the 0.6 Ω pod more satisfying on lower strengths, since it makes more vapour per puff.</li>'+
+ '<li>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</li></ul></div></details>'}
+function phaseSheet(id){const p=S.core.plan.phases.find(x=>x.id===id);if(!p)return;
+ openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">Weeks (0 = open-ended)<input type="number" id="phW" inputmode="numeric" min="0" max="52" value="'+esc(p.weeks)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" style="font-family:inherit;font-size:16px" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
+
+/* ---------- products tab ---------- */
+function rProds(){
+ const s=st(),ps=S.core.prods,buys=all('b');const m=mk(Date.now());
+ const mSpent=buys.filter(b=>mk(b.t)===m).reduce((a,b)=>a+(+b.price||0),0),tSpent=buys.filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
+ const card=p=>{const age=p.kind==='pod'&&p.fitted?Math.floor((Date.now()-p.fitted)/DAY):null;
+  return '<div class="pcard"><div class="row sp" style="align-items:flex-start"><div class="grow"><div class="row" style="gap:6px"><span class="tag">'+(p.kind==='pod'?'Pod':'Liquid')+'</span>'+(p.again?'<span class="tag hot">Buy again</span>':'')+(p.id===s.cur?'<span class="tag hot">In use</span>':'')+'</div><h3 style="margin:8px 0 2px">'+esc(p.name)+'</h3><div class="sm mut">'+esc([p.flav,p.mg!=null&&p.mg!==''?p.mg+' mg':'',p.pod,p.price!=null&&p.price!==''?eur(+p.price):''].filter(Boolean).join(' · '))+'</div></div><button class="btn sm ghost" data-act="editProd" data-id="'+esc(p.id)+'">Edit</button></div>'+
+  '<div class="stars" role="group" aria-label="Rating">'+[1,2,3,4,5].map(v=>'<button class="'+(v<=p.rate?'on':'')+'" data-act="rate" data-id="'+esc(p.id)+'" data-v="'+v+'" aria-label="'+v+' stars">'+ICON_STAR+'</button>').join('')+'</div>'+
+  (p.notes?'<p class="sm" style="margin:6px 0 0;color:#d6d2cc">'+esc(p.notes)+'</p>':'')+
+  (age!=null?'<p class="xs" style="margin:8px 0 0;color:'+(age>=14?'var(--peach)':'var(--mut)')+'">Fitted '+dShort(p.fitted)+' · '+age+' day'+(age===1?'':'s')+' in use'+(age>=14?'. Taste muted or burnt? Time for a fresh pod.':'')+'</p>':'')+
+  '<div class="row" style="margin-top:10px;gap:8px">'+(p.kind==='pod'?'<button class="btn sm" data-act="fitted" data-id="'+esc(p.id)+'">New pod fitted</button>':'<button class="btn sm" data-act="useProd" data-id="'+esc(p.id)+'">Use this</button>')+'<button class="btn sm" data-act="bought" data-id="'+esc(p.id)+'">Bought one</button><button class="btn sm ghost" data-act="again" data-id="'+esc(p.id)+'" aria-pressed="'+!!p.again+'">'+(p.again?'★ Buy again':'Buy again?')+'</button></div></div>'};
+ return '<div class="card"><div class="row sp"><h2>Spending</h2><button class="btn sm pri" data-act="newProd">Add item</button></div><div class="two"><div class="stat"><b class="num">'+eur(mSpent)+'</b><span>this month</span></div><div class="stat"><b class="num">'+eur(tSpent)+'</b><span>since quitting</span></div></div>'+
+ (buys.length?'<div class="list" style="margin-top:8px">'+buys.slice(-5).reverse().map(b=>'<div class="li"><div class="grow sm">'+esc(b.name)+' <span class="mut">· '+dShort(b.t)+'</span></div><span class="num sm">'+eur(+b.price)+'</span><button class="btn sm ghost" data-act="delBuy" data-id="'+esc(b.id)+'" aria-label="Remove purchase">✕</button></div>').join('')+'</div>':'<p class="xs mut" style="margin:10px 0 0">Tap "Bought one" on an item to log a purchase.</p>')+'</div>'+
+ '<h2 style="margin:22px 4px 0;font-size:20px">Liquids</h2>'+ps.filter(p=>p.kind==='liquid').map(card).join('')+
+ '<h2 style="margin:22px 4px 0;font-size:20px">Pods</h2>'+ps.filter(p=>p.kind==='pod').map(card).join('')}
+function prodSheet(id){const p=id?prod(id):{id:'',kind:'liquid',name:'',flav:'',mg:20,pod:'',price:'',rate:0,again:false,notes:''};
+ openSheet('<h2>'+(id?'Edit item':'Add item')+'</h2><div class="seg" role="group" aria-label="Type" id="pK"><button data-act="kind" data-v="liquid" aria-pressed="'+(p.kind==='liquid')+'">Liquid</button><button data-act="kind" data-v="pod" aria-pressed="'+(p.kind==='pod')+'">Pod</button></div>'+
+ '<label class="f">Name<input type="text" id="pN" maxlength="60" value="'+esc(p.name)+'" placeholder="e.g. Mango ice"></label><label class="f">Flavour type<input type="text" id="pF" maxlength="40" value="'+esc(p.flav)+'" placeholder="Fruit, tobacco, menthol…"></label>'+
+ '<div class="two"><label class="f">Nicotine mg/ml<input type="number" id="pM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg??'')+'"></label><label class="f">Price €<input type="number" id="pP" inputmode="decimal" min="0" step="0.01" value="'+esc(p.price??'')+'"></label></div>'+
+ '<label class="f">Pod / coil<input type="text" id="pC" maxlength="40" value="'+esc(p.pod)+'" placeholder="0.6 Ω pod"></label><label class="f">Notes<textarea id="pX" style="font-family:inherit;font-size:16px" maxlength="400">'+esc(p.notes)+'</textarea></label>'+
+ '<label class="toggle">Buy again<input type="checkbox" id="pA"'+(p.again?' checked':'')+'></label>'+
+ '<div class="two" style="margin-top:8px">'+(id?'<button class="btn danger" data-act="delProd" data-id="'+esc(id)+'">Delete</button>':'<button class="btn ghost" data-act="closeSheet">Cancel</button>')+'<button class="btn pri" data-act="saveProd" data-id="'+esc(id)+'" data-kind="'+esc(p.kind)+'">Save</button></div>')}
+
+/* ---------- guide tab ---------- */
+const G=[
+['Priming a new pod','<ul><li>Fill it, close it, then <b>wait 5 to 10 minutes</b> so the cotton soaks right through. Skipping this is the number one cause of a burnt pod on day one.</li><li>Your Luxe Q3 fires when you draw, so take the first few puffs short and gentle.</li><li>A drop or two straight onto the cotton you can see through the pod\'s opening speeds it up.</li></ul>'],
+['Don\'t let it run dry','<ul><li>Refill before the liquid drops below the intake holes at the base of the coil. A dry coil burns in a few puffs and never tastes right again.</li><li>Sweet and fruity liquids (like your citrus) gunk up coils faster than tobacco ones.</li><li>Gurgling usually means flooding: blow gently through the mouthpiece with the device off, or tap it on a tissue.</li></ul>'],
+['When to replace a pod','<ul><li>Burnt, harsh or muted taste that lasts more than a puff or two.</li><li>Constant gurgling or leaking that cleaning doesn\'t fix.</li><li>Typically every 1 to 2 weeks, sooner with sweet liquids. My kit shows how long each pod has been in.</li><li>Dark gunk on the coil is the giveaway.</li></ul>'],
+['One pod per flavour','<ul><li>Flavours "ghost": a pod that has had citrus never fully lets go of it. Keep the 0.6 Ω for citrus and the 0.8 Ω for Red tobacco.</li><li>A tiny dot of nail varnish or a sticker on each pod saves guesswork.</li><li>Lower resistance (0.6 Ω) gives warmer, denser vapour and a bit more nicotine per puff; 0.8 Ω is gentler.</li></ul>'],
+['Avoid grazing','<ul><li><b>Vape in sessions, not all day.</b> Start a session, take your puffs, put it away. That\'s what the Session tab is for.</li><li>Not in bed, not while scrolling, not at your desk. Give it a spot (a drawer, a bag pocket) that isn\'t your hand.</li><li>Link sessions to your old smoke breaks, then thin them out as the plan steps down.</li><li>Long, slow draws of 2 to 4 seconds satisfy more than lots of quick ones.</li></ul>'],
+['Cravings','<ul><li>A craving peaks and passes within about 3 to 5 minutes. Use Craving SOS on the Session tab to breathe through one.</li><li><b>Delay, breathe, drink water, do something else.</b> A short walk is surprisingly effective.</li><li>Know your triggers: coffee, after meals, stress, alcohol. The tags you add after sessions will show yours.</li></ul>'],
+['If you slip','<ul><li>One cigarette is a slip, not a relapse. Log it and carry on with your next session as normal.</li><li>Ask what was going on: who, where, how you felt. That\'s the trigger to plan for next time.</li><li>Many people notice the cigarette now tastes worse than they remember. That\'s progress.</li></ul>'],
+['The first few weeks','<ul><li><b>Taste and smell come back</b>, often within days. Food may suddenly taste stronger.</li><li><b>Dry throat and mouth</b> are common (propylene glycol pulls moisture). Drink more water than feels necessary; lip balm helps.</li><li>A cough can appear for a while as your airways clear out. If it lasts more than a few weeks, or you\'re short of breath, see a doctor.</li><li>Irritability, restlessness and poor sleep can show up early. They fade.</li><li>Headache, nausea or dizziness can mean too much nicotine: take a break and space your sessions.</li></ul>'],
+['Safety basics','<ul><li>Nicotine liquid is poisonous if swallowed, especially for children and pets. Cap it and store it out of reach.</li><li>Use the cable that came with the device and don\'t leave it charging unattended overnight.</li><li>Vaping is considered far less harmful than smoking, but not harmless. The step-down plan is your route to stopping both.</li></ul>']];
+function rGuide(){return '<h2 style="margin:10px 4px 4px;font-size:26px">Guide</h2><p class="mut sm" style="margin:0 4px 6px">Short and practical. Tap a topic.</p>'+G.map(([t,b])=>'<details><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')}
+
+/* ---------- settings & backup ---------- */
+const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
+ openSheet('<h2>Settings</h2><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
+ '<div class="two"><label class="f">Cigarettes a day before<input type="number" id="sC" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label><label class="f">Pack price €<input type="number" id="sPr" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label></div>'+
+ '<label class="f">Cigarettes per pack<input type="number" id="sPe" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label>'+
+ '<h3 style="margin-top:18px">Session soft limit</h3><p class="xs mut" style="margin:0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
+ '<label class="toggle">Vibrate<input type="checkbox" id="sV"'+(s.vib?' checked':'')+'></label><label class="toggle">Sound<input type="checkbox" id="sS"'+(s.snd?' checked':'')+'></label>'+
+ '<button class="btn pri wide" data-act="saveSettings" style="margin-top:8px">Save settings</button>'+
+ '<div class="card" style="background:var(--s2);margin-top:22px"><h3>Where your data lives</h3><p class="sm" style="margin:0">Only on this phone, inside the app. Nothing is sent anywhere. Uninstalling the app or clearing its data erases it, so make a backup every week or so: a file in Downloads, or text pasted into a note or an email to yourself.</p><p class="xs mut" style="margin:8px 0 0">'+(lb==null?'No backup made yet.':'Last backup: '+(lb?lb+' day'+(lb===1?'':'s')+' ago':'today')+'.')+(localOK?'':' Warning: this browser refused local storage.')+'</p></div>'+
+ '<div class="two"><button class="btn" data-act="exportCopy">Copy backup</button><button class="btn" data-act="exportDl" id="dlBtn">Save file</button></div>'+
+ '<label class="f">Backup text<textarea id="bk" readonly></textarea></label>'+
+ '<h3 style="margin-top:18px">Restore</h3><p class="xs mut" style="margin:0">Paste a backup below. This replaces everything currently in the app.</p><label class="f">Paste backup<textarea id="rs" placeholder="Paste here"></textarea></label><label class="f">…or pick a backup file<input type="file" id="rsF" accept=".json,application/json,text/plain" style="min-height:50px;padding:12px;border-radius:14px;background:var(--s2);width:100%"></label><button class="btn wide" data-act="restore">Restore from backup</button>'+
+ '<button class="btn danger wide" style="margin-top:22px" data-act="wipe">Erase all data</button><button class="btn ghost wide" style="margin-top:10px" data-act="closeSheet">Close</button>');
+ $('#bk').value=backupText();
+ $('#dlBtn').hidden=false}
+let dlApi=null;
+function backupText(){return JSON.stringify({app:'exhale',v:1,at:Date.now(),core:S.core,months:S.months})}
+function markBackup(){st().lastBackup=Date.now();save(['core'])}
+function replaceAll(data){const now=Date.now();const old=new Set([...Object.keys(S.months),...cloud.known]);
+ S={core:data.core,months:data.months||{}};const d=defaults();S.core.set=Object.assign(d.core.set,S.core.set||{});S.core.plan=S.core.plan||d.core.plan;S.core.prods=S.core.prods||[];
+ S.core.set.restored=now;S.core.u=now;dirty.add('core');for(const k in S.months){S.months[k].u=now+1;dirty.add(k)}for(const k of old)if(!S.months[k])dirty.add(k);
+ A=null;persistA();persist();queueFlush();render()}
+function confirmSheet(title,msg,act,label){openSheet('<h2>'+title+'</h2><p class="mut">'+msg+'</p><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn danger" data-act="'+act+'">'+label+'</button></div>')}
+let pendingRestore=null;
+
+/* ---------- sheets ---------- */
+function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheetbg').classList.add('open')}
+function closeSheet(){$('#sheetbg').classList.remove('open')}
+$('#sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
+
+/* ---------- SOS ---------- */
+let sosT=null,sosEnd=0,sosPhase=0;
+function sosOpen(){audio();sosEnd=Date.now()+180000;$('#sos').classList.add('open');sosPhase=0;sosStep();clearInterval(sosT);sosT=setInterval(()=>{const l=sosEnd-Date.now();$('#sosLeft').textContent=clock(l);if(l<=0){clearInterval(sosT);$('#sosT').textContent='You made it';$('#breath').classList.remove('in');tone([523,784],.5)}},500)}
+let sosBreath=null;
+function sosStep(){clearTimeout(sosBreath);if(!$('#sos').classList.contains('open')||Date.now()>=sosEnd)return;const inhale=sosPhase%2===0;const b=$('#breath');b.style.transitionDuration=(inhale?4:6)+'s';b.classList.toggle('in',inhale);$('#sosT').textContent=inhale?'Breathe in':'Breathe out, slowly';sosPhase++;sosBreath=setTimeout(sosStep,inhale?4000:6000)}
+function sosClose(){$('#sos').classList.remove('open');clearInterval(sosT);clearTimeout(sosBreath)}
+
+/* ---------- actions ---------- */
+const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
+const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
+const ACT={
+ tab:b=>setTab(b.dataset.t),
+ settings:()=>settingsSheet(),closeSheet:()=>closeSheet(),
+ start:()=>startSession(),endSession:()=>endSession(),
+ undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();toast('Last puff removed.')}},
+ pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
+ tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;save([mk(s.t)])}closeSheet();render()},
+ delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.')}},
+ range:b=>{chartRange=+b.dataset.v;render()},metric:b=>{chartMetric=b.dataset.v;render()},
+ sos:()=>sosOpen(),sosClose:()=>sosClose(),
+ sosEnd:b=>{const ok=b.dataset.ok==='1';addItem('c',{id:uid(),t:Date.now(),ok});sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.');if(ok)tone([659,784],.35)},
+ limitEnd:()=>{$('#limit').classList.remove('open');endSession()},
+ limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
+ slip:()=>slipSheet(),
+ toggleChip:b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'),
+ slipSave:()=>{const tags=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent).join(', ');addItem('x',{id:uid(),t:Date.now(),tag:tags,note:$('#slipNote').value.trim().slice(0,140)});closeSheet();render();toast('Logged. Next session as normal. You\'ve got this.',4000)},
+ delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render()}},
+ postpone:()=>{const c=curPhase(),p=S.core.plan.phases.find(x=>x.id===c.id);if(!p)return;p.adj=(p.adj||0)+7;p.post=(p.post||0)+1;save(['core']);render();toast(pick(KIND),4500)},
+ advance:()=>confirmSheet('Move on now?','The next step starts today. If it turns out too soon, you can always postpone it.','advanceGo','Yes, next step'),
+ advanceGo:()=>{const c=curPhase(),p=S.core.plan.phases.find(x=>x.id===c.id);if(p){p.adj=(Date.now()-c.s)/DAY-p.weeks*7;save(['core'])}closeSheet();render();toast('New step. Be patient with yourself this week.')},
+ toggleEdit:()=>{editingPhases=!editingPhases;render()},
+ editPhase:b=>phaseSheet(b.dataset.id),
+ savePhase:b=>{const p=S.core.plan.phases.find(x=>x.id===b.dataset.id);if(!p)return;p.name=$('#phN').value.trim()||p.name;p.mg=Math.max(0,num('#phM',p.mg));p.weeks=Math.max(0,Math.round(num('#phW',p.weeks)));p.target=Math.max(0,Math.round(num('#phT',p.target)));p.note=$('#phX').value.trim();save(['core']);closeSheet();render()},
+ delPhase:b=>{const ps=S.core.plan.phases;if(ps.length<=1){toast('Keep at least one step.');return}S.core.plan.phases=ps.filter(x=>x.id!==b.dataset.id);save(['core']);closeSheet();render()},
+ addPhase:()=>{const ps=S.core.plan.phases,p={id:uid(),name:'New step',mg:3,weeks:4,target:6,adj:0,post:0,note:''};ps.splice(Math.max(0,ps.length-1),0,p);save(['core']);render();phaseSheet(p.id)},
+ resetPlan:()=>confirmSheet('Reset the plan?','Your steps go back to the defaults (20 → 10 → 5 → 0 mg). Your logs are not touched.','resetPlanGo','Reset'),
+ resetPlanGo:()=>{S.core.plan.phases=defPhases();save(['core']);closeSheet();render()},
+ newProd:()=>prodSheet(''),editProd:b=>prodSheet(b.dataset.id),
+ kind:b=>{for(const x of document.querySelectorAll('#pK button'))x.setAttribute('aria-pressed',x===b);$('[data-act=saveProd]').dataset.kind=b.dataset.v},
+ saveProd:b=>{const id=b.dataset.id;let p=id?prod(id):null;const name=$('#pN').value.trim();if(!name){toast('Give it a name first.');return}
+  if(!p){p={id:uid(),rate:0};S.core.prods.push(p)}
+  const pr=$('#pP').value,mg=$('#pM').value;Object.assign(p,{kind:b.dataset.kind,name:name.slice(0,60),flav:$('#pF').value.trim(),mg:mg===''?null:+mg,pod:$('#pC').value.trim(),price:pr===''?null:+pr,notes:$('#pX').value.trim(),again:$('#pA').checked});
+  if(p.kind==='pod'&&!p.fitted)p.fitted=Date.now();save(['core']);closeSheet();render()},
+ delProd:b=>{S.core.prods=S.core.prods.filter(p=>p.id!==b.dataset.id);save(['core']);closeSheet();render()},
+ rate:b=>{const p=prod(b.dataset.id);if(p){const v=+b.dataset.v;p.rate=p.rate===v?0:v;save(['core']);render()}},
+ again:b=>{const p=prod(b.dataset.id);if(p){p.again=!p.again;save(['core']);render()}},
+ useProd:b=>{st().cur=b.dataset.id;save(['core']);render();toast('Sessions will be logged with this liquid.')},
+ fitted:b=>{const p=prod(b.dataset.id);if(p){p.fitted=Date.now();save(['core']);render();toast('Fresh pod. Fill it and wait 5 to 10 minutes before the first puff.',4500)}},
+ bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}addItem('b',{id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price});render();toast('Logged '+eur(+p.price)+'.')},
+ delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render()}},
+ saveSettings:()=>{const s=st();const q=fromLocal($('#sQ').value),ps=fromLocal($('#sPS').value);if(q)s.quit=q;if(ps)S.core.plan.start=ps;
+  s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;
+  save(['core']);closeSheet();render();toast('Settings saved.')},
+ exportCopy:()=>{const t=$('#bk');t.value=backupText();const done=()=>{markBackup();toast('Backup copied. Paste it into a note or an email to yourself.',4500)};
+  try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();try{document.execCommand('copy');done()}catch(e){toast('Select the text below and copy it manually.')}})}catch(e){t.select();try{document.execCommand('copy');done()}catch(_){toast('Select the text below and copy it manually.')}}},
+ exportDl:()=>{try{const u=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='exhale-backup-'+dk(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);markBackup();toast('Backup file saved to Downloads.')}catch(e){toast('Couldn\'t save a file. Copy backup works too.')}},
+ restore:()=>{let d;try{d=JSON.parse($('#rs').value.trim())}catch(e){toast('That doesn\'t look like an Exhale backup.');return}
+  if(!d||d.app!=='exhale'||!d.core||!d.core.set){toast('That doesn\'t look like an Exhale backup.');return}
+  pendingRestore=d;confirmSheet('Replace everything?','Restore the backup from '+(d.at?dLong(d.at)+' '+hm(d.at):'an unknown date')+'. What\'s in the app now will be replaced.','restoreGo','Restore')},
+ restoreGo:()=>{if(pendingRestore)replaceAll(pendingRestore);pendingRestore=null;closeSheet();toast('Backup restored.')},
+ wipe:()=>confirmSheet('Erase everything?','All sessions, slips, products and settings will be deleted from this phone and your synced copy. Make a backup first if unsure.','wipeGo','Erase'),
+ wipeGo:()=>{const d=defaults();replaceAll({core:d.core,months:{}});closeSheet();toast('Fresh start.')}
+};
+document.addEventListener('change',e=>{if(e.target.id==='rsF'&&e.target.files[0]){e.target.files[0].text().then(t=>{$('#rs').value=t;ACT.restore()})}});
+document.addEventListener('click',e=>{const n=e.target.closest('nav button[data-tab]');if(n){setTab(n.dataset.tab);return}const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
+
+/* ---------- puff pad: tap = puff, hold = timed puff ---------- */
+let holdT0=0,holdRaf=0;
+document.addEventListener('pointerdown',e=>{const p=e.target.closest('#pad');if(!p||!A)return;e.preventDefault();audio();try{p.setPointerCapture(e.pointerId)}catch(_){}holdT0=performance.now();p.classList.add('hold');buzz(12);
+ const loop=()=>{const d=performance.now()-holdT0;if(d>350){$('#padB').textContent=(d/1000).toFixed(1)+'s';$('#padS').textContent='release when you stop drawing'}holdRaf=requestAnimationFrame(loop)};holdRaf=requestAnimationFrame(loop)});
+function release(e){if(!holdT0)return;const p=$('#pad');const d=performance.now()-holdT0;holdT0=0;cancelAnimationFrame(holdRaf);if(p){p.classList.remove('hold');$('#padB').textContent='Hold while you draw';$('#padS').textContent='or just tap to count a puff'}addPuff(d>350?Math.round(d):0)}
+document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preventDefault()});
+
+/* ---------- live tick ---------- */
+function tick(){const now=Date.now();
+ if(A&&$('#aP')){const n=A.puffs.length,d=A.puffs.reduce((a,x)=>a+x.d,0),last=A.puffs[n-1];$('#aP').textContent=n;$('#aT').textContent=clock(now-A.t);$('#aD').textContent=dur(d);$('#aL').textContent=last?(last.d?dur(last.d):'tap'):'–';
+  const pr=Math.min(1,sessionProgress()),r=$('#ring');r.style.strokeDashoffset=(678.6*(1-pr)).toFixed(1);r.style.stroke=pr>=1?'var(--coral)':pr>=.8?'var(--peach)':'var(--mist)';checkLimit()}
+ if($('#fDays')){const s=st(),from=Math.max(s.quit,lastSlip()),sm=now-from,days=Math.floor(sm/DAY);$('#fDays').textContent=days;$('#fDaysL').textContent=(days===1?'day':'days')+', '+Math.floor(sm%DAY/36e5)+' h';
+  const tot=now-s.quit;$('#fSub').textContent=lastSlip()?Math.floor(tot/DAY)+' days since you quit on '+dShort(s.quit)+'. Streak counts from your last slip.':'Since '+dLong(s.quit)+'. Every hour counts.';
+  const per=s.pack/s.per,cigs=Math.max(0,s.cpd*tot/DAY-all('x').length),saved=cigs*per,spent=all('b').filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
+  $('#fMoney').textContent=eur(saved);$('#fCigs').textContent=Math.floor(cigs);$('#fNet').textContent=eur(saved-spent)}
+ if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=span(c.e-now)}}
+let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(tab!=='session'||!A)render()}});
+
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
