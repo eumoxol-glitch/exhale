@@ -95,7 +95,7 @@ last fitted comes from the `p` events (`podFitted()`).
 ```
 { start, steps: [step...], history: [entry...] }
 step  = {id, name, mg, options, minDays, target, note, skippable, final}
-entry = {id, step, mg, pod, start, end, by: 'start'|'down'|'back', postpones: [{t, until, reasons, auto}]}
+entry = {id, step, mg, pod, start, end, by: 'start'|'down'|'back', postpones: [{t, until, reasons, auto}], dismissed: [ids]}
 ```
 
 Default steps (`defaultSteps()`): Settle 20 mg (84 days, and 84 days since the last cigarette), Step 1 10 or 12 mg
@@ -153,13 +153,16 @@ All in `ExhaleCore`; thresholds in `ExhaleCore.RULES`. They are working choices,
   - stressful days at most 2 of the last 7.
   - no compensation (after a drop).
 - `compensation`: from day 8 of a step entered by stepping down, same pod only. Mean per day over the last 7 full
-  days against the 14 days before the drop, on puffs and on ml refilled. Over 1.3x on either counts. The day of a
+  days against the 14 days before the drop, on puffs and on ml refilled. Over 1.3x on either counts; ml only counts
+  with at least 2 refills in each window, otherwise puffs decide alone. The day of a
   new pod and the day after, and away days, are left out of both windows. Needs 7 usable baseline days and 4
   recent ones, else unknown. At day 21 and later, still over suggests an in-between strength (`inBetweenMg`) or one
   step back.
 - `dueAt`: step start + `minDays` (Settle: also 84 days after the last cigarette), moved by postpones.
   `autoPostpone` runs on every open: due and not ready postpones 7 days and stores the failing rule ids.
 - `stepBackOffer`: any cigarette since the step started, or 2+ "nearly smoked" in the last 7 days. Never in Settle.
+  Offered once per event: `dismissStepBack` stores the ids behind the offer in the history entry's `dismissed`, and
+  only a new cigarette or a new near miss brings it back.
   `applyStepBack` starts the previous step again (the step clock resets); smoke-free days are untouched.
 - `lowStock`: per counted liquid, low when under one pod fill, or not enough (at the last 14 days' rate) to last
   until shops reopen after a Sunday or German national public holiday starting in the next 2 days.

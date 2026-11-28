@@ -435,7 +435,7 @@ const SOS_KINDS=['smoke','vape'];
 const HAD_VAPE=['yes','no','empty'];
 /* working choices from the brief, not published values */
 const R={settleDays:84,compX:1.3,urgeStrong:3,urgeDaysMax:1,confMin:7,confMaxAgeDays:7,stressDaysMax:2,noCigDays:14,checkinsMin:5,
- compFrom:8,compTo:21,podSettleDays:2,closeCallsBack:2,maxPlans:3,bottleMl:10,fillMl:2,awayDays:3,postponeDays:7};
+ compFrom:8,compTo:21,mlMinRefills:2,podSettleDays:2,closeCallsBack:2,maxPlans:3,bottleMl:10,fillMl:2,awayDays:3,postponeDays:7};
 
 /* ---------- dates (local time, safe across DST) ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -472,7 +472,7 @@ function defaultSteps(){return [
  {id:'stop',name:'Stop the vape',mg:0,options:[],minDays:0,target:0,final:true,note:'Put the device away. Going back to the vape is fine. Going back to cigarettes is the thing to prevent.'}]}
 function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',cur:'',
  lastBackup:0,restored:0,lastOpen:0,safetySeen:0,whatsNew:0,reason:'',remind:false,checkinHour:4,sosHaptics:true}}
-function startEntry(step,mg,start){return {id:'h-'+step+'-'+start,step,mg,pod:'',start,end:0,by:'start',postpones:[]}}
+function startEntry(step,mg,start){return {id:'h-'+step+'-'+start,step,mg,pod:'',start,end:0,by:'start',postpones:[],dismissed:[]}}
 function emptyMonth(){const m={u:0,del:[]};for(const t of LISTS)m[t]=[];return m}
 /* First run. The quit date and kit are this build's owner defaults; the first-run flow will ask for them. */
 function fresh(now){
@@ -575,6 +575,7 @@ function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
  if(!pl.history.length)pl.history=[startEntry(pl.steps[0].id,pl.steps[0].mg,pl.start)];
  for(const e of pl.history){if(typeof e.id!=='string'||!e.id)e.id='h-'+e.step+'-'+e.start;e.start=+e.start;e.end=num(e.end,0);e.mg=num(e.mg,null);e.pod=str(e.pod,80);e.by=oneOf(e.by,['start','down','back'],'start');
   if(!pl.steps.some(s=>s.id===e.step))e.step=pl.steps[0].id;
+  e.dismissed=(Array.isArray(e.dismissed)?e.dismissed:[]).filter(x=>typeof x==='string');
   e.postpones=(Array.isArray(e.postpones)?e.postpones:[]).filter(p=>isObj(p)&&num(p.until,null)!=null).map(p=>({t:num(p.t,0),until:+p.until,reasons:Array.isArray(p.reasons)?p.reasons.map(String):[],auto:!!p.auto}))}
  c.plans=(Array.isArray(c.plans)?c.plans:[]).filter(p=>isObj(p)&&str(p.text).trim()).slice(0,R.maxPlans).map((p,i)=>({id:typeof p.id==='string'&&p.id?p.id:'plan-'+i,trigger:str(p.trigger,40),text:str(p.text,200),t:num(p.t,0)}));
  c.away=(Array.isArray(c.away)?c.away:[]).filter(a=>isObj(a)&&isKey(a.from)&&isKey(a.to)&&a.from<=a.to).map(a=>({from:a.from,to:a.to,t:num(a.t,0)}));
@@ -687,16 +688,18 @@ function podDayMap(st,pod,list){const m=new Map();for(const i of items(st,list))
 function compExcluded(st,pod){const out=awayDays(st);for(const e of items(st,'p'))if(e.pod===pod)for(let d=0;d<R.podSettleDays;d++)out.add(dk(addDays(e.t,d)));return out}
 function windowMean(keys,map,excl){const use=keys.filter(k=>!excl.has(k));return {days:use.length,total:sum(use.map(k=>map.get(k)||0)),mean:use.length?sum(use.map(k=>map.get(k)||0))/use.length:null}}
 /* Compensation check after a drop, same pod only. Runs from day 8 of the step: mean per day over the last 7 full days
-   against the 14 days before the drop, on puffs AND on ml refilled. Over 1.3x on either counts. The first 2 days after a
-   new pod (coil change) and unconfirmed away days are left out of both windows. */
+   against the 14 days before the drop, on puffs AND on ml refilled. Over 1.3x on either counts. ml only counts with at
+   least 2 refills in each window; with fewer it is unknown and puffs decide alone. The first 2 days after a new pod
+   (coil change) and unconfirmed away days are left out of both windows. */
 function compensation(st,now){const {entry,index,plan}=current(st);
  if(index===0||entry.by!=='down'||!entry.pod)return {applies:false};
  const day=dayDiff(entry.start,now)+1;if(day<R.compFrom)return {applies:true,day,pending:true,over:false,known:false};
  const start=dayStart(entry.start),excl=compExcluded(st,entry.pod);
  const base=lastDays(start,14,-1),recent=lastDays(now,7,-1).filter(k=>keyTs(k)>=start);
- const one=(list,needBase)=>{const m=podDayMap(st,entry.pod,list),b=windowMean(base,m,excl),r=windowMean(recent,m,excl);
-  const known=b.days>=7&&r.days>=4&&b.mean>0&&(!needBase||b.total>0);const ratio=known?r.mean/b.mean:null;return {base:b.mean,now:r.mean,baseDays:b.days,nowDays:r.days,ratio,known,over:known&&ratio>R.compX}};
- const puffs=one('s'),ml=one('r',true),over=puffs.over||ml.over;
+ const events=keys=>{const ks=new Set(keys.filter(k=>!excl.has(k)));return items(st,'r').filter(i=>i.pod===entry.pod&&ks.has(dk(i.t))).length};
+ const one=(list,minEvents)=>{const m=podDayMap(st,entry.pod,list),b=windowMean(base,m,excl),r=windowMean(recent,m,excl);
+  const known=b.days>=7&&r.days>=4&&b.mean>0&&(!minEvents||events(base)>=minEvents&&events(recent)>=minEvents);const ratio=known?r.mean/b.mean:null;return {base:b.mean,now:r.mean,baseDays:b.days,nowDays:r.days,ratio,known,over:known&&ratio>R.compX}};
+ const puffs=one('s'),ml=one('r',R.mlMinRefills),over=puffs.over||ml.over;
  const prev=plan.history.length>1?plan.history[plan.history.length-2].mg:null;
  return {applies:true,day,pod:entry.pod,puffs,ml,over,known:puffs.known||ml.known,inWindow:day<=R.compTo,persistent:over&&day>=R.compTo,
   suggest:over&&day>=R.compTo?{inBetweenMg:inBetweenMg(prev,entry.mg),stepBack:true}:null}}
@@ -734,14 +737,20 @@ function autoPostpone(st,now){const r=canStepDown(st,now);if(!r.next||!r.due||r.
  const p={t:now,until:addDays(dayStart(now),R.postponeDays),reasons:r.failing.map(f=>f.id),auto:true};current(st).entry.postpones.push(p);return p}
 function applyPostpone(st,now){const {entry,next}=current(st);if(!next)return null;const base=Math.max(dueAt(st),dayStart(now));
  const p={t:now,until:addDays(base,R.postponeDays),reasons:[],auto:false};entry.postpones.push(p);return p}
-/* Any cigarette since the step started, or 2+ "nearly smoked" in the last 7 days: offer one step back. Never in Settle. */
-function stepBackOffer(st,now){const {entry,index}=current(st);if(index===0)return {offer:false};
- const cigs=slips(st).filter(x=>x.t>=entry.start&&x.t<=now).length,byDay=checkinsByDay(st),close=lastDays(now,7,-1).map(k=>byDay.get(k)).filter(k=>k&&k.close===true).length;
- const reasons=[];if(cigs)reasons.push('cigarette');if(close>=R.closeCallsBack)reasons.push('closeCalls');return {offer:!!reasons.length,reasons,cigs,closeCalls:close}}
+/* Any cigarette since the step started, or 2+ "nearly smoked" in the last 7 days: offer one step back. Never in Settle.
+   Offered once per event: dismissStepBack() marks the cigarettes and check-ins behind the current offer as seen. */
+function stepBackOffer(st,now){const {entry,index}=current(st);if(index===0)return {offer:false,reasons:[],ids:[]};
+ const seen=new Set(entry.dismissed),byDay=checkinsByDay(st);
+ const cigs=slips(st).filter(x=>x.t>=entry.start&&x.t<=now),close=lastDays(now,7,-1).map(k=>byDay.get(k)).filter(k=>k&&k.close===true);
+ const newCigs=cigs.filter(x=>!seen.has(x.id)),closeNew=close.length>=R.closeCallsBack&&close.some(k=>!seen.has(k.id));
+ const reasons=[];if(newCigs.length)reasons.push('cigarette');if(closeNew)reasons.push('closeCalls');
+ const ids=[...newCigs.map(x=>x.id),...(closeNew?close.map(k=>k.id):[])];
+ return {offer:!!reasons.length,reasons,cigs:newCigs.length,closeCalls:close.length,ids}}
+function dismissStepBack(st,now){const o=stepBackOffer(st,now);if(!o.offer)return [];const e=current(st).entry;for(const id of o.ids)if(!e.dismissed.includes(id))e.dismissed.push(id);return o.ids}
 /* the pod used most in the last 14 days, for "same pod keeps the compensation check fair" */
 function mostUsedPod(st,now){const keys=new Set(lastDays(now,14,0)),c={};for(const s of items(st,'s'))if(s.pod&&keys.has(dk(s.t)))c[s.pod]=(c[s.pod]||0)+s.p;
  const best=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(best)return best[0];const l=prod(st,st.core.set.cur);return l&&l.podId||''}
-function newEntry(st,now,step,mg,pod,by){const pl=st.core.plan,cur=pl.history[pl.history.length-1];cur.end=now;const e={id:'h-'+step.id+'-'+now,step:step.id,mg,pod,start:now,end:0,by,postpones:[]};pl.history.push(e);return e}
+function newEntry(st,now,step,mg,pod,by){const pl=st.core.plan,cur=pl.history[pl.history.length-1];cur.end=now;const e={id:'h-'+step.id+'-'+now,step:step.id,mg,pod,start:now,end:0,by,postpones:[],dismissed:[]};pl.history.push(e);return e}
 /* opts: {mg, pod, skip (jump over a skippable next step)} */
 function applyStepDown(st,now,opts){opts=opts||{};const {plan,index}=current(st);let ni=index+1;if(opts.skip&&plan.steps[ni]&&plan.steps[ni].skippable)ni++;
  const step=plan.steps[ni];if(!step)return null;return newEntry(st,now,step,num(opts.mg,step.mg),opts.pod!=null?str(opts.pod,80):mostUsedPod(st,now),'down')}
@@ -757,7 +766,7 @@ return {SCHEMA,LISTS,TRIGGERS,LEGACY_TRIGGERS,URGE_LABELS,STRENGTH_PRESETS,SOS_O
  lastCigarette,smokeFreeDays,awayDays,markAway,confirmAway,
  logSlip,logSaidNo,logSos,logNewPod,podFitted,podLiquid,logRefill,logCheckin,checkinsByDay,latestConfidence,addPlan,plansFor,
  savings,easter,germanHolidays,closedReason,stockMl,setStock,lowStock,podStats,nicotineWeek,
- current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,mostUsedPod,applyStepDown,applyStepBack};
+ current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,dismissStepBack,mostUsedPod,applyStepDown,applyStepBack};
 })();
 </script>
 <script>

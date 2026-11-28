@@ -394,6 +394,26 @@ test('compensation: pending before day 8, then 1.3x on puffs or ml', () => {
   assert.equal(C.compensation(ml, day(8)).puffs.over, false);
 });
 
+test('compensation: ml needs 2+ refills in each window, else puffs decide alone', () => {
+  const day = n => C.addDays(DAY84, n - 1);
+  // one big refill after the drop: ml looks high, but a single refill is not enough to tell
+  const one = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 60); C.add(st, 'r', { id: 'big', t: day(3), ml: 40, mg: 10, pod: 'pod-06', liquid: 'liq-citrus' }); });
+  const c = C.compensation(one, day(8));
+  assert.equal(c.ml.known, false);
+  assert.equal(c.ml.over, false);
+  assert.equal(c.puffs.known, true);
+  assert.equal(c.over, false);
+  // two refills after the drop: ml counts again
+  const two = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 60); for (const d of [3, 5]) C.add(st, 'r', { id: 'r' + d, t: day(d), ml: 20, mg: 10, pod: 'pod-06', liquid: 'liq-citrus' }); });
+  assert.equal(C.compensation(two, day(8)).ml.over, true);
+  // no refills before the drop: ml unknown
+  const st = state();
+  sessions(st, 'pod-06', D(2027, 2, 6), DAY84, 60);
+  C.applyStepDown(st, DAY84, { mg: 10 });
+  refills(st, 'pod-06', DAY84, day(8), 5);
+  assert.equal(C.compensation(st, day(8)).ml.known, false);
+});
+
 test('compensation: other pod is ignored; first 2 days after a new pod are left out', () => {
   const day = n => C.addDays(DAY84, n - 1);
   const other = stepped(st => { sessions(st, 'pod-06', DAY84, day(8), 60); sessions(st, 'pod-08', DAY84, day(8), 200); });
@@ -433,6 +453,17 @@ test('step back: offered after a cigarette or 2+ near misses; resets the step cl
   const st2 = stepped(s => { C.logCheckin(s, C.addDays(DAY84, 2), { close: true }); C.logCheckin(s, C.addDays(DAY84, 3), { close: true }); });
   deq(C.stepBackOffer(st2, C.addDays(DAY84, 4)).reasons, ['closeCalls']);
   assert.equal(C.stepBackOffer(state(), DAY84).offer, false, 'never in Settle');
+  // dismissed: not offered again for the same cigarette, offered again for a new one
+  deq(C.dismissStepBack(st, d5).length, 1);
+  assert.equal(C.stepBackOffer(st, d5).offer, false);
+  C.logSlip(st, C.addDays(DAY84, 5) - 3600e3, {});
+  assert.equal(C.stepBackOffer(st, d5).cigs, 1);
+  C.dismissStepBack(st, d5);
+  // near misses: dismissed pair not offered again, a third one brings it back
+  C.dismissStepBack(st2, C.addDays(DAY84, 4));
+  assert.equal(C.stepBackOffer(st2, C.addDays(DAY84, 4)).offer, false);
+  C.logCheckin(st2, C.addDays(DAY84, 4), { close: true });
+  deq(C.stepBackOffer(st2, C.addDays(DAY84, 5)).reasons, ['closeCalls']);
   const before = C.smokeFreeDays(st, d5).days;
   const e = C.applyStepBack(st, d5);
   assert.equal(e.step, 'settle');
