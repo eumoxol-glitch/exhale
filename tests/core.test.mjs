@@ -211,8 +211,16 @@ test('smoke-free summary for the headline', () => {
   assert.equal(C.smokeFreeSummary(state(), D(2026, 12, 10)).lastCigaretteDaysAgo, null);
 });
 
-test('milestones: the 8 NHS lines, verbatim, no 15-year item, no prefixes', () => {
-  const ms = C.milestones(state(), QUIT + 9 * 864e5);
+test('milestones: the 8 NHS lines, verbatim, no 15-year item, no prefixes; pulse item only off nicotine', () => {
+  // on nicotine (Settle, 20 mg): the 20-minute pulse item is left out, the other 7 show
+  const onNic = C.milestones(state(), QUIT + 9 * 864e5);
+  deq(onNic.map(m => m.label), ['After 8 hours', 'After 48 hours', 'After 72 hours', 'After 2 to 12 weeks', 'After 3 to 9 months', 'After 1 year', 'After 10 years']);
+  // at a 0 mg step all 8 show
+  const zero = state();
+  Object.assign(zero.core.plan.history[0], { step: 'step3', mg: 3 });
+  C.applyStepDown(zero, QUIT + 864e5);
+  assert.equal(C.current(zero).entry.mg, 0);
+  const ms = C.milestones(zero, QUIT + 9 * 864e5);
   deq(ms.map(m => m.label), ['After 20 minutes', 'After 8 hours', 'After 48 hours', 'After 72 hours', 'After 2 to 12 weeks', 'After 3 to 9 months', 'After 1 year', 'After 10 years']);
   assert.equal(ms[0].line, 'Check your pulse rate, it will already be starting to return to normal.');
   assert.equal(ms[1].line, 'Your oxygen levels are recovering, and the harmful carbon monoxide level in your blood will have reduced by half.');
@@ -226,6 +234,14 @@ test('milestones: the 8 NHS lines, verbatim, no 15-year item, no prefixes', () =
   deq(ms.map(m => m.done), [true, true, true, true, false, false, false, false]);
   assert.equal(C.dk(ms[5].at), '2027-02-28');
   assert.equal(C.dk(ms[7].at), '2036-11-28');
+  // vape stopped: shown; back on a nicotine step: hidden again
+  C.applyStepDown(zero, QUIT + 2 * 864e5);
+  assert.equal(C.current(zero).step.id, 'stop');
+  assert.equal(C.milestones(zero, QUIT).length, 8);
+  C.applyStepBack(zero, QUIT + 3 * 864e5);
+  C.applyStepBack(zero, QUIT + 3 * 864e5);
+  assert.equal(C.current(zero).entry.mg, 3);
+  assert.equal(C.milestones(zero, QUIT).length, 7);
 });
 
 test('savings are net of kit and liquid spend', () => {

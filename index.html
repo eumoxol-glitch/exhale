@@ -667,7 +667,7 @@ function plansFor(st,trigger){return st.core.plans.filter(p=>p.trigger===trigger
    `at` gives the time the milestone is reached from the quit time; ranges count from their start. */
 const addMonths=(ts,n)=>{const d=new Date(ts);d.setMonth(d.getMonth()+n);return d.getTime()};
 const MILESTONES=[
- {label:'After 20 minutes',line:'Check your pulse rate, it will already be starting to return to normal.',at:q=>q+20*6e4},
+ {label:'After 20 minutes',line:'Check your pulse rate, it will already be starting to return to normal.',at:q=>q+20*6e4,pulse:true},
  {label:'After 8 hours',line:'Your oxygen levels are recovering, and the harmful carbon monoxide level in your blood will have reduced by half.',at:q=>q+8*36e5},
  {label:'After 48 hours',line:'Your carbon monoxide levels have dropped to that of a non-smoker. Your lungs are clearing out mucus and your senses of taste and smell are improving.',at:q=>q+48*36e5},
  {label:'After 72 hours',line:'If you notice that breathing feels easier, it\'s because your bronchial tubes have started to relax. Also your energy will be increasing.',at:q=>q+72*36e5},
@@ -675,7 +675,10 @@ const MILESTONES=[
  {label:'After 3 to 9 months',line:'Any coughs, wheezing or breathing problems will be improving as your lung function increases by up to 10%.',at:q=>addMonths(q,3)},
  {label:'After 1 year',line:'Your risk of heart attack will have halved compared with a smoker\'s.',at:q=>addMonths(q,12)},
  {label:'After 10 years',line:'Your risk of death from lung cancer will have halved compared with a smoker\'s.',at:q=>addMonths(q,120)}];
-function milestones(st,now){const q=st.core.set.quit;return MILESTONES.map(m=>{const at=m.at(q);return {label:m.label,line:m.line,at,done:now>=at}})}
+/* The 20-minute pulse item is left out while the current step still has nicotine (nicotine keeps the heart rate up,
+   so "check your pulse" would mislead). It shows from a 0 mg step or once the vape has stopped. */
+function milestones(st,now){const q=st.core.set.quit,{entry,step}=current(st),mg=entry.mg!=null?entry.mg:step.mg,onNic=!step.final&&mg>0;
+ return MILESTONES.filter(m=>!(onNic&&m.pulse)).map(m=>{const at=m.at(q);return {label:m.label,line:m.line,at,done:now>=at}})}
 
 /* ---------- money ---------- */
 /* Money not spent on cigarettes, net of what was spent on vape kit and liquid since the quit date. */
