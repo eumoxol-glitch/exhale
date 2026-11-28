@@ -1070,7 +1070,7 @@ function slipSheet(){openSheet('<h2>That\'s okay.</h2><p class="mut">One cigaret
 function rPlan(){
  const ph=phases(),c=curPhase(),nx=ph[c.i+1],now=Date.now();
  const prog=c.open?1:Math.min(1,(now-c.s)/(c.e-c.s));
- const cards=ph.map(p=>{const cls=now>=p.e?'past':p.id===c.id?'now':'';return '<div class="phase '+cls+'"><div class="row sp"><h3>'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut phase-meta">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+(p.skippable?' · skippable':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm mt-2" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
+ const cards=ph.map(p=>{const cls=p.id===c.id?'now':p.i<c.i?'past':'';return '<div class="phase '+cls+'"><div class="row sp"><h3>'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut phase-meta">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+(p.skippable?' · skippable':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm mt-2" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
  return '<div class="card"><div class="xs mut">Now · phase '+(c.i+1)+' of '+ph.length+'</div><h2 class="phase-title">'+esc(c.name)+' <span class="mg">'+esc(c.mg)+' mg</span></h2><p class="sm m-0 mb-4">'+esc(c.note)+'</p>'+
  (c.open?'<p class="sm mut">No more steps. Keep the habits that worked.</p>':'<div class="xs mut">Next step in</div><div class="cd num" id="pCd">–</div><div class="xs mut mt-1 mb-3">on '+dLong(c.e)+'</div><div class="prog"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div>'+
  (nx?'<div class="card subcard m-0 mt-4"><div class="xs mut">What comes next</div><h3 class="my-1">'+esc(nx.name)+' <span class="mg">'+esc(nx.mg)+' mg</span></h3><div class="sm">'+esc(nx.note)+'</div><div class="xs mut mt-2">'+(nx.target?'Aim for up to '+esc(nx.target)+' sessions a day.':'')+'</div></div>':'')+
@@ -1244,7 +1244,7 @@ function tick(){const now=Date.now();if(FL.c)drawFloat();
   const tot=now-s.quit;$('#fSub').textContent=lastSlip()?Math.floor(tot/DAY)+' days since you quit on '+dShort(s.quit)+'. Streak counts from your last slip.':'Since '+dLong(s.quit)+'. Every hour counts.';
   const per=s.pack/s.per,cigs=Math.max(0,s.cpd*tot/DAY-all('x').length),saved=cigs*per,spent=all('b').filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
   $('#fMoney').textContent=eur(saved);$('#fCigs').textContent=Math.floor(cigs);$('#fNet').textContent=eur(saved-spent)}
- if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=span(c.e-now)}}
+ if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=c.e>now?span(c.e-now):'Due now'}}
 let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){housekeeping();if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
 
