@@ -208,7 +208,7 @@ function defPhases(){return [
  {id:uid(),name:'Vape-free',mg:0,weeks:0,target:0,adj:0,post:0,note:'Put the device away. Keeping it in a drawer for a while is fine if it feels safer.'}]}
 function defaults(){
  const quit=new Date(2026,10,28,0,0).getTime(),l1=uid(),l2=uid();
- return {core:{u:0,set:{quit,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,cur:l1,lastBackup:0,restored:0},
+ return {core:{u:0,set:{quit,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',cur:l1,lastBackup:0,restored:0},
   plan:{start:quit,phases:defPhases()},
   prods:[
    {id:l1,kind:'liquid',name:'Citrus',flav:'Citrus / fruit',mg:20,pod:'0.6 Ω pod',price:null,rate:0,again:false,notes:'Nic salt. Lives in the 0.6 Ω pod.'},
@@ -310,6 +310,7 @@ function rSession(){
   '<button class="pad" id="pad" aria-label="Puff pad: tap to count a puff, or press and hold while you draw"><div><b id="padB">Hold while you draw</b><span id="padS">or just tap to count a puff</span></div></button>'+
   '<div class="grid3" style="margin-top:12px"><div class="stat"><b class="num" id="aD">0s</b><span>draw time</span></div><div class="stat"><b class="num" id="aL">–</b><span>last puff</span></div><div class="stat"><b class="num" id="aM">'+st().limM+'</b><span>min limit</span></div></div>'+
   '<div class="two" style="margin-top:12px"><button class="btn" data-act="undoPuff">Undo puff</button><button class="btn pri" data-act="endSession">End session</button></div>'+
+  (canFloat()||canNotif()?'<button class="btn calm wide" style="margin-top:10px" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button><p class="xs mut" style="margin:6px 4px 0">'+(A.pop==='float'?'Floating circle on. Tap it, then tap the button in the middle to count a puff. ⏮ undoes one.':A.pop==='notif'?'Counter is in your notifications: tap +1 puff, even with the app closed.':'Keeps a puff button on screen while you use other apps.')+'</p>':'')+
   '<div class="card"><h3>Using</h3><div class="chips">'+prodChips+'</div></div>'}
  const tgt=ph.target,left=Math.max(0,tgt-today.n);
  const lbA=st().lastBackup,nudge=all('s').length>=5&&(!lbA||Date.now()-lbA>7*DAY);
@@ -343,12 +344,88 @@ function drawChart(){
 function startSession(){audio();A={t:Date.now(),puffs:[],prod:st().cur,warned:false,snooze:0,alerted:false};persistA();buzz(30);render();
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{A&&(A._wl=1);wl=l}).catch(()=>{})}catch(e){}}
 let wl=null;
-function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();tick();checkLimit()}
+function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();tick();checkLimit();if(A&&A.pop==='notif')bridgeSync()}
 function sessionProgress(){if(!A)return 0;const s=st();return Math.max(A.puffs.length/s.limP,(Date.now()-A.t)/(s.limM*6e4))}
 function checkLimit(){if(!A)return;const p=sessionProgress();
  if(p>=.8&&!A.warned){A.warned=true;persistA();tone([660],.3);buzz(80);toast('Nearly there. A couple more and put it down.')}
  if(p>=1&&!A.alerted&&(A.snooze===0||A.puffs.length>=A.snooze||Date.now()>=A.snoozeT)){A.alerted=true;persistA();showLimit()}}
 function showLimit(){const n=A.puffs.length,m=Math.floor((Date.now()-A.t)/6e4);$('#limitP').textContent=n+' puffs over '+m+' min. Put it down somewhere out of reach and get back to your day.';$('#limit').classList.add('open');tone([523,659,784],.5);buzz([200,120,200,120,400])}
+/* ---------- pop-out counter: floating PiP window, or notification button ---------- */
+const canFloat=()=>!!(document.pictureInPictureEnabled&&HTMLCanvasElement.prototype.captureStream);
+const canNotif=()=>!!('Notification' in window&&'serviceWorker' in navigator&&window.ServiceWorkerRegistration&&'showNotification' in ServiceWorkerRegistration.prototype&&'indexedDB' in window);
+const FL={v:null,c:null,g:null,shown:null,anim:null,loop:0};
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+function drawFloat(){const c=FL.c;if(!c||!A)return;const g=FL.g,W=c.width,H=c.height,lim=st().limP,n=A.puffs.length,left=lim-n,now=performance.now();
+ if(FL.shown==null)FL.shown=left;
+ if(left!==FL.shown){const cur=FL.anim?FL.anim.rim():FL.shown;FL.anim={t0:now,from:FL.shown,to:left,rimFrom:cur,down:left<FL.shown,rim(){return this.rimFrom+(this.to-this.rimFrom)*ease((performance.now()-this.t0)/450)}};FL.shown=left;
+  clearTimeout(FL.loop);const run=()=>{drawFloat();if(FL.anim&&performance.now()-FL.anim.t0<600)FL.loop=setTimeout(run,16)};FL.loop=setTimeout(run,16)}
+ const a=FL.anim,at=a?now-a.t0:1e9;if(a&&at>=600)FL.anim=null;
+ const rimLeft=a?a.rim():left,frac=Math.max(0,Math.min(1,rimLeft/lim)),done=left<=0;
+ const col=done?'#ff6f6f':left/lim<=.2?'#ffb38a':'#8fd6cf';
+ const cx=W/2,cy=H/2,R=W*.4;
+ const pulse=a&&a.down?1+.07*Math.sin(Math.PI*Math.min(1,at/350)):1;
+ g.fillStyle='#0f1113';g.fillRect(0,0,W,H);
+ if(a&&a.down&&at<550){const p=at/550;g.strokeStyle=col;g.globalAlpha=(1-p)*.6;g.lineWidth=6*(1-p)+1;g.beginPath();g.arc(cx,cy,R*(1+.22*ease(p)),0,Math.PI*2);g.stroke();g.globalAlpha=1}
+ g.save();g.translate(cx,cy);g.scale(pulse,pulse);
+ const grd=g.createRadialGradient(0,-R*.3,R*.1,0,0,R);grd.addColorStop(0,done?'#4a2624':'#2f3a3c');grd.addColorStop(1,done?'#2a1716':'#1a1f22');
+ g.fillStyle=grd;g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.fill();
+ g.lineCap='round';g.lineWidth=R*.12;g.strokeStyle='#252b30';g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.stroke();
+ if(frac>0){g.strokeStyle=col;g.beginPath();g.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);g.stroke()}
+ g.textAlign='center';g.textBaseline='middle';g.beginPath();g.arc(0,0,R*.9,0,Math.PI*2);g.clip();
+ const big=Math.round(R*.95)+'px',num=v=>String(Math.max(0,v));
+ g.font='300 '+big+' Outfit,system-ui,sans-serif';
+ if(a&&at<320){const p=ease(at/320),dy=R*.5*(a.down?-1:1);
+  g.globalAlpha=1-p;g.fillStyle='#f2eee8';g.fillText(num(a.from),0,-R*.06+dy*p);
+  g.globalAlpha=p;g.fillStyle=done?'#ffb3b3':'#f2eee8';g.fillText(num(a.to),0,-R*.06-dy*(1-p));g.globalAlpha=1}
+ else{g.fillStyle=done?'#ffb3b3':'#f2eee8';g.fillText(num(left),0,-R*.06)}
+ g.font='600 '+Math.round(R*.14)+'px Manrope,system-ui,sans-serif';g.fillStyle=done?'#ff9d9d':'#9aa1a8';
+ g.fillText(done?(left<0?(-left)+' over · put it down':'put it down'):(left===1?'puff left':'puffs left'),0,R*.5);
+ g.restore()}
+function floatPuff(){if(!A)return;addPuff(0);buzz(20);if(FL.v&&FL.v.paused)FL.v.play().catch(()=>{});try{navigator.mediaSession.playbackState='playing'}catch(e){}}
+function floatUndo(){if(A&&A.puffs.length){A.puffs.pop();persistA();tick()}}
+function mediaHandlers(on){const ms=navigator.mediaSession;if(!ms)return;
+ const h={play:floatPuff,pause:floatPuff,previoustrack:floatUndo};
+ for(const a in h){try{ms.setActionHandler(a,on?h[a]:null)}catch(e){}}
+ try{if(on){ms.metadata=new MediaMetadata({title:'Exhale session',artist:'Tap the middle to count a puff',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});ms.playbackState='playing'}else{ms.metadata=null;ms.playbackState='none'}}catch(e){}}
+async function floatOpen(){
+ const c=document.createElement('canvas');c.width=c.height=360;FL.c=c;FL.g=c.getContext('2d');FL.shown=null;FL.anim=null;drawFloat();
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');
+ v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
+ document.body.appendChild(v);FL.v=v;v.srcObject=c.captureStream(10);
+ try{await v.play();await v.requestPictureInPicture()}catch(e){floatClose();throw e}
+ v.addEventListener('leavepictureinpicture',()=>{floatClose();render()},{once:true});
+ mediaHandlers(true);A.pop='float';persistA()}
+function floatClose(){const v=FL.v;clearTimeout(FL.loop);FL.v=FL.c=FL.g=FL.anim=null;mediaHandlers(false);
+ if(v){try{if(document.pictureInPictureElement===v)document.exitPictureInPicture().catch(()=>{})}catch(e){}try{v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}v.remove()}
+ if(A&&A.pop==='float'){A.pop=null;persistA()}}
+
+/* notification counter: the service worker counts taps into IndexedDB; the app folds them in */
+let bdbP=null;
+function bdb(){return bdbP||(bdbP=new Promise((res,rej)=>{const r=indexedDB.open('exhale-bridge',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>{bdbP=null;rej(r.error)}}))}
+async function swPost(msg){try{const reg=await navigator.serviceWorker.ready;(reg.active||navigator.serviceWorker.controller)?.postMessage(msg)}catch(e){}}
+async function bridgeSync(refresh){if(!canNotif())return;let db;try{db=await bdb()}catch(e){return}
+ let changed=false;
+ await new Promise(res=>{const tx=db.transaction('kv','readwrite'),kv=tx.objectStore('kv'),q=kv.get('queue');
+  q.onsuccess=()=>{for(const o of (q.result||[])){if(!A)break;if(o.op==='puff'){A.puffs.push({t:o.t,d:0});changed=true}else if(o.op==='undo'&&A.puffs.length){A.puffs.pop();changed=true}}
+   kv.put([],'queue');const cur=A&&prod(A.prod);
+   kv.put(A&&A.pop==='notif'?{on:true,t:A.t,n:A.puffs.length,limP:st().limP,prod:cur?cur.name:''}:{on:false},'session')};
+  tx.oncomplete=res;tx.onerror=res;tx.onabort=res});
+ if(changed){persistA();tick()}
+ if(refresh!==false)swPost({type:'notif-refresh'})}
+async function notifOpen(){let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();
+ if(p!=='granted')throw new Error('denied');A.pop='notif';persistA();await bridgeSync()}
+async function notifClose(){if(A&&A.pop==='notif'){await bridgeSync(false);A.pop=null;persistA()}
+ try{const db=await bdb();db.transaction('kv','readwrite').objectStore('kv').put({on:false},'session')}catch(e){}
+ swPost({type:'notif-close'})}
+async function popOut(){if(!A)return;
+ if(A.pop){A.pop==='float'?floatClose():await notifClose();render();return}
+ const mode=st().popMode||'auto',tryFloat=canFloat()&&mode!=='notif',tryNotif=canNotif()&&mode!=='float';
+ if(tryFloat){try{await floatOpen();render();return}catch(e){if(!tryNotif){toast('This phone wouldn\'t open a floating window. Try the notification style in Settings.',4500);return}}}
+ if(tryNotif){try{await notifOpen();render();toast('Counter is in your notifications. Tap +1 puff from anywhere.',4000)}catch(e){toast('Allow notifications for Exhale to use the pop-out counter.',4500)}return}
+ toast('Pop-out isn\'t supported on this browser.')}
+async function popEnd(){if(!A)return;if(A.pop==='float')floatClose();else if(A.pop==='notif')await notifClose()}
+if(canNotif())navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='bridge')bridgeSync(false)});
+
 function endSession(){if(!A)return;const ps=A.puffs;
  if(!ps.length){A=null;persistA();wl&&wl.release&&wl.release().catch(()=>{});render();toast('Empty session discarded.');return}
  const s={id:uid(),t:A.t,e:Date.now(),p:ps.length,d:ps.reduce((a,x)=>a+x.d,0),prod:A.prod||'',tag:''};
@@ -435,6 +512,7 @@ function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now
  '<div class="two"><label class="f">Cigarettes a day before<input type="number" id="sC" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label><label class="f">Pack price €<input type="number" id="sPr" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label></div>'+
  '<label class="f">Cigarettes per pack<input type="number" id="sPe" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label>'+
  '<h3 style="margin-top:18px">Session soft limit</h3><p class="xs mut" style="margin:0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
+ '<label class="f">Pop-out counter style<select id="sPM"><option value="auto"'+(s.popMode==='auto'?' selected':'')+'>Floating window, notification if that fails</option><option value="float"'+(s.popMode==='float'?' selected':'')+'>Floating window only</option><option value="notif"'+(s.popMode==='notif'?' selected':'')+'>Notification button</option></select></label>'+
  '<label class="toggle">Vibrate<input type="checkbox" id="sV"'+(s.vib?' checked':'')+'></label><label class="toggle">Sound<input type="checkbox" id="sS"'+(s.snd?' checked':'')+'></label>'+
  '<button class="btn pri wide" data-act="saveSettings" style="margin-top:8px">Save settings</button>'+
  '<div class="card" style="background:var(--s2);margin-top:22px"><h3>Where your data lives</h3><p class="sm" style="margin:0">Only on this phone, inside the app. Nothing is sent anywhere. Uninstalling the app or clearing its data erases it, so make a backup every week or so: a file in Downloads, or text pasted into a note or an email to yourself.</p><p class="xs mut" style="margin:8px 0 0">'+(lb==null?'No backup made yet.':'Last backup: '+(lb?lb+' day'+(lb===1?'':'s')+' ago':'today')+'.')+(localOK?'':' Warning: this browser refused local storage.')+'</p></div>'+
@@ -472,15 +550,15 @@ const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
  settings:()=>settingsSheet(),closeSheet:()=>closeSheet(),
- start:()=>startSession(),endSession:()=>endSession(),
- undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();toast('Last puff removed.')}},
+ start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
+ undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();if(A.pop==='notif')bridgeSync();toast('Last puff removed.')}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
  tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;save([mk(s.t)])}closeSheet();render()},
  delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.')}},
  range:b=>{chartRange=+b.dataset.v;render()},metric:b=>{chartMetric=b.dataset.v;render()},
  sos:()=>sosOpen(),sosClose:()=>sosClose(),
  sosEnd:b=>{const ok=b.dataset.ok==='1';addItem('c',{id:uid(),t:Date.now(),ok});sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.');if(ok)tone([659,784],.35)},
- limitEnd:()=>{$('#limit').classList.remove('open');endSession()},
+ limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
  slip:()=>slipSheet(),
  toggleChip:b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'),
@@ -510,7 +588,7 @@ const ACT={
  bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}addItem('b',{id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price});render();toast('Logged '+eur(+p.price)+'.')},
  delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render()}},
  saveSettings:()=>{const s=st();const q=fromLocal($('#sQ').value),ps=fromLocal($('#sPS').value);if(q)s.quit=q;if(ps)S.core.plan.start=ps;
-  s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;
+  s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;s.popMode=$('#sPM').value;
   save(['core']);closeSheet();render();toast('Settings saved.')},
  exportCopy:()=>{const t=$('#bk');t.value=backupText();const done=()=>{markBackup();toast('Backup copied. Paste it into a note or an email to yourself.',4500)};
   try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();try{document.execCommand('copy');done()}catch(e){toast('Select the text below and copy it manually.')}})}catch(e){t.select();try{document.execCommand('copy');done()}catch(_){toast('Select the text below and copy it manually.')}}},
@@ -534,7 +612,7 @@ document.addEventListener('pointerup',release);document.addEventListener('pointe
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preventDefault()});
 
 /* ---------- live tick ---------- */
-function tick(){const now=Date.now();
+function tick(){const now=Date.now();if(FL.c)drawFloat();
  if(A&&$('#aP')){const n=A.puffs.length,d=A.puffs.reduce((a,x)=>a+x.d,0),last=A.puffs[n-1];$('#aP').textContent=n;$('#aT').textContent=clock(now-A.t);$('#aD').textContent=dur(d);$('#aL').textContent=last?(last.d?dur(last.d):'tap'):'–';
   const pr=Math.min(1,sessionProgress()),r=$('#ring');r.style.strokeDashoffset=(678.6*(1-pr)).toFixed(1);r.style.stroke=pr>=1?'var(--coral)':pr>=.8?'var(--peach)':'var(--mist)';checkLimit()}
  if($('#fDays')){const s=st(),from=Math.max(s.quit,lastSlip()),sm=now-from,days=Math.floor(sm/DAY);$('#fDays').textContent=days;$('#fDaysL').textContent=(days===1?'day':'days')+', '+Math.floor(sm%DAY/36e5)+' h';
@@ -543,8 +621,10 @@ function tick(){const now=Date.now();
   $('#fMoney').textContent=eur(saved);$('#fCigs').textContent=Math.floor(cigs);$('#fNet').textContent=eur(saved-spent)}
  if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=span(c.e-now)}}
 let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(tab!=='session'||!A)render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
 
+if(A&&A.pop==='float'){A.pop=null;persistA()}
+if(canNotif()){if(A&&A.pop==='notif')bridgeSync();else if(!A)notifClose()}
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
