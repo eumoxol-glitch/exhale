@@ -113,6 +113,7 @@ class BubbleService : Service() {
         val show = !appVisible && !dismissed && Settings.canDrawOverlays(this)
         if (show && bubble == null) addBubble()
         if (!show && bubble != null) removeBubble()
+        bubble?.setPalette(Store.palette(this))
         bubble?.setCounts(left, s.limP)
 
         val prev = lastLeft
@@ -146,7 +147,7 @@ class BubbleService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setColor(BubbleColors.ACCENT)
+            .setColor(Store.palette(this).accent)
             .setContentIntent(open)
         if (s.t > 0L) b.setWhen(s.t).setShowWhen(true).setUsesChronometer(true)
         b.addAction(Notification.Action.Builder(null as Icon?, "+1 puff", serviceIntent(ACT_PUFF, 1)).build())
@@ -222,6 +223,7 @@ class BubbleService : Service() {
     private fun showTrash() {
         if (trash != null) return
         val t = TrashView(this)
+        t.pal = Store.palette(this)
         val lp = overlayParams(trashSize, trashSize, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE).apply {
             x = trashX
             y = trashY

@@ -60,6 +60,21 @@ object Store {
         return s
     }
 
+    /** Theme colours from the page (see BubblePalette). Kept as the page sent them, parsed once. */
+    @Synchronized
+    fun setTheme(c: Context, json: String) {
+        if (json.length > 8192 || json == prefs(c).getString("theme", null)) return
+        prefs(c).edit().putString("theme", json).commit()
+        cachedPalette = null
+    }
+
+    private var cachedPalette: BubblePalette? = null
+
+    /** The active theme's colours, or the built-in defaults if the page never sent any. */
+    @Synchronized
+    fun palette(c: Context): BubblePalette =
+        cachedPalette ?: BubblePalette.fromJson(prefs(c).getString("theme", null)).also { cachedPalette = it }
+
     /** Puffs so far: what the web app knows plus what the bubble added since. */
     @Synchronized
     fun count(c: Context): Int = session(c).n + queue(c).length()

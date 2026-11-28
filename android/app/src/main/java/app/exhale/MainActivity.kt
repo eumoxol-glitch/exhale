@@ -36,14 +36,12 @@ class MainActivity : Activity() {
         @Volatile
         var live: MainActivity? = null
         const val HOST = "appassets.androidplatform.net"
-        /** Window background while the page loads (--bg). The page paints its own background over it.
-         *  Keep in step with @color/bg in res/values/themes.xml, used for the launch screen. */
-        private const val BG = 0xFF0F1113.toInt()
         private const val REQ_FILE = 11
         private const val REQ_NOTIF = 12
     }
 
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
     private var fileCb: ValueCallback<Array<Uri>>? = null
 
     /** Space taken by the status bar, navigation bar and camera cutout, in CSS px, as JSON for the page. */
@@ -70,8 +68,11 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.TRANSPARENT
         setBarIcons(light = true)
 
+        // Window background while the page loads: --bg of the theme the page last reported
+        // (the main theme's until then). The launch screen itself uses @color/bg in themes.xml.
+        val bg = Store.palette(this).bg
         web = WebView(this)
-        web.setBackgroundColor(BG)
+        web.setBackgroundColor(bg)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -116,8 +117,8 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Bridge(this), "ExhaleNative")
-        val root = FrameLayout(this)
-        root.setBackgroundColor(BG)
+        root = FrameLayout(this)
+        root.setBackgroundColor(bg)
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets -> applyInsets(v, insets) }
         setContentView(root)
@@ -194,6 +195,16 @@ class MainActivity : Activity() {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.isAppearanceLightStatusBars = !light
         c.isAppearanceLightNavigationBars = !light
+    }
+
+    /** The page switched theme: recolour what the app draws itself. */
+    fun onThemeChanged() {
+        runOnUiThread {
+            val bg = Store.palette(this).bg
+            if (::root.isInitialized) root.setBackgroundColor(bg)
+            if (::web.isInitialized) web.setBackgroundColor(bg)
+            BubbleService.refresh()
+        }
     }
 
     /** Ask the page to pick up puffs counted on the bubble. */
@@ -306,6 +317,16 @@ class Bridge(private val a: MainActivity) {
     /** System bar sizes in CSS px: {"t":..,"r":..,"b":..,"l":..}. Also pushed to window.exhaleInsets on change. */
     @JavascriptInterface
     fun insets(): String = a.insetsJson
+
+    /**
+     * Colours of the active theme for the bubble, as {"theme":"main","colors":{"calm":"#AARRGGBB",...}}.
+     * The page sends it at startup and on every theme change. See BubblePalette for the keys.
+     */
+    @JavascriptInterface
+    fun theme(json: String) {
+        Store.setTheme(a, json)
+        a.onThemeChanged()
+    }
 
     /** "light" for light status and navigation bar icons (dark page), "dark" for dark icons. */
     @JavascriptInterface
