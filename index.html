@@ -1237,6 +1237,7 @@ const ACT={
  tab:b=>setTab(b.dataset.t),
  undo:()=>runUndo(),
  away:()=>awaySheet(),
+ awayLater:()=>{try{localStorage.setItem(AWAY_LATER,dk(Date.now()))}catch(e){}closeSheet()},
  awayNo:()=>{const u=undoCore();C.confirmAway(S,Date.now(),{});save(['core']);closeSheet();render();toast('Thanks. Those days count as smoke-free.',0,u)},
  awayYes:()=>{const days=C.awayPending(S);openSheet('<h2>Cigarettes while you were away</h2><p class="mut sm">Fill in what you remember. Leave a day blank for none.</p>'+days.map(k=>'<label class="f">'+dLong(C.keyTs(k))+'<input type="number" inputmode="numeric" min="0" max="80" data-day="'+k+'"></label>').join('')+'<div class="two"><button class="btn ghost" data-act="away">Back</button><button class="btn pri" data-act="awaySave">Save</button></div>')},
  awaySave:()=>{const m={};for(const i of document.querySelectorAll('#sheet input[data-day]')){const n=parseInt(i.value,10);if(n>0)m[i.dataset.day]=Math.min(80,n)}
@@ -1328,8 +1329,11 @@ function housekeeping(){const now=Date.now(),a=C.markAway(S,now),p=C.autoPostpon
 /* Return after 3+ days away: one question before those days count. "Not now" asks again on the next open. */
 function awaySheet(){const days=C.awayPending(S);if(!days.length){closeSheet();return}const n=days.length;
  openSheet('<h2>Welcome back.</h2><p class="mut">No need to fill in the gaps. Start from today.</p><p>Your smoke-free days are paused, not at zero: '+n+(n===1?' day':' days')+', '+dShort(C.keyTs(days[0]))+(n>1?' to '+dShort(C.keyTs(days[n-1])):'')+'. Any cigarettes while you were away?</p>'+
- '<div class="two"><button class="btn" data-act="awayYes">Yes</button><button class="btn pri" data-act="awayNo">No, none</button></div><button class="btn ghost wide mt-3" data-act="closeSheet">Not now</button>')}
-function askAway(){if(C.awayPending(S).length&&!A&&!$('#sheetbg').classList.contains('open'))awaySheet()}
+ '<div class="two"><button class="btn" data-act="awayYes">Yes</button><button class="btn pri" data-act="awayNo">No, none</button></div><button class="btn ghost wide mt-3" data-act="awayLater">Not now</button>')}
+/* Shown by itself once per calendar day at most after "Not now" (kept on this device only); the Smoke-free card still opens it. */
+const AWAY_LATER='exhale.awayLater';
+function askAway(){let later='';try{later=localStorage.getItem(AWAY_LATER)||''}catch(e){}
+ if(later===dk(Date.now()))return;if(C.awayPending(S).length&&!A&&!$('#sheetbg').classList.contains('open'))awaySheet()}
 housekeeping();
 applyTheme();
 if(NATIVE)nativeSync();

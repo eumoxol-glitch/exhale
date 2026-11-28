@@ -240,7 +240,17 @@ await check('return after days away: question first, then those days count', asy
     localStorage.setItem('exhale.v1', JSON.stringify({ core: { v: 2, set: { quit: Date.now() - 20 * 864e5, lastOpen: Date.now() - 6 * 864e5 } }, months: {} }));
   } });
   assert.match(await p.textContent('#sheet'), /Welcome back\.[\s\S]*paused, not at zero: 5 days/);
-  await p.click('[data-act=closeSheet] >> nth=-1');
+  await p.click('[data-act=awayLater]');
+  // "Not now" holds for the rest of the day: not asked again on reload, the card stays
+  await p.reload();
+  assert.equal(await p.locator('#sheetbg.open').count(), 0);
+  await p.click('nav button[data-tab=free]');
+  assert.equal(await p.locator('[data-act=away]').count(), 1);
+  // a new day asks again
+  await p.evaluate(() => localStorage.setItem('exhale.awayLater', '2000-01-01'));
+  await p.reload();
+  assert.equal(await p.locator('#sheetbg.open').count(), 1);
+  await p.click('[data-act=awayLater]');
   await p.click('nav button[data-tab=free]');
   assert.equal(await p.textContent('#fDays'), '16');
   await p.click('[data-act=away]');
