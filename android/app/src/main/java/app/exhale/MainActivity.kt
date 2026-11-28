@@ -38,7 +38,13 @@ class MainActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         private const val REQ_FILE = 11
         private const val REQ_NOTIF = 12
+        const val ACT_SOS = "app.exhale.SOS"
+        const val ACT_START = "app.exhale.START"
     }
+
+    /** A launcher shortcut to run once the page has loaded: "sos" or "start". */
+    private var pendingShortcut: String? = null
+    private var pageReady = false
 
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
@@ -85,7 +91,9 @@ class MainActivity : Activity() {
                 loader.shouldInterceptRequest(request.url)
 
             override fun onPageFinished(view: WebView, url: String?) {
+                pageReady = true
                 pushInsets()
+                runShortcut()
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -122,7 +130,31 @@ class MainActivity : Activity() {
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets -> applyInsets(v, insets) }
         setContentView(root)
+        // A restored activity would replay the shortcut that first opened it, so only take it on a fresh start.
+        if (savedInstanceState == null) takeShortcut(intent)
         web.loadUrl("https://$HOST/assets/www/index.html")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeShortcut(intent)
+        runShortcut()
+    }
+
+    /** Launcher shortcuts (res/xml/shortcuts.xml): long-press the icon > Craving SOS or Start session. */
+    private fun takeShortcut(i: Intent?) {
+        pendingShortcut = when (i?.action) {
+            ACT_SOS -> "sos"
+            ACT_START -> "start"
+            else -> pendingShortcut
+        }
+    }
+
+    private fun runShortcut() {
+        val a = pendingShortcut ?: return
+        if (!pageReady || !::web.isInitialized) return
+        pendingShortcut = null
+        web.evaluateJavascript("window.exhaleShortcut&&window.exhaleShortcut('$a')", null)
     }
 
     override fun onStart() {

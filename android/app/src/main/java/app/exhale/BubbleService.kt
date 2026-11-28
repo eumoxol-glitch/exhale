@@ -46,6 +46,8 @@ class BubbleService : Service() {
         private const val NID = 7
         const val ACT_PUFF = "app.exhale.PUFF"
         const val ACT_SHOW = "app.exhale.SHOW"
+        const val ACT_UNDO = "app.exhale.UNDO"
+        const val ACT_END = "app.exhale.END"
 
         fun refresh() {
             instance?.let { s -> s.main.post { s.update() } }
@@ -67,7 +69,7 @@ class BubbleService : Service() {
         instance = this
         wm = getSystemService(WindowManager::class.java)
         val ch = NotificationChannel(CH, "Running session", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Shows the session in progress, with a +1 puff button"
+            description = "Shows the session in progress, with +1 puff, Undo and End buttons"
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
@@ -78,6 +80,11 @@ class BubbleService : Service() {
         when (intent?.action) {
             ACT_PUFF -> puff(0L)
             ACT_SHOW -> dismissed = false
+            ACT_UNDO -> undo()
+            ACT_END -> {
+                Store.endSession(this)
+                MainActivity.live?.syncWeb()
+            }
         }
         update()
         return START_STICKY
@@ -130,6 +137,14 @@ class BubbleService : Service() {
         MainActivity.live?.syncWeb()
     }
 
+    private fun undo() {
+        if (Store.undoPuff(this)) {
+            if (Store.session(this).vib) vibrate(longArrayOf(0, 10, 60, 10))
+            update()
+            MainActivity.live?.syncWeb()
+        }
+    }
+
     // ---------- notification ----------
 
     private fun buildNotif(s: Sess, n: Int = Store.count(this)): Notification {
@@ -150,8 +165,11 @@ class BubbleService : Service() {
             .setColor(Store.palette(this).accent)
             .setContentIntent(open)
         if (s.t > 0L) b.setWhen(s.t).setShowWhen(true).setUsesChronometer(true)
+        // Bubble on: +1 puff, Undo, End. Bubble hidden: +1 puff, Undo, Show bubble (End is in the app).
         b.addAction(Notification.Action.Builder(null as Icon?, "+1 puff", serviceIntent(ACT_PUFF, 1)).build())
+        b.addAction(Notification.Action.Builder(null as Icon?, "Undo", serviceIntent(ACT_UNDO, 3)).build())
         if (dismissed) b.addAction(Notification.Action.Builder(null as Icon?, "Show bubble", serviceIntent(ACT_SHOW, 2)).build())
+        else b.addAction(Notification.Action.Builder(null as Icon?, "End", serviceIntent(ACT_END, 4)).build())
         return b.build()
     }
 

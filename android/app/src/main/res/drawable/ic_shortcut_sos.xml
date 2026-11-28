@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Craving SOS: the breathing circle. Colours from the main theme (calm-deep and calm tokens). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FF2D4F4C" android:pathData="M24,0 A24,24 0 1,0 24.001,0 Z" />
+    <path android:fillColor="#FF8FD6CF" android:fillType="evenOdd"
+        android:pathData="M24,11 A13,13 0 1,0 24.001,11 Z M24,14 A10,10 0 1,1 23.999,14 Z" />
+    <path android:fillColor="#FF8FD6CF" android:pathData="M24,19 A5,5 0 1,0 24.001,19 Z" />
+</vector>

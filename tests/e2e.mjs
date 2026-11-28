@@ -277,6 +277,39 @@ await check('fonts come from the bundle, not the network', async () => {
   await ctx.close();
 });
 
+await check('shortcuts: ?go=sos opens SOS, ?go=start starts a session', async () => {
+  const p = await page();
+  await p.goto(url + '?go=sos');
+  assert.equal(await p.locator('#sos.open').count(), 1);
+  assert.equal(await p.evaluate(() => location.search), '', 'query removed');
+  await p.goto(url + '?go=start');
+  assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('exhale.active'))));
+  assert.equal(await p.locator('#pad').count(), 1);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('Android bridge: queued puffs, undo and end from the notification', async () => {
+  const p = await page({ fn: () => {
+    window.__q = [];
+    window.ExhaleNative = { session: j => { window.__last = JSON.parse(j); }, takeQueue: () => { const q = JSON.stringify(window.__q); window.__q = []; return q; },
+      insets: () => '{"t":0,"r":0,"b":0,"l":0}', barIcons: () => {}, theme: () => {}, canOverlay: () => true, version: () => 'test', saveFile: () => true };
+  } });
+  await p.click('[data-act=start]');
+  const t0 = Date.now();
+  await p.evaluate(t => { window.__q = [{ op: 'puff', t: t + 1000, d: 0 }, { op: 'puff', t: t + 2000, d: 900 }, { op: 'puff', t: t + 3000, d: 0 }, { op: 'undo', t: t + 3500 }]; window.exhaleNativeSync(); }, t0);
+  assert.equal(await p.textContent('#aP'), '2');
+  await p.evaluate(t => { window.__q = [{ op: 'end', t: t + 60000 }]; window.exhaleNativeSync(); }, t0);
+  const S = await store(p);
+  const [s] = list(S, 's');
+  assert.equal(s.p, 2);
+  assert.equal(s.d, 900);
+  assert.equal(s.e, t0 + 60000, 'ended at the time End was tapped');
+  assert.equal(await p.evaluate(() => window.__last.on), false, 'app told the session is off');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
 await check('theme switch survives a reload', async () => {
   const p = await page();
   await p.click('[data-act=settings]');
