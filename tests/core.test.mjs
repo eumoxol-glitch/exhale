@@ -211,6 +211,23 @@ test('smoke-free summary for the headline', () => {
   assert.equal(C.smokeFreeSummary(state(), D(2026, 12, 10)).lastCigaretteDaysAgo, null);
 });
 
+test('milestones: the 8 NHS lines, verbatim, no 15-year item, no prefixes', () => {
+  const ms = C.milestones(state(), QUIT + 9 * 864e5);
+  deq(ms.map(m => m.label), ['After 20 minutes', 'After 8 hours', 'After 48 hours', 'After 72 hours', 'After 2 to 12 weeks', 'After 3 to 9 months', 'After 1 year', 'After 10 years']);
+  assert.equal(ms[0].line, 'Check your pulse rate, it will already be starting to return to normal.');
+  assert.equal(ms[1].line, 'Your oxygen levels are recovering, and the harmful carbon monoxide level in your blood will have reduced by half.');
+  assert.equal(ms[2].line, 'Your carbon monoxide levels have dropped to that of a non-smoker. Your lungs are clearing out mucus and your senses of taste and smell are improving.');
+  assert.equal(ms[3].line, "If you notice that breathing feels easier, it's because your bronchial tubes have started to relax. Also your energy will be increasing.");
+  assert.equal(ms[4].line, 'Blood will be pumping through to your heart and muscles much better because your circulation will have improved.');
+  assert.equal(ms[5].line, 'Any coughs, wheezing or breathing problems will be improving as your lung function increases by up to 10%.');
+  assert.equal(ms[6].line, "Your risk of heart attack will have halved compared with a smoker's.");
+  assert.equal(ms[7].line, "Your risk of death from lung cancer will have halved compared with a smoker's.");
+  assert.ok(ms.every(m => !/great news|!|15 years/i.test(m.label + m.line)));
+  deq(ms.map(m => m.done), [true, true, true, true, false, false, false, false]);
+  assert.equal(C.dk(ms[5].at), '2027-02-28');
+  assert.equal(C.dk(ms[7].at), '2036-11-28');
+});
+
 test('savings are net of kit and liquid spend', () => {
   const st = state();
   C.add(st, 'b', { id: 'b1', t: D(2026, 11, 29), pid: 'liq-citrus', name: 'Citrus', price: 5, qty: 1 });

@@ -661,6 +661,22 @@ function latestConfidence(st){let best=null;for(const k of items(st,'k'))if(k.co
 function addPlan(st,now,o){if(st.core.plans.length>=R.maxPlans)return null;const text=str(o&&o.text,200).trim();if(!text)return null;const p={id:uid(now),trigger:str(o.trigger,40),text,t:now};st.core.plans.push(p);return p}
 function plansFor(st,trigger){return st.core.plans.filter(p=>p.trigger===trigger)}
 
+/* ---------- milestones ---------- */
+/* NHS Better Health, "What could happen when you quit smoking" (fetched 28 Nov 2026). Lines verbatim, only the
+   "Great news! " / "More great news! " prefixes of the last two removed. 8 items, no 15-year item. Do not reword.
+   `at` gives the time the milestone is reached from the quit time; ranges count from their start. */
+const addMonths=(ts,n)=>{const d=new Date(ts);d.setMonth(d.getMonth()+n);return d.getTime()};
+const MILESTONES=[
+ {label:'After 20 minutes',line:'Check your pulse rate, it will already be starting to return to normal.',at:q=>q+20*6e4},
+ {label:'After 8 hours',line:'Your oxygen levels are recovering, and the harmful carbon monoxide level in your blood will have reduced by half.',at:q=>q+8*36e5},
+ {label:'After 48 hours',line:'Your carbon monoxide levels have dropped to that of a non-smoker. Your lungs are clearing out mucus and your senses of taste and smell are improving.',at:q=>q+48*36e5},
+ {label:'After 72 hours',line:'If you notice that breathing feels easier, it\'s because your bronchial tubes have started to relax. Also your energy will be increasing.',at:q=>q+72*36e5},
+ {label:'After 2 to 12 weeks',line:'Blood will be pumping through to your heart and muscles much better because your circulation will have improved.',at:q=>addDays(q,14)},
+ {label:'After 3 to 9 months',line:'Any coughs, wheezing or breathing problems will be improving as your lung function increases by up to 10%.',at:q=>addMonths(q,3)},
+ {label:'After 1 year',line:'Your risk of heart attack will have halved compared with a smoker\'s.',at:q=>addMonths(q,12)},
+ {label:'After 10 years',line:'Your risk of death from lung cancer will have halved compared with a smoker\'s.',at:q=>addMonths(q,120)}];
+function milestones(st,now){const q=st.core.set.quit;return MILESTONES.map(m=>{const at=m.at(q);return {label:m.label,line:m.line,at,done:now>=at}})}
+
 /* ---------- money ---------- */
 /* Money not spent on cigarettes, net of what was spent on vape kit and liquid since the quit date. */
 function savings(st,now){const s=st.core.set,days=Math.max(0,(now-s.quit)/DAY),cigs=slips(st).filter(x=>x.t>=s.quit).length;
@@ -787,7 +803,7 @@ return {SCHEMA,LISTS,TRIGGERS,LEGACY_TRIGGERS,URGE_LABELS,STRENGTH_PRESETS,SOS_O
  mixMg,liquidMg,inBetweenMg,parseOhm,
  lastCigarette,smokeFreeDays,smokeFreeSummary,awayDays,awayPending,markAway,confirmAway,
  logSlip,logSaidNo,logSos,logNewPod,podFitted,podLiquid,logRefill,logCheckin,checkinsByDay,latestConfidence,addPlan,plansFor,
- savings,easter,germanHolidays,closedReason,stockMl,setStock,lowStock,podStats,nicotineWeek,
+ savings,milestones,easter,germanHolidays,closedReason,stockMl,setStock,lowStock,podStats,nicotineWeek,
  current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,dismissStepBack,mostUsedPod,applyStepDown,applyStepBack};
 })();
 </script>
@@ -1101,19 +1117,18 @@ function endSession(at){if(!A)return;const ps=A.puffs;
  openSheet('<h2>Logged. What set this one off?</h2><p class="mut sm">'+s.p+(s.p===1?' puff, ':' puffs, ')+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. Optional.</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide mt-4" data-act="closeSheet">Skip</button>')}
 
 /* ---------- smoke-free tab ---------- */
-const MS=[[12,'Carbon monoxide in your blood drops back to normal.'],[48,'Taste and smell start to sharpen.'],[72,'Breathing often feels easier as the airways relax.'],[14*24,'Circulation and lung function begin to improve (2 to 12 weeks).'],[30*24,'Coughing and breathlessness start to ease (1 to 9 months).'],[365*24,'Your excess risk of heart disease is about half that of a smoker.']];
+/* milestones: ExhaleCore.milestones (NHS wording, verbatim) */
 function rFree(){
  const s=st(),q=sinceQuit(),slips=all('x'),sum=C.smokeFreeSummary(S,Date.now());
  const buys=all('b').filter(b=>b.t>=s.quit),spent=buys.reduce((a,b)=>a+(+b.price||0),0);
- const hrs=q/36e5;
  return (sum.away.length?'<button class="card row sp nudge" data-act="away"><span class="sm"><b>'+sum.away.length+(sum.away.length===1?' day':' days')+' paused, not at zero.</b> Any cigarettes while you were away?</span><span class="sm nudge-cta">Answer</span></button>':'')+
  '<div class="card counter"><div class="lbl">Smoke-free days</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut m-0 mt-3" id="fSub"></p></div>'+
  '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut m-0 mt-1 mb-3">not spent on cigarettes</p>'+
  '<div class="grid3"><div class="stat"><b class="num" id="fCigs">0</b><span>cigarettes not smoked</span></div><div class="stat"><b class="num">'+eur(spent)+'</b><span>spent on vape kit</span></div><div class="stat"><b class="num" id="fNet">€0</b><span>net saved</span></div></div>'+
  '<p class="note">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
  '<button class="btn wide tall my-2" data-act="slip">I smoked one</button>'+
- '<div class="card"><h2>Since you stopped smoking</h2>'+MS.map(([h,t])=>{const done=hrs>=h;return '<div class="ms'+(done?' done':'')+'"><i></i><div><div>'+t+'</div><div class="xs mut">'+(done?'Reached '+dShort(s.quit+h*36e5):'In '+span(s.quit+h*36e5-Date.now()))+'</div></div></div>'}).join('')+
- '<p class="note">These are the commonly cited milestones for stopping smoke. Nicotine itself still raises heart rate and blood pressure while you vape, which is one more reason the plan steps it down.</p></div>'+
+ '<div class="card"><h2>Since you stopped smoking</h2>'+C.milestones(S,Date.now()).map(m=>'<div class="ms'+(m.done?' done':'')+'"><i></i><div><div><b>'+esc(m.label)+'</b></div><div>'+esc(m.line)+'</div><div class="xs mut">'+(m.done?'Reached '+dShort(m.at):'In '+span(m.at-Date.now()))+'</div></div></div>').join('')+
+ '<p class="note">From the NHS: What could happen when you quit smoking.</p></div>'+
  '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on. A slip costs one day, never the whole run.</p>')+'</div>'+
  '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Find it on the Session tab.</span></p></div>'}
 function slipSheet(){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet('<h2>Thanks for logging it.</h2><p class="mut">One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Notice what led there, and carry on. Your smoke-free days stay.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
