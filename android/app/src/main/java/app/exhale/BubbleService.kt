@@ -146,7 +146,7 @@ class BubbleService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setColor(0xFFFFB38A.toInt())
+            .setColor(BubbleColors.ACCENT)
             .setContentIntent(open)
         if (s.t > 0L) b.setWhen(s.t).setShowWhen(true).setUsesChronometer(true)
         b.addAction(Notification.Action.Builder(null as Icon?, "+1 puff", serviceIntent(ACT_PUFF, 1)).build())

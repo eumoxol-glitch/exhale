@@ -36,7 +36,8 @@ class MainActivity : Activity() {
         @Volatile
         var live: MainActivity? = null
         const val HOST = "appassets.androidplatform.net"
-        /** Window background while the page loads. The page paints its own background over it. */
+        /** Window background while the page loads (--bg). The page paints its own background over it.
+         *  Keep in step with @color/bg in res/values/themes.xml, used for the launch screen. */
         private const val BG = 0xFF0F1113.toInt()
         private const val REQ_FILE = 11
         private const val REQ_NOTIF = 12
