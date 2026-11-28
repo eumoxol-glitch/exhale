@@ -787,36 +787,24 @@ const THEMES=[{id:'main',name:'Main'},{id:'aero',name:'Frutiger Aero'}];
 const themeId=v=>THEMES.some(t=>t.id===v)?v:'main';
 const ICON_STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
-function defPhases(){return [
- {id:uid(),name:'Settle in',mg:20,weeks:6,target:16,adj:0,post:0,note:'Stay on 20 mg. The only job right now is no cigarettes. Vape in sessions, not all day.'},
- {id:uid(),name:'First step down',mg:10,weeks:6,target:12,adj:0,post:0,note:'Switch to 10 mg (12 mg is fine too). The first few days may feel a little hungrier; it settles in 1 to 2 weeks.'},
- {id:uid(),name:'Low',mg:5,weeks:6,target:9,adj:0,post:0,note:'Move to 5 or 6 mg. From here, habit matters more than nicotine: keep sessions short and spaced.'},
- {id:uid(),name:'Zero nicotine',mg:0,weeks:4,target:5,adj:0,post:0,note:'0 mg liquid. You keep the ritual and the hand-to-mouth habit while the nicotine is gone.'},
- {id:uid(),name:'Vape-free',mg:0,weeks:0,target:0,adj:0,post:0,note:'Put the device away. Keeping it in a drawer for a while is fine if it feels safer.'}]}
-function defaults(){
- const quit=new Date(2026,10,28,0,0).getTime(),l1=uid(),l2=uid();
- return {core:{u:0,set:{quit,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',cur:l1,lastBackup:0,restored:0},
-  plan:{start:quit,phases:defPhases()},
-  prods:[
-   {id:l1,kind:'liquid',name:'Citrus',flav:'Citrus / fruit',mg:20,pod:'0.6 Ω pod',price:null,rate:0,again:false,notes:'Nic salt. Lives in the 0.6 Ω pod.'},
-   {id:l2,kind:'liquid',name:'Red tobacco',flav:'Tobacco',mg:20,pod:'0.8 Ω pod',price:null,rate:0,again:false,notes:'A bit harsh, but I like that it tastes neutral. Lives in the 0.8 Ω pod.'},
-   {id:uid(),kind:'pod',name:'Luxe Q3 pod 0.6 Ω',flav:'Citrus pod',mg:null,pod:'0.6 Ω',price:null,rate:0,again:false,notes:'Lower resistance: warmer, more vapour per puff.',fitted:quit},
-   {id:uid(),kind:'pod',name:'Luxe Q3 pod 0.8 Ω',flav:'Tobacco pod',mg:null,pod:'0.8 Ω',price:null,rate:0,again:false,notes:'Slightly cooler and gentler per puff.',fitted:quit}]},
- months:{}}}
+const C=ExhaleCore;
 
 /* ---------- storage ---------- */
+/* Load and migrate to the current schema (ExhaleCore.migrate, see docs/DATA.md). Before the first migration from v1 the
+   untouched data is copied to exhale.v1.pre2. Stored data that can't be read is kept under exhale.broken, never overwritten. */
 let S;
-try{S=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){S=null}
-if(!S||!S.core){S=defaults()}
-{const d=defaults();S.core.set=Object.assign(d.core.set,S.core.set||{});S.core.plan=S.core.plan||d.core.plan;S.core.prods=S.core.prods||d.core.prods;S.months=S.months||{}}
+{const raw=(()=>{try{return localStorage.getItem(LS)}catch(e){return null}})();
+ if(raw){try{const p=JSON.parse(raw);if((+(p&&p.core&&p.core.v)||1)<C.SCHEMA){try{if(!localStorage.getItem(LS+'.pre2'))localStorage.setItem(LS+'.pre2',raw)}catch(e){}}S=C.migrate(p,Date.now())}
+  catch(e){try{localStorage.setItem('exhale.broken',raw)}catch(_){}S=null}}
+ if(!S)S=C.fresh(Date.now())}
 let A=null;try{A=JSON.parse(localStorage.getItem(LSA)||'null')}catch(e){}
 const dirty=new Set();
 let localOK=true;
 function persist(){try{localStorage.setItem(LS,JSON.stringify(S));localOK=true}catch(e){localOK=false}}
 function persistA(){try{A?localStorage.setItem(LSA,JSON.stringify(A)):localStorage.removeItem(LSA)}catch(e){}if(NATIVE)nativePush()}
-function month(ts){const m=mk(ts);return S.months[m]||(S.months[m]={u:0,s:[],x:[],c:[],b:[],del:[]})}
+function month(ts){return C.bucket(S,ts)}
 function save(keys){const now=Date.now();for(const k of keys){if(k==='core')S.core.u=now;else if(S.months[k])S.months[k].u=now;dirty.add(k)}persist();queueFlush();setSync()}
-function all(t){const r=[];for(const m of Object.values(S.months)){const del=new Set(m.del||[]);for(const i of (m[t]||[]))if(!del.has(i.id))r.push(i)}return r.sort((a,b)=>a.t-b.t)}
+const all=t=>C.items(S,t);
 function addItem(t,item){const m=month(item.t);m[t].push(item);save([mk(item.t)])}
 function delItem(t,item){const k=mk(item.t),m=S.months[k];if(!m)return;m[t]=m[t].filter(i=>i.id!==item.id);(m.del||(m.del=[])).push(item.id);save([k])}
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(()=>{})}catch(e){}}
@@ -828,7 +816,7 @@ function setSync(x){if(x)cloud.state=x;const el=$('#sync');if(!el)return;
  const pending=cloud.col&&dirty.size&&cloud.state==='ok';
  el.innerHTML='<span class="dot '+(pending?'warn':m[0])+'"></span><span>'+(pending?'Syncing…':m[1])+'</span>'}
 function mergeMonth(a,b){const del=new Set([...(a.del||[]),...(b.del||[])]);const out={u:Math.max(a.u||0,b.u||0),del:[...del]};
- for(const t of ['s','x','c','b']){const map=new Map();for(const i of [...(a[t]||[]),...(b[t]||[])])if(!del.has(i.id))map.set(i.id,i);out[t]=[...map.values()].sort((p,q)=>p.t-q.t)}return out}
+ for(const t of C.LISTS){const map=new Map();for(const i of [...(a[t]||[]),...(b[t]||[])])if(!del.has(i.id))map.set(i.id,i);out[t]=[...map.values()].sort((p,q)=>p.t-q.t)}return out}
 function queueFlush(){if(!cloud.col)return;clearTimeout(cloud.timer);cloud.timer=setTimeout(flush,1500)}
 async function flush(){if(!cloud.col||cloud.busy)return;cloud.busy=true;setSync();
  try{while(dirty.size){const k=[...dirty][0];dirty.delete(k);
@@ -849,7 +837,7 @@ async function initCloud(){
   const snap=await col.get();clearTimeout(t);
   let changed=false;const seen=new Set();
   for(const d of snap.docs){const v=d.data()||{};
-   if(d.id==='core'){seen.add('core');if((v.u||0)>(S.core.u||0)&&v.set){S.core=clone(v);changed=true}else if((v.u||0)<(S.core.u||0))dirty.add('core')}
+   if(d.id==='core'){seen.add('core');if((v.u||0)>(S.core.u||0)&&v.set){try{const m=C.migrate({core:v,months:S.months},Date.now());S.core=m.core;S.months=m.months;changed=true}catch(e){dirty.add('core')}}else if((v.u||0)<(S.core.u||0))dirty.add('core')}
    else if(d.id.startsWith('m-')){const k=d.id.slice(2);seen.add(k);cloud.known.add(k);
     if((v.u||0)<(S.core.set.restored||0)){dirty.add(k);continue}
     const loc=S.months[k];
@@ -857,13 +845,20 @@ async function initCloud(){
     else{const mm=mergeMonth(loc,v);if(JSON.stringify(mm)!==JSON.stringify(loc)){S.months[k]=mm;changed=true}if(JSON.stringify(mm)!==JSON.stringify(v))dirty.add(k)}}}
   if(!seen.has('core'))dirty.add('core');
   for(const k in S.months)if(!seen.has(k))dirty.add(k);
-  cloud.col=col;persist();setSync('ok');if(changed)render();flush();
+  C.normalise(S,Date.now());cloud.col=col;persist();setSync('ok');if(changed)render();flush();
  }catch(e){setSync('err')}}
 
 /* ---------- derived ---------- */
 const st=()=>S.core.set;
-function phases(){const pl=S.core.plan,ps=pl.phases;let t=pl.start;return ps.map((p,i)=>{const s=t;const open=i===ps.length-1&&!p.weeks;const e=open?Infinity:s+Math.max(0,(p.weeks*7+(p.adj||0)))*DAY;t=e;return Object.assign({},p,{s,e,i,open})})}
-function curPhase(){const now=Date.now(),ph=phases();return ph.find(p=>now<p.e)||ph[ph.length-1]}
+/* The plan as a timeline for the current Plan screen: past steps from the history, the current step until it is due
+   (ExhaleCore.dueAt), later steps estimated from their minimum days. */
+function phases(){const pl=S.core.plan,cur=C.current(S),due=C.dueAt(S);let t=due;
+ return pl.steps.map((p,i)=>{let s,e;const open=!!p.final;
+  if(i<cur.index){const h=pl.history.filter(x=>x.step===p.id).pop();s=h?h.start:pl.start;e=h&&h.end?h.end:s}
+  else if(i===cur.index){s=cur.entry.start;e=open?Infinity:due}
+  else{s=t;e=open?Infinity:C.addDays(t,p.minDays);t=e}
+  return Object.assign({},p,{s,e,i,open,mg:i===cur.index&&cur.entry.mg!=null?cur.entry.mg:p.mg,post:i===cur.index?cur.entry.postpones.length:0})})}
+function curPhase(){return phases()[C.current(S).index]}
 function dayStats(key){const ss=all('s').filter(s=>dk(s.t)===key);return {n:ss.length,p:ss.reduce((a,s)=>a+s.p,0),d:ss.reduce((a,s)=>a+s.d,0),list:ss}}
 function sinceQuit(){return Date.now()-st().quit}
 function lastSlip(){const x=all('x');return x.length?x[x.length-1].t:0}
@@ -948,7 +943,7 @@ window.exhaleNativeSync=nativeSync;
 /* System bar sizes from the app (CSS px). The app draws under the status and navigation bars and calls this on every change. */
 window.exhaleInsets=o=>{if(!o)return;const r=document.documentElement.style;for(const [k,n] of [['t','top'],['r','right'],['b','bottom'],['l','left']])if(isFinite(o[k]))r.setProperty('--safe-'+n,Math.max(0,+o[k])+'px')};
 if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}}
-window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){sosClose();return true}return false};
+window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){ACT.sosClose();return true}return false};
 
 /* ---------- pop-out counter: floating PiP window, or notification button ---------- */
 const canFloat=()=>!NATIVE&&!!(document.pictureInPictureEnabled&&HTMLCanvasElement.prototype.captureStream);
@@ -1049,7 +1044,7 @@ if(canNotif())navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&
 
 function endSession(){if(!A)return;const ps=A.puffs;
  if(!ps.length){A=null;persistA();wl&&wl.release&&wl.release().catch(()=>{});render();toast('Empty session discarded.');return}
- const s={id:uid(),t:A.t,e:Date.now(),p:ps.length,d:ps.reduce((a,x)=>a+x.d,0),prod:A.prod||'',tag:''};
+ const l=prod(A.prod);const s={id:uid(),t:A.t,e:Date.now(),p:ps.length,d:ps.reduce((a,x)=>a+x.d,0),prod:A.prod||'',pod:l&&l.podId||'',mg:C.liquidMg(l),tag:'',trigger:''};
  A=null;persistA();try{wl&&wl.release&&wl.release()}catch(e){}
  addItem('s',s);render();
  openSheet('<h2>Logged. Nice and tidy.</h2><p class="mut sm">'+s.p+' puffs, '+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. What set this one off? (optional)</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide mt-4" data-act="closeSheet">Skip</button>')}
@@ -1075,31 +1070,31 @@ function slipSheet(){openSheet('<h2>That\'s okay.</h2><p class="mut">One cigaret
 function rPlan(){
  const ph=phases(),c=curPhase(),nx=ph[c.i+1],now=Date.now();
  const prog=c.open?1:Math.min(1,(now-c.s)/(c.e-c.s));
- const cards=ph.map(p=>{const cls=now>=p.e?'past':p.id===c.id?'now':'';return '<div class="phase '+cls+'"><div class="row sp"><h3>'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut phase-meta">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm mt-2" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
+ const cards=ph.map(p=>{const cls=now>=p.e?'past':p.id===c.id?'now':'';return '<div class="phase '+cls+'"><div class="row sp"><h3>'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut phase-meta">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+(p.skippable?' · skippable':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm mt-2" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
  return '<div class="card"><div class="xs mut">Now · phase '+(c.i+1)+' of '+ph.length+'</div><h2 class="phase-title">'+esc(c.name)+' <span class="mg">'+esc(c.mg)+' mg</span></h2><p class="sm m-0 mb-4">'+esc(c.note)+'</p>'+
  (c.open?'<p class="sm mut">No more steps. Keep the habits that worked.</p>':'<div class="xs mut">Next step in</div><div class="cd num" id="pCd">–</div><div class="xs mut mt-1 mb-3">on '+dLong(c.e)+'</div><div class="prog"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div>'+
  (nx?'<div class="card subcard m-0 mt-4"><div class="xs mut">What comes next</div><h3 class="my-1">'+esc(nx.name)+' <span class="mg">'+esc(nx.mg)+' mg</span></h3><div class="sm">'+esc(nx.note)+'</div><div class="xs mut mt-2">'+(nx.target?'Aim for up to '+esc(nx.target)+' sessions a day.':'')+'</div></div>':'')+
  '<div class="two mt-4"><button class="btn calm" data-act="postpone">Postpone a week</button><button class="btn ghost" data-act="advance">I\'m ready now</button></div>')+'</div>'+
  '<div class="card"><div class="row sp"><h2>The whole plan</h2><button class="btn sm '+(editingPhases?'pri':'')+'" data-act="toggleEdit">'+(editingPhases?'Done':'Edit')+'</button></div><div class="phases">'+cards+'</div>'+(editingPhases?'<div class="two mt-2"><button class="btn sm" data-act="addPhase">Add step</button><button class="btn sm ghost" data-act="resetPlan">Reset to default</button></div>':'')+'</div>'+
  '<details><summary>Why these defaults</summary><div class="body"><ul>'+
- '<li><b>4 to 6 weeks at 20 mg first.</b> Switching from cigarettes is the big change. Give your body and routine time to settle before changing anything else.</li>'+
- '<li><b>Roughly halving each step</b> (20 → 10 → 5 → 0) keeps each drop noticeable but manageable. 12, 6 or 3 mg work just as well if that\'s what you can buy.</li>'+
- '<li><b>About 6 weeks per step.</b> Cravings after a drop usually ease within one to two weeks; the rest is consolidation.</li>'+
+ '<li><b>12 weeks at 20 mg first.</b> Switching from cigarettes is the big change. No step down until 12 weeks without a cigarette.</li>'+
+ '<li><b>Then 20, 10 or 12, 6, 3 (skippable), 0 mg.</b> Each drop is noticeable but manageable.</li>'+
+ '<li><b>3 to 4 weeks per step, when you\'re ready.</b> A step waits until your check-ins say it\'s a good time. For many people, cravings after a drop ease within one to two weeks.</li>'+
  '<li><b>Sessions shrink too, about a quarter per step.</b> Lower nicotine tempts you to puff more. Your session and puff counts will show whether you\'re compensating.</li>'+
  '<li><b>One change at a time.</b> If a step feels rough, postpone rather than white-knuckle it. Many people find the 0.6 Ω pod more satisfying on lower strengths, since it makes more vapour per puff.</li>'+
  '<li>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</li></ul></div></details>'}
-function phaseSheet(id){const p=S.core.plan.phases.find(x=>x.id===id);if(!p)return;
- openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">Weeks (0 = open-ended)<input type="number" id="phW" inputmode="numeric" min="0" max="52" value="'+esc(p.weeks)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" class="prose" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
+function phaseSheet(id){const p=S.core.plan.steps.find(x=>x.id===id);if(!p)return;
+ openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">At least this many days<input type="number" id="phW" inputmode="numeric" min="0" max="365" value="'+esc(p.minDays)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" class="prose" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
 
 /* ---------- products tab ---------- */
 function rProds(){
  const s=st(),ps=S.core.prods,buys=all('b');const m=mk(Date.now());
  const mSpent=buys.filter(b=>mk(b.t)===m).reduce((a,b)=>a+(+b.price||0),0),tSpent=buys.filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
- const card=p=>{const age=p.kind==='pod'&&p.fitted?Math.floor((Date.now()-p.fitted)/DAY):null;
+ const card=p=>{const fit=p.kind==='pod'?C.podFitted(S,p.id):0,age=fit?Math.floor((Date.now()-fit)/DAY):null;
   return '<div class="pcard"><div class="row sp align-top"><div class="grow"><div class="row pcard-tags"><span class="tag">'+(p.kind==='pod'?'Pod':'Liquid')+'</span>'+(p.again?'<span class="tag hot">Buy again</span>':'')+(p.id===s.cur?'<span class="tag hot">In use</span>':'')+'</div><h3>'+esc(p.name)+'</h3><div class="sm mut">'+esc([p.flav,p.mg!=null&&p.mg!==''?p.mg+' mg':'',p.pod,p.price!=null&&p.price!==''?eur(+p.price):''].filter(Boolean).join(' · '))+'</div></div><button class="btn sm ghost" data-act="editProd" data-id="'+esc(p.id)+'">Edit</button></div>'+
   '<div class="stars" role="group" aria-label="Rating">'+[1,2,3,4,5].map(v=>'<button class="'+(v<=p.rate?'on':'')+'" data-act="rate" data-id="'+esc(p.id)+'" data-v="'+v+'" aria-label="'+v+' stars">'+ICON_STAR+'</button>').join('')+'</div>'+
   (p.notes?'<p class="sm pcard-notes">'+esc(p.notes)+'</p>':'')+
-  (age!=null?'<p class="note'+(age>=14?' warn':'')+'">Fitted '+dShort(p.fitted)+' · '+age+' day'+(age===1?'':'s')+' in use'+(age>=14?'. Taste muted or burnt? Time for a fresh pod.':'')+'</p>':'')+
+  (age!=null?'<p class="note'+(age>=14?' warn':'')+'">Fitted '+dShort(fit)+' · '+age+' day'+(age===1?'':'s')+' in use'+(age>=14?'. Taste muted or burnt? Time for a fresh pod.':'')+'</p>':'')+
   '<div class="row pcard-actions">'+(p.kind==='pod'?'<button class="btn sm" data-act="fitted" data-id="'+esc(p.id)+'">New pod fitted</button>':'<button class="btn sm" data-act="useProd" data-id="'+esc(p.id)+'">Use this</button>')+'<button class="btn sm" data-act="bought" data-id="'+esc(p.id)+'">Bought one</button><button class="btn sm ghost" data-act="again" data-id="'+esc(p.id)+'" aria-pressed="'+!!p.again+'">'+(p.again?'★ Buy again':'Buy again?')+'</button></div></div>'};
  return '<div class="card"><div class="row sp"><h2>Spending</h2><button class="btn sm pri" data-act="newProd">Add item</button></div><div class="two"><div class="stat"><b class="num">'+eur(mSpent)+'</b><span>this month</span></div><div class="stat"><b class="num">'+eur(tSpent)+'</b><span>since quitting</span></div></div>'+
  (buys.length?'<div class="list mt-2">'+buys.slice(-5).reverse().map(b=>'<div class="li"><div class="grow sm">'+esc(b.name)+' <span class="mut">· '+dShort(b.t)+'</span></div><span class="num sm">'+eur(+b.price)+'</span><button class="btn sm ghost" data-act="delBuy" data-id="'+esc(b.id)+'" aria-label="Remove purchase">✕</button></div>').join('')+'</div>':'<p class="note">Tap "Bought one" on an item to log a purchase.</p>')+'</div>'+
@@ -1146,10 +1141,11 @@ function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now
  $('#bk').value=backupText();
  $('#dlBtn').hidden=false}
 let dlApi=null;
-function backupText(){return JSON.stringify({app:'exhale',v:1,at:Date.now(),core:S.core,months:S.months})}
+function backupText(){return JSON.stringify(C.backup(S,Date.now()))}
 function markBackup(){st().lastBackup=Date.now();save(['core'])}
+/* data must already be checked and migrated (ExhaleCore.checkBackup or ExhaleCore.fresh). */
 function replaceAll(data){const now=Date.now();const old=new Set([...Object.keys(S.months),...cloud.known]);
- S={core:data.core,months:data.months||{}};const d=defaults();S.core.set=Object.assign(d.core.set,S.core.set||{});S.core.plan=S.core.plan||d.core.plan;S.core.prods=S.core.prods||[];
+ S={core:data.core,months:data.months};S.core.set.lastOpen=now;
  S.core.set.restored=now;S.core.u=now;dirty.add('core');for(const k in S.months){S.months[k].u=now+1;dirty.add(k)}for(const k of old)if(!S.months[k])dirty.add(k);
  A=null;persistA();persist();queueFlush();render()}
 function confirmSheet(title,msg,act,label){openSheet('<h2>'+title+'</h2><p class="mut">'+msg+'</p><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn danger" data-act="'+act+'">'+label+'</button></div>')}
@@ -1177,39 +1173,42 @@ const ACT={
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();if(A.pop==='notif')bridgeSync();toast('Last puff removed.')}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
- tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;save([mk(s.t)])}closeSheet();render()},
+ tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;s.trigger=C.LEGACY_TRIGGERS[s.tag]||'';save([mk(s.t)])}closeSheet();render()},
  delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.')}},
  range:b=>{chartRange=+b.dataset.v;render()},metric:b=>{chartMetric=b.dataset.v;render()},
- sos:()=>sosOpen(),sosClose:()=>sosClose(),
- sosEnd:b=>{const ok=b.dataset.ok==='1';addItem('c',{id:uid(),t:Date.now(),ok});sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.');if(ok)tone([659,784],.35)},
+ sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose()},
+ sosEnd:b=>{const ok=b.dataset.ok==='1';save([mk(C.logSos(S,Date.now(),{outcome:ok?'passed':'session'}).t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.');if(ok)tone([659,784],.35)},
  limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
  slip:()=>slipSheet(),
  toggleChip:b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'),
- slipSave:()=>{const tags=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent).join(', ');addItem('x',{id:uid(),t:Date.now(),tag:tags,note:$('#slipNote').value.trim().slice(0,140)});closeSheet();render();toast('Logged. Next session as normal. You\'ve got this.',4000)},
+ slipSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent);const x=C.logSlip(S,Date.now(),{note:$('#slipNote').value.trim(),trigger:on.map(t=>C.LEGACY_TRIGGERS[t]).find(Boolean)||'',hadVape:on.includes('Vape empty')?'empty':null});x.tag=on.join(', ');save([mk(x.t)]);closeSheet();render();toast('Logged. Next session as normal. You\'ve got this.',4000)},
  delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render()}},
- postpone:()=>{const c=curPhase(),p=S.core.plan.phases.find(x=>x.id===c.id);if(!p)return;p.adj=(p.adj||0)+7;p.post=(p.post||0)+1;save(['core']);render();toast(pick(KIND),4500)},
- advance:()=>confirmSheet('Move on now?','The next step starts today. If it turns out too soon, you can always postpone it.','advanceGo','Yes, next step'),
- advanceGo:()=>{const c=curPhase(),p=S.core.plan.phases.find(x=>x.id===c.id);if(p){p.adj=(Date.now()-c.s)/DAY-p.weeks*7;save(['core'])}closeSheet();render();toast('New step. Be patient with yourself this week.')},
+ postpone:()=>{if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),4500)}},
+ advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;confirmSheet('Move on now?',(r.ok?'All the readiness checks are green. ':'Not all readiness checks are green yet: '+r.failing.map(f=>esc(f.text)).join(' ')+' ')+'The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step')},
+ advanceGo:()=>{if(C.applyStepDown(S,Date.now()))save(['core']);closeSheet();render();toast('New step. Be patient with yourself this week.')},
  toggleEdit:()=>{editingPhases=!editingPhases;render()},
  editPhase:b=>phaseSheet(b.dataset.id),
- savePhase:b=>{const p=S.core.plan.phases.find(x=>x.id===b.dataset.id);if(!p)return;p.name=$('#phN').value.trim()||p.name;p.mg=Math.max(0,num('#phM',p.mg));p.weeks=Math.max(0,Math.round(num('#phW',p.weeks)));p.target=Math.max(0,Math.round(num('#phT',p.target)));p.note=$('#phX').value.trim();save(['core']);closeSheet();render()},
- delPhase:b=>{const ps=S.core.plan.phases;if(ps.length<=1){toast('Keep at least one step.');return}S.core.plan.phases=ps.filter(x=>x.id!==b.dataset.id);save(['core']);closeSheet();render()},
- addPhase:()=>{const ps=S.core.plan.phases,p={id:uid(),name:'New step',mg:3,weeks:4,target:6,adj:0,post:0,note:''};ps.splice(Math.max(0,ps.length-1),0,p);save(['core']);render();phaseSheet(p.id)},
- resetPlan:()=>confirmSheet('Reset the plan?','Your steps go back to the defaults (20 → 10 → 5 → 0 mg). Your logs are not touched.','resetPlanGo','Reset'),
- resetPlanGo:()=>{S.core.plan.phases=defPhases();save(['core']);closeSheet();render()},
+ savePhase:b=>{const p=S.core.plan.steps.find(x=>x.id===b.dataset.id);if(!p)return;p.name=$('#phN').value.trim()||p.name;p.mg=Math.max(0,num('#phM',p.mg));p.minDays=Math.max(0,Math.round(num('#phW',p.minDays)));p.target=Math.max(0,Math.round(num('#phT',p.target)));p.note=$('#phX').value.trim();save(['core']);closeSheet();render()},
+ delPhase:b=>{const ps=S.core.plan.steps,i=ps.findIndex(x=>x.id===b.dataset.id);if(ps.length<=1){toast('Keep at least one step.');return}if(i<=C.current(S).index){toast('This step is done or under way, so it stays.');return}ps.splice(i,1);save(['core']);closeSheet();render()},
+ addPhase:()=>{const ps=S.core.plan.steps,p={id:uid(),name:'New step',mg:3,options:[3],minDays:21,target:6,note:'',skippable:false,final:false};ps.splice(Math.max(C.current(S).index+1,ps.length-1),0,p);save(['core']);render();phaseSheet(p.id)},
+ resetPlan:()=>confirmSheet('Reset the plan?','Your steps go back to the defaults (20, 10 or 12, 6, 3, 0 mg). Where you are now and your logs are not touched.','resetPlanGo','Reset'),
+ resetPlanGo:()=>{const pl=S.core.plan,cur=C.current(S),d=C.defaultSteps();const keep=d.find(x=>x.id===cur.step.id)?null:Object.assign({},cur.step);
+  pl.steps=d;if(keep)pl.steps.splice(Math.max(1,Math.min(d.length-1,d.findIndex(x=>x.mg<=keep.mg))),0,keep);save(['core']);closeSheet();render()},
  newProd:()=>prodSheet(''),editProd:b=>prodSheet(b.dataset.id),
  kind:b=>{for(const x of document.querySelectorAll('#pK button'))x.setAttribute('aria-pressed',x===b);$('[data-act=saveProd]').dataset.kind=b.dataset.v},
  saveProd:b=>{const id=b.dataset.id;let p=id?prod(id):null;const name=$('#pN').value.trim();if(!name){toast('Give it a name first.');return}
   if(!p){p={id:uid(),rate:0};S.core.prods.push(p)}
   const pr=$('#pP').value,mg=$('#pM').value;Object.assign(p,{kind:b.dataset.kind,name:name.slice(0,60),flav:$('#pF').value.trim(),mg:mg===''?null:+mg,pod:$('#pC').value.trim(),price:pr===''?null:+pr,notes:$('#pX').value.trim(),again:$('#pA').checked});
-  if(p.kind==='pod'&&!p.fitted)p.fitted=Date.now();save(['core']);closeSheet();render()},
+  const keys=['core'];if(p.kind==='pod'){if(p.ohm==null)p.ohm=C.parseOhm(p.pod)??C.parseOhm(p.name);if(p.fillMl==null)p.fillMl=C.RULES.fillMl;if(!C.podFitted(S,p.id))keys.push(mk(C.logNewPod(S,Date.now(),p.id).t))}
+  else{if(p.bottleMl==null)p.bottleMl=C.RULES.bottleMl;if(p.mix===undefined)p.mix=null;if(p.stock===undefined)p.stock=null;const o=C.parseOhm(p.pod),pd=o!=null&&C.pods(S).find(x=>x.ohm===o);if(pd)p.podId=pd.id;else if(p.podId==null)p.podId=''}
+  save(keys);closeSheet();render()},
  delProd:b=>{S.core.prods=S.core.prods.filter(p=>p.id!==b.dataset.id);save(['core']);closeSheet();render()},
  rate:b=>{const p=prod(b.dataset.id);if(p){const v=+b.dataset.v;p.rate=p.rate===v?0:v;save(['core']);render()}},
  again:b=>{const p=prod(b.dataset.id);if(p){p.again=!p.again;save(['core']);render()}},
  useProd:b=>{st().cur=b.dataset.id;save(['core']);render();toast('Sessions will be logged with this liquid.')},
- fitted:b=>{const p=prod(b.dataset.id);if(p){p.fitted=Date.now();save(['core']);render();toast('Fresh pod. Fill it and wait 5 to 10 minutes before the first puff.',4500)}},
- bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}addItem('b',{id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price});render();toast('Logged '+eur(+p.price)+'.')},
+ fitted:b=>{const p=prod(b.dataset.id);if(p){save([mk(C.logNewPod(S,Date.now(),p.id).t)]);render();toast('Fresh pod. Fill it and wait 5 to 10 minutes before the first puff.',4500)}},
+ bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}addItem('b',{id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price,qty:1});render();toast('Logged '+eur(+p.price)+'.')},
  delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render()}},
  saveSettings:()=>{const s=st();const q=fromLocal($('#sQ').value),ps=fromLocal($('#sPS').value);if(q)s.quit=q;if(ps)S.core.plan.start=ps;
   s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;if($('#sPM'))s.popMode=$('#sPM').value;
@@ -1218,13 +1217,13 @@ const ACT={
   try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();try{document.execCommand('copy');done()}catch(e){toast('Select the text below and copy it manually.')}})}catch(e){t.select();try{document.execCommand('copy');done()}catch(_){toast('Select the text below and copy it manually.')}}},
  exportDl:()=>{if(NATIVE){let ok=false;try{ok=ExhaleNative.saveFile('exhale-backup-'+dk(Date.now())+'.json',backupText())}catch(e){}if(ok){markBackup();toast('Backup file saved to Downloads.')}else toast('Couldn\'t save a file. Copy backup works too.');return}
   try{const u=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='exhale-backup-'+dk(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);markBackup();toast('Backup file saved to Downloads.')}catch(e){toast('Couldn\'t save a file. Copy backup works too.')}},
- restore:()=>{let d;try{d=JSON.parse($('#rs').value.trim())}catch(e){toast('That doesn\'t look like an Exhale backup.');return}
-  if(!d||d.app!=='exhale'||!d.core||!d.core.set){toast('That doesn\'t look like an Exhale backup.');return}
-  pendingRestore=d;confirmSheet('Replace everything?','Restore the backup from '+(d.at?dLong(d.at)+' '+hm(d.at):'an unknown date')+'. What\'s in the app now will be replaced.','restoreGo','Restore')},
+ restore:()=>{const r=C.checkBackup($('#rs').value,Date.now());if(!r.ok){toast(r.message,4500);return}
+  const at=r.info.at||r.info.last,mine=C.lastItemAt(S),older=mine&&r.info.last<mine;
+  pendingRestore=r.data;confirmSheet('Replace everything?','Restore the backup from '+(at?dLong(at)+' '+hm(at):'an unknown date')+'.'+(older?' You have data up to '+dLong(mine)+'.':'')+' What\'s in the app now will be replaced.','restoreGo','Restore')},
  restoreGo:()=>{if(pendingRestore)replaceAll(pendingRestore);pendingRestore=null;closeSheet();toast('Backup restored.')},
  nOverlay:()=>{try{ExhaleNative.openOverlaySettings()}catch(e){}},nApp:()=>{try{ExhaleNative.openAppSettings()}catch(e){}},
  wipe:()=>confirmSheet('Erase everything?','All sessions, slips, products and settings will be deleted from this phone and your synced copy. Make a backup first if unsure.','wipeGo','Erase'),
- wipeGo:()=>{const d=defaults();replaceAll({core:d.core,months:{}});closeSheet();toast('Fresh start.')}
+ wipeGo:()=>{replaceAll(C.fresh(Date.now()));closeSheet();toast('Fresh start.')}
 };
 document.addEventListener('change',e=>{if(e.target.id==='rsF'&&e.target.files[0]){e.target.files[0].text().then(t=>{$('#rs').value=t;ACT.restore()})}});
 document.addEventListener('click',e=>{const n=e.target.closest('nav button[data-tab]');if(n){setTab(n.dataset.tab);return}const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
@@ -1247,10 +1246,13 @@ function tick(){const now=Date.now();if(FL.c)drawFloat();
   $('#fMoney').textContent=eur(saved);$('#fCigs').textContent=Math.floor(cigs);$('#fNet').textContent=eur(saved-spent)}
  if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=span(c.e-now)}}
 let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){housekeeping();if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
 
 if(A&&A.pop==='float'){A.pop=null;persistA()}
 if(canNotif()){if(A&&A.pop==='notif')bridgeSync();else if(!A)notifClose()}
+/* Daily bookkeeping: days away become unconfirmed, a due step that isn't ready is postponed a week. */
+function housekeeping(){const now=Date.now(),a=C.markAway(S,now),p=C.autoPostpone(S,now);save(['core']);return a||p}
+housekeeping();
 applyTheme();
 if(NATIVE)nativeSync();
 render();
