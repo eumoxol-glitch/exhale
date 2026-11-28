@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/**'
       - 'index.html'
+      - 'fonts/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 

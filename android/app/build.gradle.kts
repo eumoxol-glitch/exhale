@@ -8,7 +8,7 @@ plugins {
 val webRoot = rootDir.parentFile
 val webAssets = layout.buildDirectory.dir("generated/web")
 val copyWeb by tasks.registering(Copy::class) {
-    from(webRoot) { include("index.html", "icon-192.png", "icon-512.png", "manifest.json") }
+    from(webRoot) { include("index.html", "icon-192.png", "icon-512.png", "manifest.json", "fonts/*.woff2", "fonts/OFL-*.txt") }
     into(webAssets.map { it.dir("www") })
 }
 

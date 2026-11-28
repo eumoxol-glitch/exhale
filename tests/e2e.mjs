@@ -4,7 +4,10 @@
 //   PLAYWRIGHT_CORE  path to a playwright-core (or playwright) install, if it isn't resolvable from here
 //   CHROME_PATH      a Chromium or headless shell binary, if the one playwright expects isn't installed
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
@@ -12,14 +15,25 @@ let pw;
 for (const m of [process.env.PLAYWRIGHT_CORE, 'playwright-core', 'playwright'].filter(Boolean)) { try { pw = require(m); break; } catch (e) {} }
 if (!pw) { console.log('SKIPPED: playwright-core not found. Set PLAYWRIGHT_CORE.'); process.exit(0); }
 
-const url = new URL('../index.html', import.meta.url).href;
+// Serve the repo over HTTP like the real app (fonts need it: file:// blocks font loads).
+const root = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css', '.txt': 'text/plain' };
+const server = createServer((req, res) => {
+  const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!f.startsWith(root) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  res.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const origin = 'http://127.0.0.1:' + server.address().port;
+const url = origin + '/index.html';
 const fixture = n => readFileSync(new URL('fixtures/' + n, import.meta.url), 'utf8');
 const exe = process.env.CHROME_PATH;
 const browser = await pw.chromium.launch(exe ? { executablePath: exe } : {});
 let failed = 0, passed = 0;
 
 async function page(init) {
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
   // Google Fonts are not needed for the checks and would make the run depend on the network.
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const p = await ctx.newPage();
@@ -34,7 +48,7 @@ const store = p => p.evaluate(() => JSON.parse(localStorage.getItem('exhale.v1')
 const list = (S, t) => Object.values(S.months).flatMap(m => m[t] || []);
 async function check(name, fn) {
   try { await fn(); passed++; console.log('ok   ' + name); }
-  catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).toString().split('\n').slice(0, 4).join('\n     ')); }
+  catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).toString().split('\n').slice(0, 12).join('\n     ')); }
 }
 async function restore(p, text) {
   await p.click('[data-act=settings]');
@@ -249,6 +263,20 @@ await check('return after days away: question first, then those days count', asy
   await p.context().close();
 });
 
+await check('fonts come from the bundle, not the network', async () => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  const remote = [];
+  ctx.on('request', r => { if (!r.url().startsWith(origin)) remote.push(r.url()); });
+  const p = await ctx.newPage();
+  await p.goto(url);
+  await p.evaluate(() => document.fonts.ready);
+  const loaded = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.unicodeRange.slice(0, 6)));
+  assert.ok(loaded.some(f => /Outfit/.test(f)), 'Outfit loaded: ' + loaded);
+  assert.ok(loaded.some(f => /Manrope/.test(f)), 'Manrope loaded: ' + loaded);
+  assert.deepEqual(remote, []);
+  await ctx.close();
+});
+
 await check('theme switch survives a reload', async () => {
   const p = await page();
   await p.click('[data-act=settings]');
@@ -260,5 +288,6 @@ await check('theme switch survives a reload', async () => {
 });
 
 await browser.close();
+server.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
