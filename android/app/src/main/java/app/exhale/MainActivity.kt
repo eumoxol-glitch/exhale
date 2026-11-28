@@ -1,0 +1,234 @@
+package app.exhale
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ContentValues
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
+
+class MainActivity : Activity() {
+
+    companion object {
+        @Volatile
+        var live: MainActivity? = null
+        const val HOST = "appassets.androidplatform.net"
+        private const val REQ_FILE = 11
+        private const val REQ_NOTIF = 12
+    }
+
+    private lateinit var web: WebView
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        live = this
+
+        val loader = WebViewAssetLoader.Builder()
+            .setDomain(HOST)
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        web = WebView(this)
+        web.setBackgroundColor(0xFF0F1113.toInt())
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            allowContentAccess = false
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val u = request.url
+                if (u.host == HOST) return false
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, u))
+                } catch (e: Exception) {
+                }
+                return true
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = callback
+                return try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(params.createIntent(), REQ_FILE)
+                    true
+                } catch (e: Exception) {
+                    fileCb = null
+                    false
+                }
+            }
+        }
+        web.addJavascriptInterface(Bridge(this), "ExhaleNative")
+        setContentView(web)
+        web.loadUrl("https://$HOST/assets/www/index.html")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        BubbleService.appVisible = true
+        BubbleService.refresh()
+        syncWeb()
+    }
+
+    override fun onStop() {
+        BubbleService.appVisible = false
+        BubbleService.refresh()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (live === this) live = null
+        web.destroy()
+        super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("window.exhaleBack?window.exhaleBack():false") { r ->
+            if (r != "true") moveTaskToBack(true)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQ_FILE) {
+            fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            fileCb = null
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /** Ask the page to pick up puffs counted on the bubble. */
+    fun syncWeb() {
+        runOnUiThread {
+            if (::web.isInitialized) web.evaluateJavascript("window.exhaleNativeSync&&window.exhaleNativeSync()", null)
+        }
+    }
+
+    /** Called when the page reports a change to the running session. */
+    fun onSessionChanged() {
+        val s = Store.session(this)
+        if (s.on) {
+            if (BubbleService.instance == null) {
+                askPermissions()
+                try {
+                    startForegroundService(Intent(this, BubbleService::class.java))
+                } catch (e: Exception) {
+                }
+            } else {
+                BubbleService.refresh()
+            }
+        } else {
+            BubbleService.refresh()
+        }
+    }
+
+    private fun askPermissions() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+        }
+        if (!Settings.canDrawOverlays(this) && !Store.prefs(this).getBoolean("noAskOverlay", false)) {
+            AlertDialog.Builder(this)
+                .setTitle("Puff bubble")
+                .setMessage("To keep the puff counter floating over other apps, Exhale needs \"Display over other apps\". On the next screen, turn the switch on, then come back.")
+                .setPositiveButton("Open settings") { _, _ -> openOverlaySettings() }
+                .setNegativeButton("Not now", null)
+                .setNeutralButton("Don't ask again") { _, _ ->
+                    Store.prefs(this).edit().putBoolean("noAskOverlay", true).apply()
+                }
+                .show()
+        }
+    }
+
+    fun openOverlaySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+        }
+    }
+
+    fun openAppSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+        }
+    }
+
+    fun saveDownload(name: String, text: String): Boolean = try {
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, "application/json")
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        contentResolver.openOutputStream(uri)!!.use { it.write(text.toByteArray()) }
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    fun versionName(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+    } catch (e: Exception) {
+        ""
+    }
+}
+
+/** What the web page can call, as window.ExhaleNative. */
+class Bridge(private val a: MainActivity) {
+    @JavascriptInterface
+    fun session(json: String) {
+        Store.setSession(a, json)
+        a.runOnUiThread { a.onSessionChanged() }
+    }
+
+    @JavascriptInterface
+    fun takeQueue(): String = Store.takeQueue(a)
+
+    @JavascriptInterface
+    fun saveFile(name: String, text: String): Boolean = a.saveDownload(name, text)
+
+    @JavascriptInterface
+    fun canOverlay(): Boolean = Settings.canDrawOverlays(a)
+
+    @JavascriptInterface
+    fun openOverlaySettings() {
+        a.runOnUiThread { a.openOverlaySettings() }
+    }
+
+    @JavascriptInterface
+    fun openAppSettings() {
+        a.runOnUiThread { a.openAppSettings() }
+    }
+
+    @JavascriptInterface
+    fun version(): String = a.versionName()
+}

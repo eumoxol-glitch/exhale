@@ -1,0 +1,62 @@
+name: Android app
+
+on:
+  push:
+    branches: [android, main]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/exhale.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/exhale.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No KEYSTORE_B64 secret: building with a temporary key. Updates will need an uninstall."
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle assembleRelease --stacktrace --no-daemon
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Exhale-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Exhale.apk
+          gh release create "app-v${{ github.run_number }}" Exhale.apk \
+            --title "Exhale app 1.0.${{ github.run_number }}" \
+            --notes "Built from ${{ github.ref_name }} at ${GITHUB_SHA::7}. Download Exhale.apk below on your phone and open it to install." \
+            --target "$GITHUB_SHA"
