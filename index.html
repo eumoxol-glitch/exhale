@@ -18,142 +18,281 @@
    PICTURE: the session ring and the hold-to-draw pad, large, first screen.
    COLOUR and TYPE: graphite night, mist teal for calm, ember peach accent, coral only at the limit; Outfit numerals, Manrope text.
    LAYOUT: one column, thumb zone at the bottom, tab bar pinned. */
-:root{color-scheme:dark;--bg:#0f1113;--s1:#171a1d;--s2:#1f2327;--s3:#2a2f34;--ink:#f2eee8;--mut:#9aa1a8;--mist:#8fd6cf;--mistd:#2d4f4c;--peach:#ffb38a;--peachd:#4a3428;--coral:#ff6f6f;--r:20px;--fd:Outfit,system-ui,sans-serif;
-  --bar-icons:light; /* Android status and navigation bar icons: light (for a dark page) or dark */
+
+/* =====================================================================
+   THEME TOKENS
+   Every colour, font, radius, shadow and the main spacing live here.
+   Rules below only use var(--...). To restyle the app, change these.
+   A light theme would go in :root[data-theme=light]{...} with the same names
+   (and --bar-icons:dark so Android draws dark status bar icons).
+   The Android bubble draws natively: its colours are in
+   android/app/src/main/java/app/exhale/BubbleView.kt (object BubbleColors).
+   ===================================================================== */
+:root{
+ color-scheme:dark;
+ --bar-icons:light; /* Android status and navigation bar icons: light (for a dark page) or dark */
+
+ /* surfaces, darkest to lightest */
+ --bg:#0f1113;            /* page */
+ --surface-1:#171a1d;     /* cards, icon buttons, current tab */
+ --surface-2:#1f2327;     /* stats, inputs, chips, cards inside cards */
+ --surface-3:#2a2f34;     /* default buttons, tags, tracks */
+ --surface-sheet:#16191c; /* bottom sheet */
+ --surface-toast:#262b30;
+ --nav-bg:rgba(15,17,19,.94);
+ --line:#22272b;          /* list dividers */
+ --line-nav:#1d2125;      /* tab bar top border */
+ --backdrop:rgba(0,0,0,.6);
+
+ /* text */
+ --ink:#f2eee8;           /* main text */
+ --ink-soft:#d6d2cc;      /* long-form text: guide, notes, overlay copy */
+ --ink-muted:#9aa1a8;     /* secondary text, inactive tabs */
+ --ink-off:#3d444a;       /* unset stars */
+
+ /* roles */
+ --calm:#8fd6cf;          /* progress, done, focus ring */
+ --calm-deep:#2d4f4c;     /* calm buttons, selected chips */
+ --on-calm:#dff6f3;       /* text on --calm-deep */
+ --on-calm-strong:#10302d;/* tick mark on --calm */
+ --accent:#ffb38a;        /* primary buttons, current tab icon, today, warnings */
+ --accent-deep:#4a3428;   /* backup nudge */
+ --on-accent:#24130a;     /* text on --accent */
+ --accent-line:#ffb38a88; /* chart target line */
+ --alert:#ff6f6f;         /* at the session limit */
+ --alert-soft:#ff9d9d;    /* chart cigarette label */
+ --alert-line:#ff8f8f88;  /* chart cigarette line */
+ --alert-ink:#ffb3b3;     /* numbers once over the limit (pop-out counter) */
+ --danger-bg:#3a2224;     /* destructive buttons */
+ --on-danger:#ffc9c9;
+
+ /* session gauge */
+ --ring-track:#1f2427;    /* session ring background */
+ --gauge-track:#252b30;   /* pop-out counter rim background */
+ --gauge-body-1:#2f3a3c;  /* pop-out counter body, centre */
+ --gauge-body-2:#1a1f22;  /* pop-out counter body, edge */
+ --gauge-done-1:#4a2624;  /* same, once the limit is reached */
+ --gauge-done-2:#2a1716;
+
+ /* gradients */
+ --grad-brand:radial-gradient(circle at 35% 35%,#ffe2cf,var(--accent) 60%,#c96d45);
+ --grad-start:radial-gradient(circle at 50% 38%,var(--gauge-body-1),var(--gauge-body-2) 70%);
+ --grad-pad:linear-gradient(180deg,#23292d,#1a1e21);
+ --pad-border:#2c3338;
+ --grad-pad-hold:linear-gradient(180deg,#2c4a47,#1d3533);
+ --grad-sos:radial-gradient(circle at 50% 40%,#1b2d2c,#0d0f10 70%);
+ --grad-limit:radial-gradient(circle at 50% 40%,#3a2320,#0d0f10 70%);
+ --grad-breath:radial-gradient(circle,#8fd6cf55,#8fd6cf11 70%);
+
+ /* shadows */
+ --shadow-start:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;
+
+ /* type */
+ --font-display:Outfit,system-ui,sans-serif; /* headings and numbers */
+ --font-body:Manrope,system-ui,sans-serif;
+ --font-mono:ui-monospace,monospace;
+ --fw-light:300;--fw-display:500;--fw-bold:700;--fw-semi:600;
+
+ /* radii */
+ --r-xs:8px;--r-sm:12px;--r-md:14px;--r-lg:16px;--r-xl:20px;--r-2xl:24px;--r-3xl:28px;--r-pill:999px;
+ --r-card:var(--r-xl);
+
+ /* spacing scale (margin utilities .mt-1 to .mt-5 use these) */
+ --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;
+ --gutter:16px;           /* page side padding */
+ --card-pad:18px;
+ --gap:10px;              /* between buttons, grid cells */
+ --tap:44px;              /* smallest touch target */
+ --tap-lg:52px;           /* normal button height */
+ --content-max:640px;
+ --nav-room:110px;        /* space kept free above the tab bar */
+
+ /* motion */
+ --breathe:6s;            /* idle breathing ring around Start session */
+
  /* Room taken by the status bar, navigation bar and cutouts. Browsers fill these from env(); the Android app sets them from native insets (see exhaleInsets). */
  --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
+
+/* ===================================================================== BASE */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding:var(--safe-top) var(--safe-right) 0 var(--safe-left);min-height:100vh}
+body{font:16px/1.5 var(--font-body);overflow-x:clip;padding:var(--safe-top) var(--safe-right) 0 var(--safe-left);min-height:100vh}
 /* Keeps scrolled content from showing through the status bar. */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-top);background:var(--bg);z-index:6;pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-:focus-visible{outline:2px solid var(--mist);outline-offset:2px}
-h1,h2,h3{font-family:var(--fd);font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
-.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
-.brand{font-family:var(--fd);font-weight:700;font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
-.brand i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe2cf,var(--peach) 60%,#c96d45)}
-.sync{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.ok{background:var(--mist)}.dot.warn{background:var(--peach)}
-.iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--s1)}
-main{padding:6px 16px calc(110px + var(--safe-bottom));max-width:640px;margin:0 auto}
-.card{background:var(--s1);border-radius:var(--r);padding:18px;margin:12px 0}
-.card h2{font-size:20px;margin-bottom:10px}.card h3{font-size:17px;margin-bottom:6px}
-.mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:13px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stat{background:var(--s2);border-radius:14px;padding:12px}
-.stat b{display:block;font-family:var(--fd);font-weight:500;font-size:clamp(22px,7vw,30px);line-height:1.1;white-space:nowrap}
-.stat span{font-size:13px;color:var(--mut)}
-.btn{min-height:52px;padding:0 20px;border-radius:16px;background:var(--s3);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn.pri{background:var(--peach);color:#24130a}.btn.calm{background:var(--mistd);color:#dff6f3}
-.btn.ghost{background:transparent;border:1.5px solid var(--s3)}.btn.wide{width:100%}
-.btn.sm{min-height:44px;padding:0 14px;border-radius:12px;font-size:15px}
-.btn.danger{background:#3a2224;color:#ffc9c9}
-.stack2{display:grid;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,19,.94);backdrop-filter:blur(12px);border-top:1px solid #1d2125;display:grid;grid-template-columns:repeat(5,1fr);padding:6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));z-index:5}
-nav button{min-height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
-nav button svg{width:24px;height:24px}
-nav button[aria-current=true]{color:var(--ink);background:var(--s1)}
-nav button[aria-current=true] svg{color:var(--peach)}
+:focus-visible{outline:2px solid var(--calm);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);font-weight:var(--fw-display);line-height:1.1;margin:0;text-wrap:balance}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-/* session */
+
+/* ===================================================================== APP SHELL: header, screen, tab bar */
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.brand{font-family:var(--font-display);font-weight:var(--fw-bold);font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--grad-brand)}
+.sync{font-size:13px;color:var(--ink-muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-muted)}.dot.ok{background:var(--calm)}.dot.warn{background:var(--accent)}
+.iconbtn{width:var(--tap);height:var(--tap);border-radius:var(--r-md);display:grid;place-items:center;background:var(--surface-1)}
+main{padding:6px var(--gutter) calc(var(--nav-room) + var(--safe-bottom));max-width:var(--content-max);margin:0 auto}
+/* each tab renders one <section class="screen screen-NAME" data-screen="NAME"> into main */
+.screen-title{margin:10px 4px 4px;font-size:26px}
+.screen-lead{margin:0 4px 6px}
+.group-title{margin:22px 4px 0;font-size:20px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav-bg);backdrop-filter:blur(12px);border-top:1px solid var(--line-nav);display:grid;grid-template-columns:repeat(5,1fr);padding:6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));z-index:5}
+nav button{min-height:58px;border-radius:var(--r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--ink-muted);font-weight:var(--fw-semi)}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--ink);background:var(--surface-1)}
+nav button[aria-current=true] svg{color:var(--accent)}
+
+/* ===================================================================== SHARED COMPONENTS */
+.card{background:var(--surface-1);border-radius:var(--r-card);padding:var(--card-pad);margin:12px 0}
+.card h2{font-size:20px;margin-bottom:10px}.card h3{font-size:17px;margin-bottom:6px}
+.subcard{background:var(--surface-2)} /* a card inside a card or sheet */
+.nudge{width:100%;text-align:left;background:var(--accent-deep)}
+.nudge-cta{color:var(--accent);font-weight:var(--fw-bold)}
+.mut{color:var(--ink-muted)}.sm{font-size:14px}.xs{font-size:13px}
+.note{font-size:13px;color:var(--ink-muted);margin:var(--sp-2) 0 0} /* small explanatory line under a control */
+.note.warn{color:var(--accent)}
+.note.inset{margin-left:4px;margin-right:4px}
+.field-title{font-weight:var(--fw-bold);margin-bottom:6px}
+.sec-title{margin-top:18px} /* section heading inside a sheet */
+.tx-calm{color:var(--calm)}.tx-accent{color:var(--accent)}
+.row{display:flex;gap:var(--gap);align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.row.align-top{align-items:flex-start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stack2{display:grid;gap:var(--gap)}.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.stat{background:var(--surface-2);border-radius:var(--r-md);padding:12px}
+.stat b{display:block;font-family:var(--font-display);font-weight:var(--fw-display);font-size:clamp(22px,7vw,30px);line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:var(--ink-muted)}
+.btn{min-height:var(--tap-lg);padding:0 20px;border-radius:var(--r-lg);background:var(--surface-3);font-weight:var(--fw-bold);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--accent);color:var(--on-accent)}.btn.calm{background:var(--calm-deep);color:var(--on-calm)}
+.btn.ghost{background:transparent;border:1.5px solid var(--surface-3)}.btn.wide{width:100%}
+.btn.sm{min-height:var(--tap);padding:0 14px;border-radius:var(--r-sm);font-size:15px}
+.btn.tall{min-height:60px}
+.btn.danger{background:var(--danger-bg);color:var(--on-danger)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:var(--tap);padding:0 14px;border-radius:var(--r-pill);background:var(--surface-2);font-size:15px;font-weight:var(--fw-semi);display:inline-flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--calm-deep);color:var(--on-calm)}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-sm);padding:3px}
+.seg button{min-height:38px;padding:0 12px;border-radius:var(--r-xs);font-size:14px;font-weight:var(--fw-semi);color:var(--ink-muted)}
+.seg button[aria-pressed=true]{background:var(--surface-3);color:var(--ink)}
+.list{display:grid;gap:2px}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border:0}
+.li .grow{flex:1}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;font-weight:var(--fw-bold);padding:3px 8px;border-radius:var(--r-xs);background:var(--surface-3);color:var(--ink-muted);white-space:nowrap}
+.tag.hot{background:var(--calm-deep);color:var(--on-calm)}
+.prog{height:10px;background:var(--surface-2);border-radius:var(--r-pill);overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);border-radius:var(--r-pill)}
+details{background:var(--surface-1);border-radius:var(--r-card);margin:10px 0;overflow:hidden}
+summary{list-style:none;padding:18px;font-family:var(--font-display);font-size:19px;font-weight:var(--fw-display);display:flex;justify-content:space-between;align-items:center;min-height:60px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;color:var(--accent);font-weight:var(--fw-light)}
+details[open] summary::after{content:"\2212"}
+details .body{padding:0 18px 16px;color:var(--ink-soft)}
+details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
+
+/* ===================================================================== SESSION SCREEN */
 .hero{display:grid;place-items:center;padding:18px 0 8px;position:relative}
 /* The breathing ring sits 22px outside the start button and scales up to 1.03, so it reaches about 27px past the button edge.
    The start hero reserves that much room on every side, so the ring never covers the buttons below it. */
 .hero.start{padding:30px 0}
-.startbtn{width:min(72vw,260px,calc(100% - 60px));aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,#2f3a3c,#1a1f22 70%);box-shadow:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;display:grid;place-items:center;text-align:center;position:relative}
-.startbtn b{font-family:var(--fd);font-size:30px;font-weight:500;display:block}
-.startbtn span{color:var(--mut);font-size:14px}
-.startbtn::after{content:"";position:absolute;inset:-22px;pointer-events:none;border-radius:50%;border:1.5px solid var(--mistd);animation:breathe 6s ease-in-out infinite}
+.startbtn{width:min(72vw,260px,calc(100% - 60px));aspect-ratio:1;border-radius:50%;background:var(--grad-start);box-shadow:var(--shadow-start);display:grid;place-items:center;text-align:center;position:relative}
+.startbtn b{font-family:var(--font-display);font-size:30px;font-weight:var(--fw-display);display:block}
+.startbtn span{color:var(--ink-muted);font-size:14px}
+.startbtn::after{content:"";position:absolute;inset:-22px;pointer-events:none;border-radius:50%;border:1.5px solid var(--calm-deep);animation:breathe var(--breathe) ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(.94);opacity:.25}50%{transform:scale(1.03);opacity:.9}}
 .ringwrap{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:0 auto}
 .ringwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{stroke:var(--ring-track)}
+.ring-progress{stroke:var(--calm);transition:stroke-dashoffset .4s,stroke .4s}
+.ring-progress[data-level=near]{stroke:var(--accent)}.ring-progress[data-level=over]{stroke:var(--alert)}
 .ringc{position:absolute;inset:0;display:grid;place-items:center;text-align:center;align-content:center;gap:2px}
-.ringc .big{font-family:var(--fd);font-size:clamp(56px,20vw,84px);font-weight:300;line-height:1}
-.ringc .t{font-family:var(--fd);font-size:22px;color:var(--mut)}
-.pad{width:100%;min-height:150px;border-radius:28px;background:linear-gradient(180deg,#23292d,#1a1e21);border:1.5px solid #2c3338;display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;margin-top:14px;transition:transform .12s,background .2s}
-.pad b{font-family:var(--fd);font-size:26px;font-weight:500;display:block}
-.pad span{color:var(--mut);font-size:14px}
-.pad.hold{background:linear-gradient(180deg,#2c4a47,#1d3533);border-color:var(--mist);transform:scale(.985)}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{min-height:44px;padding:0 14px;border-radius:999px;background:var(--s2);font-size:15px;font-weight:600;display:inline-flex;align-items:center}
-.chip[aria-pressed=true]{background:var(--mistd);color:#dff6f3}
+.ringc .big{font-family:var(--font-display);font-size:clamp(56px,20vw,84px);font-weight:var(--fw-light);line-height:1}
+.ringc .t{font-family:var(--font-display);font-size:22px;color:var(--ink-muted)}
+.pad{width:100%;min-height:150px;border-radius:var(--r-3xl);background:var(--grad-pad);border:1.5px solid var(--pad-border);display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;margin-top:14px;transition:transform .12s,background .2s}
+.pad b{font-family:var(--font-display);font-size:26px;font-weight:var(--fw-display);display:block}
+.pad span{color:var(--ink-muted);font-size:14px}
+.pad.hold{background:var(--grad-pad-hold);border-color:var(--calm);transform:scale(.985)}
 .chart{position:relative;height:170px;display:flex;align-items:flex-end;gap:4px;padding-top:10px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
-.bar{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:var(--mist);min-height:3px}
-.bar.today{background:var(--peach)}.bar.zero{background:var(--s3)}
-.col small{font-size:12px;color:var(--mut);height:16px;white-space:nowrap}
+.bar{width:100%;max-width:34px;border-radius:var(--r-xs) var(--r-xs) 4px 4px;background:var(--calm);min-height:3px}
+.bar.today{background:var(--accent)}.bar.zero{background:var(--surface-3)}
+.col small{font-size:12px;color:var(--ink-muted);height:16px;white-space:nowrap}
 .ref{position:absolute;left:0;right:0;border-top:1.5px dashed;pointer-events:none}
-.ref span{position:absolute;right:0;top:-18px;font-size:12px;white-space:nowrap;background:var(--s1);padding:0 4px}
-.seg{display:inline-flex;background:var(--s2);border-radius:12px;padding:3px}
-.seg button{min-height:38px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
-.list{display:grid;gap:2px}
-.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #22272b}
-.li:last-child{border:0}
-.li .grow{flex:1}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-/* free */
+.ref span{position:absolute;right:0;top:-18px;font-size:12px;white-space:nowrap;background:var(--surface-1);padding:0 4px}
+.ref.cig{border-color:var(--alert-line)}.ref.cig span{color:var(--alert-soft)}
+.ref.target{border-color:var(--accent-line)}.ref.target span{color:var(--accent)}
+
+/* ===================================================================== SMOKE-FREE SCREEN */
 .counter{text-align:center;padding:26px 10px 18px}
-.counter .big{font-family:var(--fd);font-weight:300;font-size:clamp(84px,30vw,128px);line-height:.95}
-.counter .lbl{font-size:17px;color:var(--mut)}
-.money{font-family:var(--fd);font-size:clamp(32px,10vw,44px);font-weight:500;color:var(--mist);white-space:nowrap}
+.counter .big{font-family:var(--font-display);font-weight:var(--fw-light);font-size:clamp(84px,30vw,128px);line-height:.95}
+.counter .lbl{font-size:17px;color:var(--ink-muted)}
+.money{font-family:var(--font-display);font-size:clamp(32px,10vw,44px);font-weight:var(--fw-display);color:var(--calm);white-space:nowrap}
 .ms{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0}
-.ms i{width:22px;height:22px;border-radius:50%;border:2px solid var(--s3);margin-top:2px;display:grid;place-items:center}
-.ms.done i{background:var(--mist);border-color:var(--mist)}
-.ms.done i::after{content:"";width:8px;height:5px;border:2px solid #10302d;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-.prog{height:10px;background:var(--s2);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--peach);border-radius:99px}
-/* plan */
-.phase{border-left:3px solid var(--s3);padding:4px 0 14px 16px;position:relative}
-.phase::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--s3)}
-.phase.now{border-color:var(--peach)}.phase.now::before{background:var(--peach)}
-.phase.past::before{background:var(--mist)}.phase.past{border-color:var(--mistd)}
-.mg{font-family:var(--fd);font-weight:500;font-size:15px;background:var(--s2);border-radius:8px;padding:2px 8px;white-space:nowrap}
-.cd{font-family:var(--fd);font-weight:300;font-size:clamp(40px,13vw,58px);line-height:1;white-space:nowrap}
-/* products */
-.pcard{background:var(--s2);border-radius:16px;padding:14px;margin-top:10px}
-.stars{display:flex;gap:2px}.stars button{width:40px;height:40px;display:grid;place-items:center;color:#3d444a}
-.stars button.on{color:var(--peach)}.stars svg{width:24px;height:24px;fill:currentColor}
-.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--s3);color:var(--mut);white-space:nowrap}
-.tag.hot{background:var(--mistd);color:#dff6f3}
-/* guide */
-details{background:var(--s1);border-radius:var(--r);margin:10px 0;overflow:hidden}
-summary{list-style:none;padding:18px;font-family:var(--fd);font-size:19px;font-weight:500;display:flex;justify-content:space-between;align-items:center;min-height:60px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-size:26px;color:var(--peach);font-weight:300}
-details[open] summary::after{content:"\2212"}
-details .body{padding:0 18px 16px;color:#d6d2cc}
-details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
-/* overlays */
-.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.ms i{width:22px;height:22px;border-radius:50%;border:2px solid var(--surface-3);margin-top:2px;display:grid;place-items:center}
+.ms.done i{background:var(--calm);border-color:var(--calm)}
+.ms.done i::after{content:"";width:8px;height:5px;border:2px solid var(--on-calm-strong);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+
+/* ===================================================================== PLAN SCREEN */
+.card .phase-title{font-size:28px;margin:4px 0 6px}
+.phases{margin-top:12px;padding-left:6px}
+.phase{border-left:3px solid var(--surface-3);padding:4px 0 14px 16px;position:relative}
+.phase::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--surface-3)}
+.phase.now{border-color:var(--accent)}.phase.now::before{background:var(--accent)}
+.phase.past::before{background:var(--calm)}.phase.past{border-color:var(--calm-deep)}
+.phase h3{margin:0}
+.phase-meta{margin:4px 0}
+.mg{font-family:var(--font-display);font-weight:var(--fw-display);font-size:15px;background:var(--surface-2);border-radius:var(--r-xs);padding:2px 8px;white-space:nowrap}
+.cd{font-family:var(--font-display);font-weight:var(--fw-light);font-size:clamp(40px,13vw,58px);line-height:1;white-space:nowrap}
+
+/* ===================================================================== MY KIT SCREEN */
+.pcard{background:var(--surface-2);border-radius:var(--r-lg);padding:14px;margin-top:10px}
+.pcard h3{margin:8px 0 2px}
+.pcard-tags{gap:6px}
+.pcard-notes{margin:6px 0 0;color:var(--ink-soft)}
+.pcard-actions{margin-top:10px;gap:8px}
+.stars{display:flex;gap:2px}.stars button{width:40px;height:40px;display:grid;place-items:center;color:var(--ink-off)}
+.stars button.on{color:var(--accent)}.stars svg{width:24px;height:24px;fill:currentColor}
+
+/* ===================================================================== SHEETS, FORMS, OVERLAYS */
+.sheetbg{position:fixed;inset:0;background:var(--backdrop);z-index:20;display:none;align-items:flex-end;justify-content:center}
 .sheetbg.open{display:flex}
-.sheet{background:#16191c;width:100%;max-width:640px;max-height:min(92vh,calc(100vh - var(--safe-top) - 16px));overflow:auto;border-radius:24px 24px 0 0;padding:10px calc(18px + var(--safe-right)) calc(22px + var(--safe-bottom)) calc(18px + var(--safe-left))}
-.grab{width:44px;height:5px;border-radius:9px;background:var(--s3);margin:4px auto 12px}
-label.f{display:grid;gap:6px;margin:12px 0;font-size:14px;color:var(--mut);font-weight:600}
-input[type=text],input[type=number],input[type=datetime-local],input[type=date],select,textarea{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;background:var(--s2);border:1.5px solid transparent;font-size:16px;color:var(--ink)}
-input:focus,select:focus,textarea:focus{border-color:var(--mist);outline:0}
-textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
-.toggle{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:600}
-.toggle input{width:26px;height:26px;accent-color:var(--mist)}
-.full{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));background:radial-gradient(circle at 50% 40%,#1b2d2c,#0d0f10 70%)}
+.sheet{background:var(--surface-sheet);width:100%;max-width:var(--content-max);max-height:min(92vh,calc(100vh - var(--safe-top) - 16px));overflow:auto;border-radius:var(--r-2xl) var(--r-2xl) 0 0;padding:10px calc(18px + var(--safe-right)) calc(22px + var(--safe-bottom)) calc(18px + var(--safe-left))}
+.grab{width:44px;height:5px;border-radius:var(--r-xs);background:var(--surface-3);margin:4px auto 12px}
+label.f{display:grid;gap:6px;margin:12px 0;font-size:14px;color:var(--ink-muted);font-weight:var(--fw-semi)}
+input[type=text],input[type=number],input[type=datetime-local],input[type=date],select,textarea{width:100%;min-height:50px;padding:10px 14px;border-radius:var(--r-md);background:var(--surface-2);border:1.5px solid transparent;font-size:16px;color:var(--ink)}
+input[type=file]{width:100%;min-height:50px;padding:12px;border-radius:var(--r-md);background:var(--surface-2)}
+input:focus,select:focus,textarea:focus{border-color:var(--calm);outline:0}
+textarea{min-height:110px;font-family:var(--font-mono);font-size:13px}
+textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to backup data */
+.toggle{display:flex;align-items:center;justify-content:space-between;min-height:var(--tap-lg);font-weight:var(--fw-semi)}
+.toggle input{width:26px;height:26px;accent-color:var(--calm)}
+.full{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));background:var(--grad-sos)}
 .full.open{display:flex}
-.full.limit{background:radial-gradient(circle at 50% 40%,#3a2320,#0d0f10 70%)}
+.full.limit{background:var(--grad-limit)}
 .full h2{font-size:clamp(30px,9vw,42px);margin:16px 0 8px}
-.full p{max-width:30em;color:#d9d4ce;margin:0 0 18px}
-.breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#8fd6cf55,#8fd6cf11 70%);border:2px solid var(--mist);transform:scale(.55);transition:transform 4s ease-in-out}
+.full p{max-width:30em;color:var(--ink-soft);margin:0 0 18px}
+.breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:var(--grad-breath);border:2px solid var(--calm);transform:scale(.55);transition:transform 4s ease-in-out}
 .breath.in{transform:scale(1)}
-.full .acts{display:grid;gap:10px;width:min(100%,360px)}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%) translateY(20px);background:#262b30;color:var(--ink);padding:14px 18px;border-radius:16px;max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
+.full .acts{display:grid;gap:var(--gap);width:min(100%,360px)}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%) translateY(20px);background:var(--surface-toast);color:var(--ink);padding:14px 18px;border-radius:var(--r-lg);max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ===================================================================== SPACING UTILITIES
+   For one-off spacing in the templates. !important so they beat component rules like .card h3. */
+.m-0{margin:0!important}
+.mt-1{margin-top:var(--sp-1)!important}.mt-2{margin-top:var(--sp-2)!important}.mt-3{margin-top:var(--sp-3)!important}.mt-4{margin-top:var(--sp-4)!important}.mt-5{margin-top:var(--sp-5)!important}
+.mb-3{margin-bottom:var(--sp-3)!important}.mb-4{margin-bottom:var(--sp-4)!important}
+.my-1{margin-top:var(--sp-1)!important;margin-bottom:var(--sp-1)!important}.my-2{margin-top:var(--sp-2)!important;margin-bottom:var(--sp-2)!important}
+.gap-2{gap:var(--sp-2)}
+
 @media (prefers-reduced-motion:reduce){.startbtn::after{animation:none}.breath{transition:none}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><i></i>Exhale</div>
-  <div class="row" style="gap:8px">
+  <div class="row gap-2">
     <span class="sync" id="sync"><span class="dot"></span><span>On this phone</span></span>
     <button class="iconbtn" data-act="settings" aria-label="Settings and backup"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -178,7 +317,7 @@ textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
   </div>
 </div>
 <div class="full limit" id="limit" role="alertdialog" aria-modal="true">
-  <svg width="64" height="64" viewBox="0 0 24 24" class="i" style="color:var(--peach)"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.5"/></svg>
+  <svg width="64" height="64" viewBox="0 0 24 24" class="i tx-accent"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.5"/></svg>
   <h2>That's a session</h2>
   <p id="limitP">You've had your puffs. Put it down somewhere out of reach and get back to your day.</p>
   <div class="acts">
@@ -193,6 +332,8 @@ const DAY=864e5, LS='exhale.v1', LSA='exhale.active';
 const NATIVE=typeof window.ExhaleNative!=='undefined';
 const TAGS=['Coffee','After a meal','Work break','Stress','Boredom','Social','Driving','Craving','Waking up','Other'];
 const $=s=>document.querySelector(s);
+/* read a theme token from :root, for places that can't use var(): canvas, meta theme-color, native bars */
+const tok=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -305,32 +446,33 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let tab='session';try{tab=localStorage.getItem('exhale.tab')||'session'}catch(e){}
 let chartMetric='n',chartRange=7,editingPhases=false;
 function setTab(t){tab=t;try{localStorage.setItem('exhale.tab',t)}catch(e){}render();window.scrollTo(0,0)}
+const SCREENS={session:rSession,free:rFree,plan:rPlan,prods:rProds,guide:rGuide};
 function render(){
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.tab===tab);
- const R={session:rSession,free:rFree,plan:rPlan,prods:rProds,guide:rGuide}[tab]||rSession;
- $('#main').innerHTML=R();if(tab==='session')drawChart();tick();setSync()}
+ if(!SCREENS[tab])tab='session';const R=SCREENS[tab];
+ $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+R()+'</section>';if(tab==='session')drawChart();tick();setSync()}
 
 /* ---------- session tab ---------- */
 function rSession(){
  const ph=curPhase(),today=dayStats(dk(Date.now()));
  const liq=liquids();const cur=prod(A?A.prod:st().cur)||liq[0];
  const prodChips=liq.map(p=>'<button class="chip" data-act="pickProd" data-id="'+esc(p.id)+'" aria-pressed="'+(cur&&cur.id===p.id)+'">'+esc(p.name)+(p.mg!=null?' · '+esc(p.mg)+' mg':'')+'</button>').join('');
- if(A){return '<div class="hero"><div class="ringwrap"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="108" fill="none" stroke="#1f2427" stroke-width="14"/><circle id="ring" cx="120" cy="120" r="108" fill="none" stroke="var(--mist)" stroke-width="14" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="678.6" style="transition:stroke-dashoffset .4s,stroke .4s"/></svg><div class="ringc"><div class="big num" id="aP">0</div><div class="xs mut">puffs of '+st().limP+'</div><div class="t num" id="aT">0:00</div></div></div></div>'+
+ if(A){return '<div class="hero"><div class="ringwrap"><svg viewBox="0 0 240 240"><circle class="ring-track" cx="120" cy="120" r="108" fill="none" stroke-width="14"/><circle id="ring" class="ring-progress" cx="120" cy="120" r="108" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="678.6"/></svg><div class="ringc"><div class="big num" id="aP">0</div><div class="xs mut">puffs of '+st().limP+'</div><div class="t num" id="aT">0:00</div></div></div></div>'+
   '<button class="pad" id="pad" aria-label="Puff pad: tap to count a puff, or press and hold while you draw"><div><b id="padB">Hold while you draw</b><span id="padS">or just tap to count a puff</span></div></button>'+
-  '<div class="grid3" style="margin-top:12px"><div class="stat"><b class="num" id="aD">0s</b><span>draw time</span></div><div class="stat"><b class="num" id="aL">–</b><span>last puff</span></div><div class="stat"><b class="num" id="aM">'+st().limM+'</b><span>min limit</span></div></div>'+
-  '<div class="two" style="margin-top:12px"><button class="btn" data-act="undoPuff">Undo puff</button><button class="btn pri" data-act="endSession">End session</button></div>'+
-  (canFloat()||canNotif()?'<button class="btn calm wide" style="margin-top:10px" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button><p class="xs mut" style="margin:6px 4px 0">'+(A.pop==='float'?'Floating circle on. Tap it, then tap the button in the middle to count a puff. ⏮ undoes one.':A.pop==='notif'?'Counter is in your notifications: tap +1 puff, even with the app closed.':'Keeps a puff button on screen while you use other apps.')+'</p>':'')+
-  (NATIVE?'<p class="xs mut" style="margin:10px 4px 0">Leave the app and the puff bubble follows you. Tap it for a puff, hold it while you draw, drag it to ✕ to hide it.</p>':'')+
+  '<div class="grid3 mt-3"><div class="stat"><b class="num" id="aD">0s</b><span>draw time</span></div><div class="stat"><b class="num" id="aL">–</b><span>last puff</span></div><div class="stat"><b class="num" id="aM">'+st().limM+'</b><span>min limit</span></div></div>'+
+  '<div class="two mt-3"><button class="btn" data-act="undoPuff">Undo puff</button><button class="btn pri" data-act="endSession">End session</button></div>'+
+  (canFloat()||canNotif()?'<button class="btn calm wide mt-3" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button><p class="note inset">'+(A.pop==='float'?'Floating circle on. Tap it, then tap the button in the middle to count a puff. ⏮ undoes one.':A.pop==='notif'?'Counter is in your notifications: tap +1 puff, even with the app closed.':'Keeps a puff button on screen while you use other apps.')+'</p>':'')+
+  (NATIVE?'<p class="note inset">Leave the app and the puff bubble follows you. Tap it for a puff, hold it while you draw, drag it to ✕ to hide it.</p>':'')+
   '<div class="card"><h3>Using</h3><div class="chips">'+prodChips+'</div></div>'}
  const tgt=ph.target,left=Math.max(0,tgt-today.n);
  const lbA=st().lastBackup,nudge=all('s').length>=5&&(!lbA||Date.now()-lbA>7*DAY);
- return (nudge?'<button class="card row sp" style="width:100%;text-align:left;background:var(--peachd)" data-act="settings"><span class="sm"><b>Time for a backup.</b> Your data lives only on this phone.</span><span class="sm" style="color:var(--peach);font-weight:700">Back up</span></button>':'')+'<div class="hero start"><button class="startbtn" data-act="start"><div><b>Start session</b><span>'+(tgt?(today.n<tgt?left+' of '+tgt+' left today':'Over today\'s '+tgt+', go easy'):'Vape-free phase')+'</span></div></button></div>'+
+ return (nudge?'<button class="card row sp nudge" data-act="settings"><span class="sm"><b>Time for a backup.</b> Your data lives only on this phone.</span><span class="sm nudge-cta">Back up</span></button>':'')+'<div class="hero start"><button class="startbtn" data-act="start"><div><b>Start session</b><span>'+(tgt?(today.n<tgt?left+' of '+tgt+' left today':'Over today\'s '+tgt+', go easy'):'Vape-free phase')+'</span></div></button></div>'+
  '<div class="two"><button class="btn calm" data-act="sos">Craving SOS</button><button class="btn ghost" data-act="tab" data-t="free">I smoked one</button></div>'+
  '<div class="card"><div class="row sp"><h2>Today</h2><span class="xs mut">'+dLong(Date.now())+'</span></div><div class="grid3"><div class="stat"><b class="num">'+today.n+'</b><span>sessions</span></div><div class="stat"><b class="num">'+today.p+'</b><span>puffs</span></div><div class="stat"><b class="num">'+dur(today.d)+'</b><span>draw time</span></div></div>'+
- '<p class="sm mut" style="margin:12px 0 0">Old habit: '+st().cpd+' cigarettes a day. Phase target: '+(tgt||0)+' sessions. Using '+(cur?esc(cur.name):'no liquid set')+'.</p></div>'+
+ '<p class="sm mut m-0 mt-3">Old habit: '+st().cpd+' cigarettes a day. Phase target: '+(tgt||0)+' sessions. Using '+(cur?esc(cur.name):'no liquid set')+'.</p></div>'+
  '<div class="card"><div class="row sp"><h2>Trend</h2><div class="seg" role="group" aria-label="Range"><button data-act="range" data-v="7" aria-pressed="'+(chartRange===7)+'">7 days</button><button data-act="range" data-v="28" aria-pressed="'+(chartRange===28)+'">28 days</button></div></div>'+
- '<div class="seg" role="group" aria-label="Metric" style="margin-top:10px"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div>'+
- '<div class="chart" id="chart"></div><p class="sm" id="trend" style="margin:12px 0 0"></p></div>'+
+ '<div class="seg mt-3" role="group" aria-label="Metric"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div>'+
+ '<div class="chart" id="chart"></div><p class="sm m-0 mt-3" id="trend"></p></div>'+
  '<div class="card"><h2>Today\'s sessions</h2>'+(today.list.length?'<div class="list">'+today.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw · '+dur(s.e-s.t)+'</span>'+(s.tag?'<div class="xs mut">'+esc(s.tag)+(prod(s.prod)?' · '+esc(prod(s.prod).name):'')+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>').join('')+'</div>':'<p class="mut sm">Nothing logged yet today. Tap Start session each time you pick it up.</p>')+'</div>'}
 function drawChart(){
  const el=$('#chart');if(!el)return;const n=chartRange,days=[];
@@ -340,8 +482,8 @@ function drawChart(){
  let max=Math.max(1,...days.map(val));if(chartMetric==='n')max=Math.max(max,cpd);max*=1.12;
  const tk=dk(Date.now());
  let h=days.map((x,i)=>{const v=val(x),lbl=n===7?x.d.toLocaleDateString('en-GB',{weekday:'narrow'}):(i%7===6||i===0?x.d.getDate():'');return '<div class="col" title="'+dShort(x.d)+'"><div class="bar'+(x.k===tk?' today':'')+'" style="height:calc((100% - 22px) * '+(v/max).toFixed(4)+')"></div><small>'+lbl+'</small></div>'}).join('');
- if(chartMetric==='n'){h+='<div class="ref" style="border-color:#ff8f8f88;bottom:calc(22px + (100% - 32px) * '+(cpd/max).toFixed(4)+')"><span style="color:#ff9d9d">'+cpd+' cigarettes</span></div>';
-  if(tgt&&tgt!==cpd)h+='<div class="ref" style="border-color:#ffb38a88;bottom:calc(22px + (100% - 32px) * '+(tgt/max).toFixed(4)+')"><span style="color:var(--peach)">target '+tgt+'</span></div>'}
+ if(chartMetric==='n'){h+='<div class="ref cig" style="bottom:calc(22px + (100% - 32px) * '+(cpd/max).toFixed(4)+')"><span>'+cpd+' cigarettes</span></div>';
+  if(tgt&&tgt!==cpd)h+='<div class="ref target" style="bottom:calc(22px + (100% - 32px) * '+(tgt/max).toFixed(4)+')"><span>target '+tgt+'</span></div>'}
  el.innerHTML=h;
  const ss=all('s'),avg=(a,b)=>{let t=0;for(let i=a;i<b;i++){const d=new Date();d.setDate(d.getDate()-i);t+=dayStats(dk(d)).n}return t/(b-a)};
  const qd=Math.max(1,Math.ceil((Date.now()-st().quit)/DAY));
@@ -349,7 +491,7 @@ function drawChart(){
  const tr=$('#trend');
  if(!ss.length){tr.innerHTML='<span class="mut">Your bars appear as you log sessions. The dashed line is your old '+cpd+' cigarettes a day.</span>';return}
  const pct=Math.round((1-a1/cpd)*100);
- tr.innerHTML='Averaging <b>'+a1.toFixed(1)+'</b> sessions a day'+(w<7?' so far':' this week')+', '+(pct>=0?'<b style="color:var(--mist)">'+pct+'% fewer</b> than':'<b style="color:var(--peach)">'+(-pct)+'% more</b> than')+' your old '+cpd+' cigarettes.'+(a2!=null?' Week before: '+a2.toFixed(1)+(a1<a2?', trending down.':a1>a2?', a little up. Worth watching.':', holding steady.'):'')}
+ tr.innerHTML='Averaging <b>'+a1.toFixed(1)+'</b> sessions a day'+(w<7?' so far':' this week')+', '+(pct>=0?'<b class="tx-calm">'+pct+'% fewer</b> than':'<b class="tx-accent">'+(-pct)+'% more</b> than')+' your old '+cpd+' cigarettes.'+(a2!=null?' Week before: '+a2.toFixed(1)+(a1<a2?', trending down.':a1>a2?', a little up. Worth watching.':', holding steady.'):'')}
 
 function startSession(){audio();A={t:Date.now(),puffs:[],prod:st().cur,warned:false,snooze:0,alerted:false};persistA();buzz(30);render();
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{A&&(A._wl=1);wl=l}).catch(()=>{})}catch(e){}}
@@ -368,14 +510,16 @@ function nativeSync(){if(!NATIVE)return;let ops=[];try{ops=JSON.parse(ExhaleNati
 window.exhaleNativeSync=nativeSync;
 /* System bar sizes from the app (CSS px). The app draws under the status and navigation bars and calls this on every change. */
 window.exhaleInsets=o=>{if(!o)return;const r=document.documentElement.style;for(const [k,n] of [['t','top'],['r','right'],['b','bottom'],['l','left']])if(isFinite(o[k]))r.setProperty('--safe-'+n,Math.max(0,+o[k])+'px')};
+{const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg')}
 if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}
- try{ExhaleNative.barIcons(getComputedStyle(document.documentElement).getPropertyValue('--bar-icons').trim()||'light')}catch(e){}}
+ try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}}
 window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){sosClose();return true}return false};
 
 /* ---------- pop-out counter: floating PiP window, or notification button ---------- */
 const canFloat=()=>!NATIVE&&!!(document.pictureInPictureEnabled&&HTMLCanvasElement.prototype.captureStream);
 const canNotif=()=>!NATIVE&&!!('Notification' in window&&'serviceWorker' in navigator&&window.ServiceWorkerRegistration&&'showNotification' in ServiceWorkerRegistration.prototype&&'indexedDB' in window);
-const FL={v:null,c:null,g:null,shown:null,anim:null,loop:0};
+const FL={v:null,c:null,g:null,shown:null,anim:null,loop:0,pal:null};
+function palette(){const n=['calm','accent','alert','bg','gauge-body-1','gauge-body-2','gauge-done-1','gauge-done-2','gauge-track','ink','alert-ink','alert-soft','ink-muted','font-display','font-body'];const o={};for(const k of n)o[k]=tok(k);return o}
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
 function drawFloat(){const c=FL.c;if(!c||!A)return;const g=FL.g,W=c.width,H=c.height,lim=st().limP,n=A.puffs.length,left=lim-n,now=performance.now();
  if(FL.shown==null)FL.shown=left;
@@ -383,24 +527,25 @@ function drawFloat(){const c=FL.c;if(!c||!A)return;const g=FL.g,W=c.width,H=c.he
   clearTimeout(FL.loop);const run=()=>{drawFloat();if(FL.anim&&performance.now()-FL.anim.t0<600)FL.loop=setTimeout(run,16)};FL.loop=setTimeout(run,16)}
  const a=FL.anim,at=a?now-a.t0:1e9;if(a&&at>=600)FL.anim=null;
  const rimLeft=a?a.rim():left,frac=Math.max(0,Math.min(1,rimLeft/lim)),done=left<=0;
- const col=done?'#ff6f6f':left/lim<=.2?'#ffb38a':'#8fd6cf';
+ const P=FL.pal||(FL.pal=palette());
+ const col=done?P.alert:left/lim<=.2?P.accent:P.calm;
  const cx=W/2,cy=H/2,R=W*.4;
  const pulse=a&&a.down?1+.07*Math.sin(Math.PI*Math.min(1,at/350)):1;
- g.fillStyle='#0f1113';g.fillRect(0,0,W,H);
+ g.fillStyle=P.bg;g.fillRect(0,0,W,H);
  if(a&&a.down&&at<550){const p=at/550;g.strokeStyle=col;g.globalAlpha=(1-p)*.6;g.lineWidth=6*(1-p)+1;g.beginPath();g.arc(cx,cy,R*(1+.22*ease(p)),0,Math.PI*2);g.stroke();g.globalAlpha=1}
  g.save();g.translate(cx,cy);g.scale(pulse,pulse);
- const grd=g.createRadialGradient(0,-R*.3,R*.1,0,0,R);grd.addColorStop(0,done?'#4a2624':'#2f3a3c');grd.addColorStop(1,done?'#2a1716':'#1a1f22');
+ const grd=g.createRadialGradient(0,-R*.3,R*.1,0,0,R);grd.addColorStop(0,done?P['gauge-done-1']:P['gauge-body-1']);grd.addColorStop(1,done?P['gauge-done-2']:P['gauge-body-2']);
  g.fillStyle=grd;g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.fill();
- g.lineCap='round';g.lineWidth=R*.12;g.strokeStyle='#252b30';g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.stroke();
+ g.lineCap='round';g.lineWidth=R*.12;g.strokeStyle=P['gauge-track'];g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.stroke();
  if(frac>0){g.strokeStyle=col;g.beginPath();g.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);g.stroke()}
  g.textAlign='center';g.textBaseline='middle';g.beginPath();g.arc(0,0,R*.9,0,Math.PI*2);g.clip();
  const big=Math.round(R*.95)+'px',num=v=>String(Math.max(0,v));
- g.font='300 '+big+' Outfit,system-ui,sans-serif';
+ g.font='300 '+big+' '+P['font-display'];
  if(a&&at<320){const p=ease(at/320),dy=R*.5*(a.down?-1:1);
-  g.globalAlpha=1-p;g.fillStyle='#f2eee8';g.fillText(num(a.from),0,-R*.06+dy*p);
-  g.globalAlpha=p;g.fillStyle=done?'#ffb3b3':'#f2eee8';g.fillText(num(a.to),0,-R*.06-dy*(1-p));g.globalAlpha=1}
- else{g.fillStyle=done?'#ffb3b3':'#f2eee8';g.fillText(num(left),0,-R*.06)}
- g.font='600 '+Math.round(R*.14)+'px Manrope,system-ui,sans-serif';g.fillStyle=done?'#ff9d9d':'#9aa1a8';
+  g.globalAlpha=1-p;g.fillStyle=P.ink;g.fillText(num(a.from),0,-R*.06+dy*p);
+  g.globalAlpha=p;g.fillStyle=done?P['alert-ink']:P.ink;g.fillText(num(a.to),0,-R*.06-dy*(1-p));g.globalAlpha=1}
+ else{g.fillStyle=done?P['alert-ink']:P.ink;g.fillText(num(left),0,-R*.06)}
+ g.font='600 '+Math.round(R*.14)+'px '+P['font-body'];g.fillStyle=done?P['alert-soft']:P['ink-muted'];
  g.fillText(done?(left<0?(-left)+' over · put it down':'put it down'):(left===1?'puff left':'puffs left'),0,R*.5);
  g.restore()}
 function floatPuff(){if(!A)return;addPuff(0);buzz(20);if(FL.v&&FL.v.paused)FL.v.play().catch(()=>{});try{navigator.mediaSession.playbackState='playing'}catch(e){}}
@@ -410,7 +555,7 @@ function mediaHandlers(on){const ms=navigator.mediaSession;if(!ms)return;
  for(const a in h){try{ms.setActionHandler(a,on?h[a]:null)}catch(e){}}
  try{if(on){ms.metadata=new MediaMetadata({title:'Exhale session',artist:'Tap the middle to count a puff',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});ms.playbackState='playing'}else{ms.metadata=null;ms.playbackState='none'}}catch(e){}}
 async function floatOpen(){
- const c=document.createElement('canvas');c.width=c.height=360;FL.c=c;FL.g=c.getContext('2d');FL.shown=null;FL.anim=null;drawFloat();
+ const c=document.createElement('canvas');c.width=c.height=360;FL.c=c;FL.pal=palette();FL.g=c.getContext('2d');FL.shown=null;FL.anim=null;drawFloat();
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');
  v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';
  document.body.appendChild(v);FL.v=v;v.srcObject=c.captureStream(10);
@@ -453,7 +598,7 @@ function endSession(){if(!A)return;const ps=A.puffs;
  const s={id:uid(),t:A.t,e:Date.now(),p:ps.length,d:ps.reduce((a,x)=>a+x.d,0),prod:A.prod||'',tag:''};
  A=null;persistA();try{wl&&wl.release&&wl.release()}catch(e){}
  addItem('s',s);render();
- openSheet('<h2>Logged. Nice and tidy.</h2><p class="mut sm">'+s.p+' puffs, '+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. What set this one off? (optional)</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide" style="margin-top:16px" data-act="closeSheet">Skip</button>')}
+ openSheet('<h2>Logged. Nice and tidy.</h2><p class="mut sm">'+s.p+' puffs, '+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. What set this one off? (optional)</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide mt-4" data-act="closeSheet">Skip</button>')}
 
 /* ---------- smoke-free tab ---------- */
 const MS=[[12,'Carbon monoxide in your blood drops back to normal.'],[48,'Taste and smell start to sharpen.'],[72,'Breathing often feels easier as the airways relax.'],[14*24,'Circulation and lung function begin to improve (2 to 12 weeks).'],[30*24,'Coughing and breathlessness start to ease (1 to 9 months).'],[365*24,'Your excess risk of heart disease is about half that of a smoker.']];
@@ -461,27 +606,27 @@ function rFree(){
  const s=st(),q=sinceQuit(),slips=all('x'),ls=lastSlip(),streakFrom=Math.max(s.quit,ls);
  const buys=all('b').filter(b=>b.t>=s.quit),spent=buys.reduce((a,b)=>a+(+b.price||0),0);
  const hrs=q/36e5;
- return '<div class="card counter"><div class="lbl">Smoke-free streak</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut" id="fSub" style="margin:10px 0 0"></p></div>'+
- '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut" style="margin:4px 0 12px">not spent on cigarettes</p>'+
+ return '<div class="card counter"><div class="lbl">Smoke-free streak</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut m-0 mt-3" id="fSub"></p></div>'+
+ '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut m-0 mt-1 mb-3">not spent on cigarettes</p>'+
  '<div class="grid3"><div class="stat"><b class="num" id="fCigs">0</b><span>cigarettes not smoked</span></div><div class="stat"><b class="num">'+eur(spent)+'</b><span>spent on vape kit</span></div><div class="stat"><b class="num" id="fNet">€0</b><span>net saved</span></div></div>'+
- '<p class="xs mut" style="margin:10px 0 0">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
- '<button class="btn wide" style="margin:6px 0;min-height:60px" data-act="slip">I smoked one</button>'+
+ '<p class="note">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
+ '<button class="btn wide tall my-2" data-act="slip">I smoked one</button>'+
  '<div class="card"><h2>Since you stopped smoking</h2>'+MS.map(([h,t])=>{const done=hrs>=h;return '<div class="ms'+(done?' done':'')+'"><i></i><div><div>'+t+'</div><div class="xs mut">'+(done?'Reached '+dShort(s.quit+h*36e5):'In '+span(s.quit+h*36e5-Date.now()))+'</div></div></div>'}).join('')+
- '<p class="xs mut" style="margin:8px 0 0">These are the commonly cited milestones for stopping smoke. Nicotine itself still raises heart rate and blood pressure while you vape, which is one more reason the plan steps it down.</p></div>'+
+ '<p class="note">These are the commonly cited milestones for stopping smoke. Nicotine itself still raises heart rate and blood pressure while you vape, which is one more reason the plan steps it down.</p></div>'+
  '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on; the streak restarts, your total days never do.</p>')+'</div>'+
- '<div class="card"><h2>Cravings ridden out</h2><p class="sm" style="margin:0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Find it on the Session tab.</span></p></div>'}
-function slipSheet(){openSheet('<h2>That\'s okay.</h2><p class="mut">One cigarette doesn\'t undo '+Math.floor(sinceQuit()/DAY)+' days. Log it, notice what led there, and carry on. Your total days since quitting stay; only the streak restarts.</p><p class="sm" style="font-weight:700;margin-bottom:6px">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
+ '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Find it on the Session tab.</span></p></div>'}
+function slipSheet(){openSheet('<h2>That\'s okay.</h2><p class="mut">One cigarette doesn\'t undo '+Math.floor(sinceQuit()/DAY)+' days. Log it, notice what led there, and carry on. Your total days since quitting stay; only the streak restarts.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
 
 /* ---------- plan tab ---------- */
 function rPlan(){
  const ph=phases(),c=curPhase(),nx=ph[c.i+1],now=Date.now();
  const prog=c.open?1:Math.min(1,(now-c.s)/(c.e-c.s));
- const cards=ph.map(p=>{const cls=now>=p.e?'past':p.id===c.id?'now':'';return '<div class="phase '+cls+'"><div class="row sp"><h3 style="margin:0">'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut" style="margin:4px 0">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm" style="margin-top:8px" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
- return '<div class="card"><div class="xs mut">Now · phase '+(c.i+1)+' of '+ph.length+'</div><h2 style="font-size:28px;margin:4px 0 6px">'+esc(c.name)+' <span class="mg">'+esc(c.mg)+' mg</span></h2><p class="sm" style="margin:0 0 14px">'+esc(c.note)+'</p>'+
- (c.open?'<p class="sm mut">No more steps. Keep the habits that worked.</p>':'<div class="xs mut">Next step in</div><div class="cd num" id="pCd">–</div><div class="xs mut" style="margin:4px 0 10px">on '+dLong(c.e)+'</div><div class="prog"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div>'+
- (nx?'<div class="card" style="background:var(--s2);margin:14px 0 0"><div class="xs mut">What comes next</div><h3 style="margin:4px 0">'+esc(nx.name)+' <span class="mg">'+esc(nx.mg)+' mg</span></h3><div class="sm">'+esc(nx.note)+'</div><div class="xs mut" style="margin-top:6px">'+(nx.target?'Aim for up to '+esc(nx.target)+' sessions a day.':'')+'</div></div>':'')+
- '<div class="two" style="margin-top:14px"><button class="btn calm" data-act="postpone">Postpone a week</button><button class="btn ghost" data-act="advance">I\'m ready now</button></div>')+'</div>'+
- '<div class="card"><div class="row sp"><h2>The whole plan</h2><button class="btn sm '+(editingPhases?'pri':'')+'" data-act="toggleEdit">'+(editingPhases?'Done':'Edit')+'</button></div><div style="margin-top:12px;padding-left:6px">'+cards+'</div>'+(editingPhases?'<div class="two" style="margin-top:8px"><button class="btn sm" data-act="addPhase">Add step</button><button class="btn sm ghost" data-act="resetPlan">Reset to default</button></div>':'')+'</div>'+
+ const cards=ph.map(p=>{const cls=now>=p.e?'past':p.id===c.id?'now':'';return '<div class="phase '+cls+'"><div class="row sp"><h3>'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut phase-meta">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm mt-2" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
+ return '<div class="card"><div class="xs mut">Now · phase '+(c.i+1)+' of '+ph.length+'</div><h2 class="phase-title">'+esc(c.name)+' <span class="mg">'+esc(c.mg)+' mg</span></h2><p class="sm m-0 mb-4">'+esc(c.note)+'</p>'+
+ (c.open?'<p class="sm mut">No more steps. Keep the habits that worked.</p>':'<div class="xs mut">Next step in</div><div class="cd num" id="pCd">–</div><div class="xs mut mt-1 mb-3">on '+dLong(c.e)+'</div><div class="prog"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div>'+
+ (nx?'<div class="card subcard m-0 mt-4"><div class="xs mut">What comes next</div><h3 class="my-1">'+esc(nx.name)+' <span class="mg">'+esc(nx.mg)+' mg</span></h3><div class="sm">'+esc(nx.note)+'</div><div class="xs mut mt-2">'+(nx.target?'Aim for up to '+esc(nx.target)+' sessions a day.':'')+'</div></div>':'')+
+ '<div class="two mt-4"><button class="btn calm" data-act="postpone">Postpone a week</button><button class="btn ghost" data-act="advance">I\'m ready now</button></div>')+'</div>'+
+ '<div class="card"><div class="row sp"><h2>The whole plan</h2><button class="btn sm '+(editingPhases?'pri':'')+'" data-act="toggleEdit">'+(editingPhases?'Done':'Edit')+'</button></div><div class="phases">'+cards+'</div>'+(editingPhases?'<div class="two mt-2"><button class="btn sm" data-act="addPhase">Add step</button><button class="btn sm ghost" data-act="resetPlan">Reset to default</button></div>':'')+'</div>'+
  '<details><summary>Why these defaults</summary><div class="body"><ul>'+
  '<li><b>4 to 6 weeks at 20 mg first.</b> Switching from cigarettes is the big change. Give your body and routine time to settle before changing anything else.</li>'+
  '<li><b>Roughly halving each step</b> (20 → 10 → 5 → 0) keeps each drop noticeable but manageable. 12, 6 or 3 mg work just as well if that\'s what you can buy.</li>'+
@@ -490,29 +635,29 @@ function rPlan(){
  '<li><b>One change at a time.</b> If a step feels rough, postpone rather than white-knuckle it. Many people find the 0.6 Ω pod more satisfying on lower strengths, since it makes more vapour per puff.</li>'+
  '<li>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</li></ul></div></details>'}
 function phaseSheet(id){const p=S.core.plan.phases.find(x=>x.id===id);if(!p)return;
- openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">Weeks (0 = open-ended)<input type="number" id="phW" inputmode="numeric" min="0" max="52" value="'+esc(p.weeks)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" style="font-family:inherit;font-size:16px" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
+ openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">Weeks (0 = open-ended)<input type="number" id="phW" inputmode="numeric" min="0" max="52" value="'+esc(p.weeks)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" class="prose" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
 
 /* ---------- products tab ---------- */
 function rProds(){
  const s=st(),ps=S.core.prods,buys=all('b');const m=mk(Date.now());
  const mSpent=buys.filter(b=>mk(b.t)===m).reduce((a,b)=>a+(+b.price||0),0),tSpent=buys.filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
  const card=p=>{const age=p.kind==='pod'&&p.fitted?Math.floor((Date.now()-p.fitted)/DAY):null;
-  return '<div class="pcard"><div class="row sp" style="align-items:flex-start"><div class="grow"><div class="row" style="gap:6px"><span class="tag">'+(p.kind==='pod'?'Pod':'Liquid')+'</span>'+(p.again?'<span class="tag hot">Buy again</span>':'')+(p.id===s.cur?'<span class="tag hot">In use</span>':'')+'</div><h3 style="margin:8px 0 2px">'+esc(p.name)+'</h3><div class="sm mut">'+esc([p.flav,p.mg!=null&&p.mg!==''?p.mg+' mg':'',p.pod,p.price!=null&&p.price!==''?eur(+p.price):''].filter(Boolean).join(' · '))+'</div></div><button class="btn sm ghost" data-act="editProd" data-id="'+esc(p.id)+'">Edit</button></div>'+
+  return '<div class="pcard"><div class="row sp align-top"><div class="grow"><div class="row pcard-tags"><span class="tag">'+(p.kind==='pod'?'Pod':'Liquid')+'</span>'+(p.again?'<span class="tag hot">Buy again</span>':'')+(p.id===s.cur?'<span class="tag hot">In use</span>':'')+'</div><h3>'+esc(p.name)+'</h3><div class="sm mut">'+esc([p.flav,p.mg!=null&&p.mg!==''?p.mg+' mg':'',p.pod,p.price!=null&&p.price!==''?eur(+p.price):''].filter(Boolean).join(' · '))+'</div></div><button class="btn sm ghost" data-act="editProd" data-id="'+esc(p.id)+'">Edit</button></div>'+
   '<div class="stars" role="group" aria-label="Rating">'+[1,2,3,4,5].map(v=>'<button class="'+(v<=p.rate?'on':'')+'" data-act="rate" data-id="'+esc(p.id)+'" data-v="'+v+'" aria-label="'+v+' stars">'+ICON_STAR+'</button>').join('')+'</div>'+
-  (p.notes?'<p class="sm" style="margin:6px 0 0;color:#d6d2cc">'+esc(p.notes)+'</p>':'')+
-  (age!=null?'<p class="xs" style="margin:8px 0 0;color:'+(age>=14?'var(--peach)':'var(--mut)')+'">Fitted '+dShort(p.fitted)+' · '+age+' day'+(age===1?'':'s')+' in use'+(age>=14?'. Taste muted or burnt? Time for a fresh pod.':'')+'</p>':'')+
-  '<div class="row" style="margin-top:10px;gap:8px">'+(p.kind==='pod'?'<button class="btn sm" data-act="fitted" data-id="'+esc(p.id)+'">New pod fitted</button>':'<button class="btn sm" data-act="useProd" data-id="'+esc(p.id)+'">Use this</button>')+'<button class="btn sm" data-act="bought" data-id="'+esc(p.id)+'">Bought one</button><button class="btn sm ghost" data-act="again" data-id="'+esc(p.id)+'" aria-pressed="'+!!p.again+'">'+(p.again?'★ Buy again':'Buy again?')+'</button></div></div>'};
+  (p.notes?'<p class="sm pcard-notes">'+esc(p.notes)+'</p>':'')+
+  (age!=null?'<p class="note'+(age>=14?' warn':'')+'">Fitted '+dShort(p.fitted)+' · '+age+' day'+(age===1?'':'s')+' in use'+(age>=14?'. Taste muted or burnt? Time for a fresh pod.':'')+'</p>':'')+
+  '<div class="row pcard-actions">'+(p.kind==='pod'?'<button class="btn sm" data-act="fitted" data-id="'+esc(p.id)+'">New pod fitted</button>':'<button class="btn sm" data-act="useProd" data-id="'+esc(p.id)+'">Use this</button>')+'<button class="btn sm" data-act="bought" data-id="'+esc(p.id)+'">Bought one</button><button class="btn sm ghost" data-act="again" data-id="'+esc(p.id)+'" aria-pressed="'+!!p.again+'">'+(p.again?'★ Buy again':'Buy again?')+'</button></div></div>'};
  return '<div class="card"><div class="row sp"><h2>Spending</h2><button class="btn sm pri" data-act="newProd">Add item</button></div><div class="two"><div class="stat"><b class="num">'+eur(mSpent)+'</b><span>this month</span></div><div class="stat"><b class="num">'+eur(tSpent)+'</b><span>since quitting</span></div></div>'+
- (buys.length?'<div class="list" style="margin-top:8px">'+buys.slice(-5).reverse().map(b=>'<div class="li"><div class="grow sm">'+esc(b.name)+' <span class="mut">· '+dShort(b.t)+'</span></div><span class="num sm">'+eur(+b.price)+'</span><button class="btn sm ghost" data-act="delBuy" data-id="'+esc(b.id)+'" aria-label="Remove purchase">✕</button></div>').join('')+'</div>':'<p class="xs mut" style="margin:10px 0 0">Tap "Bought one" on an item to log a purchase.</p>')+'</div>'+
- '<h2 style="margin:22px 4px 0;font-size:20px">Liquids</h2>'+ps.filter(p=>p.kind==='liquid').map(card).join('')+
- '<h2 style="margin:22px 4px 0;font-size:20px">Pods</h2>'+ps.filter(p=>p.kind==='pod').map(card).join('')}
+ (buys.length?'<div class="list mt-2">'+buys.slice(-5).reverse().map(b=>'<div class="li"><div class="grow sm">'+esc(b.name)+' <span class="mut">· '+dShort(b.t)+'</span></div><span class="num sm">'+eur(+b.price)+'</span><button class="btn sm ghost" data-act="delBuy" data-id="'+esc(b.id)+'" aria-label="Remove purchase">✕</button></div>').join('')+'</div>':'<p class="note">Tap "Bought one" on an item to log a purchase.</p>')+'</div>'+
+ '<h2 class="group-title">Liquids</h2>'+ps.filter(p=>p.kind==='liquid').map(card).join('')+
+ '<h2 class="group-title">Pods</h2>'+ps.filter(p=>p.kind==='pod').map(card).join('')}
 function prodSheet(id){const p=id?prod(id):{id:'',kind:'liquid',name:'',flav:'',mg:20,pod:'',price:'',rate:0,again:false,notes:''};
  openSheet('<h2>'+(id?'Edit item':'Add item')+'</h2><div class="seg" role="group" aria-label="Type" id="pK"><button data-act="kind" data-v="liquid" aria-pressed="'+(p.kind==='liquid')+'">Liquid</button><button data-act="kind" data-v="pod" aria-pressed="'+(p.kind==='pod')+'">Pod</button></div>'+
  '<label class="f">Name<input type="text" id="pN" maxlength="60" value="'+esc(p.name)+'" placeholder="e.g. Mango ice"></label><label class="f">Flavour type<input type="text" id="pF" maxlength="40" value="'+esc(p.flav)+'" placeholder="Fruit, tobacco, menthol…"></label>'+
  '<div class="two"><label class="f">Nicotine mg/ml<input type="number" id="pM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg??'')+'"></label><label class="f">Price €<input type="number" id="pP" inputmode="decimal" min="0" step="0.01" value="'+esc(p.price??'')+'"></label></div>'+
- '<label class="f">Pod / coil<input type="text" id="pC" maxlength="40" value="'+esc(p.pod)+'" placeholder="0.6 Ω pod"></label><label class="f">Notes<textarea id="pX" style="font-family:inherit;font-size:16px" maxlength="400">'+esc(p.notes)+'</textarea></label>'+
+ '<label class="f">Pod / coil<input type="text" id="pC" maxlength="40" value="'+esc(p.pod)+'" placeholder="0.6 Ω pod"></label><label class="f">Notes<textarea id="pX" class="prose" maxlength="400">'+esc(p.notes)+'</textarea></label>'+
  '<label class="toggle">Buy again<input type="checkbox" id="pA"'+(p.again?' checked':'')+'></label>'+
- '<div class="two" style="margin-top:8px">'+(id?'<button class="btn danger" data-act="delProd" data-id="'+esc(id)+'">Delete</button>':'<button class="btn ghost" data-act="closeSheet">Cancel</button>')+'<button class="btn pri" data-act="saveProd" data-id="'+esc(id)+'" data-kind="'+esc(p.kind)+'">Save</button></div>')}
+ '<div class="two mt-2">'+(id?'<button class="btn danger" data-act="delProd" data-id="'+esc(id)+'">Delete</button>':'<button class="btn ghost" data-act="closeSheet">Cancel</button>')+'<button class="btn pri" data-act="saveProd" data-id="'+esc(id)+'" data-kind="'+esc(p.kind)+'">Save</button></div>')}
 
 /* ---------- guide tab ---------- */
 const G=[
@@ -525,25 +670,25 @@ const G=[
 ['If you slip','<ul><li>One cigarette is a slip, not a relapse. Log it and carry on with your next session as normal.</li><li>Ask what was going on: who, where, how you felt. That\'s the trigger to plan for next time.</li><li>Many people notice the cigarette now tastes worse than they remember. That\'s progress.</li></ul>'],
 ['The first few weeks','<ul><li><b>Taste and smell come back</b>, often within days. Food may suddenly taste stronger.</li><li><b>Dry throat and mouth</b> are common (propylene glycol pulls moisture). Drink more water than feels necessary; lip balm helps.</li><li>A cough can appear for a while as your airways clear out. If it lasts more than a few weeks, or you\'re short of breath, see a doctor.</li><li>Irritability, restlessness and poor sleep can show up early. They fade.</li><li>Headache, nausea or dizziness can mean too much nicotine: take a break and space your sessions.</li></ul>'],
 ['Safety basics','<ul><li>Nicotine liquid is poisonous if swallowed, especially for children and pets. Cap it and store it out of reach.</li><li>Use the cable that came with the device and don\'t leave it charging unattended overnight.</li><li>Vaping is considered far less harmful than smoking, but not harmless. The step-down plan is your route to stopping both.</li></ul>']];
-function rGuide(){return '<h2 style="margin:10px 4px 4px;font-size:26px">Guide</h2><p class="mut sm" style="margin:0 4px 6px">Short and practical. Tap a topic.</p>'+G.map(([t,b])=>'<details><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')}
+function rGuide(){return '<h2 class="screen-title">Guide</h2><p class="mut sm screen-lead">Short and practical. Tap a topic.</p>'+G.map(([t,b])=>'<details><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')}
 
 /* ---------- settings & backup ---------- */
 const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function nativeSettings(){let ok=false,v='';try{ok=ExhaleNative.canOverlay();v=ExhaleNative.version()}catch(e){}
- return '<h3 style="margin-top:18px">Puff bubble</h3><p class="xs mut" style="margin:0">'+(ok?'Allowed to float over other apps.':'Not allowed to float over other apps yet. Turn on "Display over other apps".')+' For a steady bubble, set Battery to Unrestricted in the app settings.</p><div class="two" style="margin-top:10px"><button class="btn sm" data-act="nOverlay">Over other apps</button><button class="btn sm" data-act="nApp">App and battery</button></div><p class="xs mut" style="margin:8px 0 0">App version '+esc(v)+'</p>'}
+ return '<h3 class="sec-title">Puff bubble</h3><p class="xs mut m-0">'+(ok?'Allowed to float over other apps.':'Not allowed to float over other apps yet. Turn on "Display over other apps".')+' For a steady bubble, set Battery to Unrestricted in the app settings.</p><div class="two mt-3"><button class="btn sm" data-act="nOverlay">Over other apps</button><button class="btn sm" data-act="nApp">App and battery</button></div><p class="note">App version '+esc(v)+'</p>'}
 function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
  openSheet('<h2>Settings</h2><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
  '<div class="two"><label class="f">Cigarettes a day before<input type="number" id="sC" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label><label class="f">Pack price €<input type="number" id="sPr" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label></div>'+
  '<label class="f">Cigarettes per pack<input type="number" id="sPe" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label>'+
- '<h3 style="margin-top:18px">Session soft limit</h3><p class="xs mut" style="margin:0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
+ '<h3 class="sec-title">Session soft limit</h3><p class="xs mut m-0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
  (NATIVE?nativeSettings():'<label class="f">Pop-out counter style<select id="sPM"><option value="auto"'+(s.popMode==='auto'?' selected':'')+'>Floating window, notification if that fails</option><option value="float"'+(s.popMode==='float'?' selected':'')+'>Floating window only</option><option value="notif"'+(s.popMode==='notif'?' selected':'')+'>Notification button</option></select></label>')+
  '<label class="toggle">Vibrate<input type="checkbox" id="sV"'+(s.vib?' checked':'')+'></label><label class="toggle">Sound<input type="checkbox" id="sS"'+(s.snd?' checked':'')+'></label>'+
- '<button class="btn pri wide" data-act="saveSettings" style="margin-top:8px">Save settings</button>'+
- '<div class="card" style="background:var(--s2);margin-top:22px"><h3>Where your data lives</h3><p class="sm" style="margin:0">Only on this phone, inside the app. Nothing is sent anywhere. Uninstalling the app or clearing its data erases it, so make a backup every week or so: a file in Downloads, or text pasted into a note or an email to yourself.</p><p class="xs mut" style="margin:8px 0 0">'+(lb==null?'No backup made yet.':'Last backup: '+(lb?lb+' day'+(lb===1?'':'s')+' ago':'today')+'.')+(localOK?'':' Warning: this browser refused local storage.')+'</p></div>'+
+ '<button class="btn pri wide mt-2" data-act="saveSettings">Save settings</button>'+
+ '<div class="card subcard mt-5"><h3>Where your data lives</h3><p class="sm m-0">Only on this phone, inside the app. Nothing is sent anywhere. Uninstalling the app or clearing its data erases it, so make a backup every week or so: a file in Downloads, or text pasted into a note or an email to yourself.</p><p class="note">'+(lb==null?'No backup made yet.':'Last backup: '+(lb?lb+' day'+(lb===1?'':'s')+' ago':'today')+'.')+(localOK?'':' Warning: this browser refused local storage.')+'</p></div>'+
  '<div class="two"><button class="btn" data-act="exportCopy">Copy backup</button><button class="btn" data-act="exportDl" id="dlBtn">Save file</button></div>'+
  '<label class="f">Backup text<textarea id="bk" readonly></textarea></label>'+
- '<h3 style="margin-top:18px">Restore</h3><p class="xs mut" style="margin:0">Paste a backup below. This replaces everything currently in the app.</p><label class="f">Paste backup<textarea id="rs" placeholder="Paste here"></textarea></label><label class="f">…or pick a backup file<input type="file" id="rsF" accept=".json,application/json,text/plain" style="min-height:50px;padding:12px;border-radius:14px;background:var(--s2);width:100%"></label><button class="btn wide" data-act="restore">Restore from backup</button>'+
- '<button class="btn danger wide" style="margin-top:22px" data-act="wipe">Erase all data</button><button class="btn ghost wide" style="margin-top:10px" data-act="closeSheet">Close</button>');
+ '<h3 class="sec-title">Restore</h3><p class="xs mut m-0">Paste a backup below. This replaces everything currently in the app.</p><label class="f">Paste backup<textarea id="rs" placeholder="Paste here"></textarea></label><label class="f">…or pick a backup file<input type="file" id="rsF" accept=".json,application/json,text/plain"></label><button class="btn wide" data-act="restore">Restore from backup</button>'+
+ '<button class="btn danger wide mt-5" data-act="wipe">Erase all data</button><button class="btn ghost wide mt-3" data-act="closeSheet">Close</button>');
  $('#bk').value=backupText();
  $('#dlBtn').hidden=false}
 let dlApi=null;
@@ -640,7 +785,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preven
 /* ---------- live tick ---------- */
 function tick(){const now=Date.now();if(FL.c)drawFloat();
  if(A&&$('#aP')){const n=A.puffs.length,d=A.puffs.reduce((a,x)=>a+x.d,0),last=A.puffs[n-1];$('#aP').textContent=n;$('#aT').textContent=clock(now-A.t);$('#aD').textContent=dur(d);$('#aL').textContent=last?(last.d?dur(last.d):'tap'):'–';
-  const pr=Math.min(1,sessionProgress()),r=$('#ring');r.style.strokeDashoffset=(678.6*(1-pr)).toFixed(1);r.style.stroke=pr>=1?'var(--coral)':pr>=.8?'var(--peach)':'var(--mist)';checkLimit()}
+  const pr=Math.min(1,sessionProgress()),r=$('#ring');r.style.strokeDashoffset=(678.6*(1-pr)).toFixed(1);r.dataset.level=pr>=1?'over':pr>=.8?'near':'ok';checkLimit()}
  if($('#fDays')){const s=st(),from=Math.max(s.quit,lastSlip()),sm=now-from,days=Math.floor(sm/DAY);$('#fDays').textContent=days;$('#fDaysL').textContent=(days===1?'day':'days')+', '+Math.floor(sm%DAY/36e5)+' h';
   const tot=now-s.quit;$('#fSub').textContent=lastSlip()?Math.floor(tot/DAY)+' days since you quit on '+dShort(s.quit)+'. Streak counts from your last slip.':'Since '+dLong(s.quit)+'. Every hour counts.';
   const per=s.pack/s.per,cigs=Math.max(0,s.cpd*tot/DAY-all('x').length),saved=cigs*per,spent=all('b').filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
