@@ -55,10 +55,13 @@ nav button[aria-current=true] svg{color:var(--peach)}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* session */
 .hero{display:grid;place-items:center;padding:18px 0 8px;position:relative}
-.startbtn{width:min(72vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,#2f3a3c,#1a1f22 70%);box-shadow:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;display:grid;place-items:center;text-align:center;position:relative}
+/* The breathing ring sits 22px outside the start button and scales up to 1.03, so it reaches about 27px past the button edge.
+   The start hero reserves that much room on every side, so the ring never covers the buttons below it. */
+.hero.start{padding:30px 0}
+.startbtn{width:min(72vw,260px,calc(100% - 60px));aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 38%,#2f3a3c,#1a1f22 70%);box-shadow:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;display:grid;place-items:center;text-align:center;position:relative}
 .startbtn b{font-family:var(--fd);font-size:30px;font-weight:500;display:block}
 .startbtn span{color:var(--mut);font-size:14px}
-.startbtn::after{content:"";position:absolute;inset:-22px;border-radius:50%;border:1.5px solid var(--mistd);animation:breathe 6s ease-in-out infinite}
+.startbtn::after{content:"";position:absolute;inset:-22px;pointer-events:none;border-radius:50%;border:1.5px solid var(--mistd);animation:breathe 6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(.94);opacity:.25}50%{transform:scale(1.03);opacity:.9}}
 .ringwrap{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:0 auto}
 .ringwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -316,7 +319,7 @@ function rSession(){
   '<div class="card"><h3>Using</h3><div class="chips">'+prodChips+'</div></div>'}
  const tgt=ph.target,left=Math.max(0,tgt-today.n);
  const lbA=st().lastBackup,nudge=all('s').length>=5&&(!lbA||Date.now()-lbA>7*DAY);
- return (nudge?'<button class="card row sp" style="width:100%;text-align:left;background:var(--peachd)" data-act="settings"><span class="sm"><b>Time for a backup.</b> Your data lives only on this phone.</span><span class="sm" style="color:var(--peach);font-weight:700">Back up</span></button>':'')+'<div class="hero"><button class="startbtn" data-act="start"><div><b>Start session</b><span>'+(tgt?(today.n<tgt?left+' of '+tgt+' left today':'Over today\'s '+tgt+', go easy'):'Vape-free phase')+'</span></div></button></div>'+
+ return (nudge?'<button class="card row sp" style="width:100%;text-align:left;background:var(--peachd)" data-act="settings"><span class="sm"><b>Time for a backup.</b> Your data lives only on this phone.</span><span class="sm" style="color:var(--peach);font-weight:700">Back up</span></button>':'')+'<div class="hero start"><button class="startbtn" data-act="start"><div><b>Start session</b><span>'+(tgt?(today.n<tgt?left+' of '+tgt+' left today':'Over today\'s '+tgt+', go easy'):'Vape-free phase')+'</span></div></button></div>'+
  '<div class="two"><button class="btn calm" data-act="sos">Craving SOS</button><button class="btn ghost" data-act="tab" data-t="free">I smoked one</button></div>'+
  '<div class="card"><div class="row sp"><h2>Today</h2><span class="xs mut">'+dLong(Date.now())+'</span></div><div class="grid3"><div class="stat"><b class="num">'+today.n+'</b><span>sessions</span></div><div class="stat"><b class="num">'+today.p+'</b><span>puffs</span></div><div class="stat"><b class="num">'+dur(today.d)+'</b><span>draw time</span></div></div>'+
  '<p class="sm mut" style="margin:12px 0 0">Old habit: '+st().cpd+' cigarettes a day. Phase target: '+(tgt||0)+' sessions. Using '+(cur?esc(cur.name):'no liquid set')+'.</p></div>'+
