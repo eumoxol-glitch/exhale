@@ -3,8 +3,10 @@
     <color name="bg">#FF0F1113</color>
     <style name="Theme.Exhale" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <!-- The app draws edge to edge: the page pads itself using the bar sizes MainActivity passes it. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:colorAccent">#FFFFB38A</item>
     </style>
 </resources>

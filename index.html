@@ -18,10 +18,15 @@
    PICTURE: the session ring and the hold-to-draw pad, large, first screen.
    COLOUR and TYPE: graphite night, mist teal for calm, ember peach accent, coral only at the limit; Outfit numerals, Manrope text.
    LAYOUT: one column, thumb zone at the bottom, tab bar pinned. */
-:root{color-scheme:dark;--bg:#0f1113;--s1:#171a1d;--s2:#1f2327;--s3:#2a2f34;--ink:#f2eee8;--mut:#9aa1a8;--mist:#8fd6cf;--mistd:#2d4f4c;--peach:#ffb38a;--peachd:#4a3428;--coral:#ff6f6f;--r:20px;--fd:Outfit,system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0f1113;--s1:#171a1d;--s2:#1f2327;--s3:#2a2f34;--ink:#f2eee8;--mut:#9aa1a8;--mist:#8fd6cf;--mistd:#2d4f4c;--peach:#ffb38a;--peachd:#4a3428;--coral:#ff6f6f;--r:20px;--fd:Outfit,system-ui,sans-serif;
+  --bar-icons:light; /* Android status and navigation bar icons: light (for a dark page) or dark */
+ /* Room taken by the status bar, navigation bar and cutouts. Browsers fill these from env(); the Android app sets them from native insets (see exhaleInsets). */
+ --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 0;min-height:100vh}
+body{font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding:var(--safe-top) var(--safe-right) 0 var(--safe-left);min-height:100vh}
+/* Keeps scrolled content from showing through the status bar. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-top);background:var(--bg);z-index:6;pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--mist);outline-offset:2px}
@@ -32,7 +37,7 @@ h1,h2,h3{font-family:var(--fd);font-weight:500;line-height:1.1;margin:0;text-wra
 .sync{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.ok{background:var(--mist)}.dot.warn{background:var(--peach)}
 .iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--s1)}
-main{padding:6px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+main{padding:6px 16px calc(110px + var(--safe-bottom));max-width:640px;margin:0 auto}
 .card{background:var(--s1);border-radius:var(--r);padding:18px;margin:12px 0}
 .card h2{font-size:20px;margin-bottom:10px}.card h3{font-size:17px;margin-bottom:6px}
 .mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:13px}
@@ -47,7 +52,7 @@ main{padding:6px 16px calc(110px + env(safe-area-inset-bottom));max-width:640px;
 .btn.sm{min-height:44px;padding:0 14px;border-radius:12px;font-size:15px}
 .btn.danger{background:#3a2224;color:#ffc9c9}
 .stack2{display:grid;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,19,.94);backdrop-filter:blur(12px);border-top:1px solid #1d2125;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,19,.94);backdrop-filter:blur(12px);border-top:1px solid #1d2125;display:grid;grid-template-columns:repeat(5,1fr);padding:6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));z-index:5}
 nav button{min-height:58px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
 nav button svg{width:24px;height:24px}
 nav button[aria-current=true]{color:var(--ink);background:var(--s1)}
@@ -124,7 +129,7 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 /* overlays */
 .sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:flex-end;justify-content:center}
 .sheetbg.open{display:flex}
-.sheet{background:#16191c;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom))}
+.sheet{background:#16191c;width:100%;max-width:640px;max-height:min(92vh,calc(100vh - var(--safe-top) - 16px));overflow:auto;border-radius:24px 24px 0 0;padding:10px calc(18px + var(--safe-right)) calc(22px + var(--safe-bottom)) calc(18px + var(--safe-left))}
 .grab{width:44px;height:5px;border-radius:9px;background:var(--s3);margin:4px auto 12px}
 label.f{display:grid;gap:6px;margin:12px 0;font-size:14px;color:var(--mut);font-weight:600}
 input[type=text],input[type=number],input[type=datetime-local],input[type=date],select,textarea{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;background:var(--s2);border:1.5px solid transparent;font-size:16px;color:var(--ink)}
@@ -132,7 +137,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--mist);outline:0}
 textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
 .toggle{display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:600}
 .toggle input{width:26px;height:26px;accent-color:var(--mist)}
-.full{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#1b2d2c,#0d0f10 70%)}
+.full{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));background:radial-gradient(circle at 50% 40%,#1b2d2c,#0d0f10 70%)}
 .full.open{display:flex}
 .full.limit{background:radial-gradient(circle at 50% 40%,#3a2320,#0d0f10 70%)}
 .full h2{font-size:clamp(30px,9vw,42px);margin:16px 0 8px}
@@ -140,7 +145,7 @@ textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
 .breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#8fd6cf55,#8fd6cf11 70%);border:2px solid var(--mist);transform:scale(.55);transition:transform 4s ease-in-out}
 .breath.in{transform:scale(1)}
 .full .acts{display:grid;gap:10px;width:min(100%,360px)}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#262b30;color:var(--ink);padding:14px 18px;border-radius:16px;max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%) translateY(20px);background:#262b30;color:var(--ink);padding:14px 18px;border-radius:16px;max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){.startbtn::after{animation:none}.breath{transition:none}}
 </style>
@@ -361,6 +366,10 @@ function nativeSync(){if(!NATIVE)return;let ops=[];try{ops=JSON.parse(ExhaleNati
  if(A&&ops.length){for(const o of ops)if(o&&o.op==='puff')A.puffs.push({t:o.t,d:o.d>350?Math.round(o.d):0});A.puffs.sort((a,b)=>a.t-b.t);persistA();if(tab==='session'&&!$('#sheetbg').classList.contains('open'))render();else tick()}
  else nativePush()}
 window.exhaleNativeSync=nativeSync;
+/* System bar sizes from the app (CSS px). The app draws under the status and navigation bars and calls this on every change. */
+window.exhaleInsets=o=>{if(!o)return;const r=document.documentElement.style;for(const [k,n] of [['t','top'],['r','right'],['b','bottom'],['l','left']])if(isFinite(o[k]))r.setProperty('--safe-'+n,Math.max(0,+o[k])+'px')};
+if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}
+ try{ExhaleNative.barIcons(getComputedStyle(document.documentElement).getPropertyValue('--bar-icons').trim()||'light')}catch(e){}}
 window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){sosClose();return true}return false};
 
 /* ---------- pop-out counter: floating PiP window, or notification button ---------- */

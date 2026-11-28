@@ -6,11 +6,14 @@ import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -18,7 +21,14 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
 
@@ -26,12 +36,19 @@ class MainActivity : Activity() {
         @Volatile
         var live: MainActivity? = null
         const val HOST = "appassets.androidplatform.net"
+        /** Window background while the page loads. The page paints its own background over it. */
+        private const val BG = 0xFF0F1113.toInt()
         private const val REQ_FILE = 11
         private const val REQ_NOTIF = 12
     }
 
     private lateinit var web: WebView
     private var fileCb: ValueCallback<Array<Uri>>? = null
+
+    /** Space taken by the status bar, navigation bar and camera cutout, in CSS px, as JSON for the page. */
+    @Volatile
+    var insetsJson: String = "{\"t\":0,\"r\":0,\"b\":0,\"l\":0}"
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,8 +59,18 @@ class MainActivity : Activity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
+        // Draw edge to edge on every Android version (Android 15+ forces it for apps targeting
+        // SDK 35+), and tell the page how much room the system bars take, so the page can pad
+        // its header and tab bar itself. See applyInsets().
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.TRANSPARENT
+        setBarIcons(light = true)
+
         web = WebView(this)
-        web.setBackgroundColor(0xFF0F1113.toInt())
+        web.setBackgroundColor(BG)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -54,6 +81,10 @@ class MainActivity : Activity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                pushInsets()
+            }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
@@ -84,7 +115,11 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Bridge(this), "ExhaleNative")
-        setContentView(web)
+        val root = FrameLayout(this)
+        root.setBackgroundColor(BG)
+        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets -> applyInsets(v, insets) }
+        setContentView(root)
         web.loadUrl("https://$HOST/assets/www/index.html")
     }
 
@@ -123,6 +158,41 @@ class MainActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    /**
+     * The WebView fills the whole screen, under the status and navigation bars. The page gets
+     * the bar sizes as CSS variables (--safe-top, --safe-bottom...) and pads itself. The keyboard
+     * is handled here: while it is open the WebView is shortened so focused fields stay visible
+     * (adjustResize alone does nothing once the app draws edge to edge).
+     * The insets are consumed so the WebView never applies them a second time.
+     */
+    private fun applyInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+        val imeOpen = insets.isVisible(WindowInsetsCompat.Type.ime()) && ime.bottom > bars.bottom
+        v.setPadding(0, 0, 0, if (imeOpen) ime.bottom else 0)
+        val d = resources.displayMetrics.density
+        fun css(px: Int) = (px / d).roundToInt()
+        insetsJson = JSONObject()
+            .put("t", css(bars.top))
+            .put("r", css(bars.right))
+            .put("b", if (imeOpen) 0 else css(bars.bottom))
+            .put("l", css(bars.left))
+            .toString()
+        pushInsets()
+        return WindowInsetsCompat.CONSUMED
+    }
+
+    private fun pushInsets() {
+        if (::web.isInitialized) web.evaluateJavascript("window.exhaleInsets&&window.exhaleInsets($insetsJson)", null)
+    }
+
+    /** light = light icons, for a dark page. The page picks this from its theme. */
+    fun setBarIcons(light: Boolean) {
+        val c = WindowInsetsControllerCompat(window, window.decorView)
+        c.isAppearanceLightStatusBars = !light
+        c.isAppearanceLightNavigationBars = !light
     }
 
     /** Ask the page to pick up puffs counted on the bubble. */
@@ -231,4 +301,14 @@ class Bridge(private val a: MainActivity) {
 
     @JavascriptInterface
     fun version(): String = a.versionName()
+
+    /** System bar sizes in CSS px: {"t":..,"r":..,"b":..,"l":..}. Also pushed to window.exhaleInsets on change. */
+    @JavascriptInterface
+    fun insets(): String = a.insetsJson
+
+    /** "light" for light status and navigation bar icons (dark page), "dark" for dark icons. */
+    @JavascriptInterface
+    fun barIcons(style: String) {
+        a.runOnUiThread { a.setBarIcons(style != "dark") }
+    }
 }
