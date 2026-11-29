@@ -705,6 +705,7 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 <svg id="theme-defs" aria-hidden="true" focusable="false"></svg>
 <div id="app">
 <header class="hdr">
+  <button class="ib back" data-act="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="htitle" id="htitle"></div>
   <div class="word" id="word">Exhale</div>
   <button class="bkchip" id="bkChip" data-act="backup" aria-label="Backup"><span id="bkT">No backup yet</span></button>
   <button class="ib" data-act="help" aria-label="Help"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
@@ -766,7 +767,7 @@ const SOS_OUTCOMES=['passed','eased','session','closed'];
 const SOS_KINDS=['smoke','vape'];
 /* German poison centres (Giftinformationszentren, list at bfr.bund.de). The Guide's Urgent help names the one
    chosen in Settings (set.poison). "areas" only where the source names them; h24 only where 24-hour service is confirmed. */
-const POISON_CENTRES=[{id:'berlin',name:'Berlin',tel:'030 19240'},{id:'bonn',name:'Bonn',areas:'Nordrhein-Westfalen',tel:'0228 19240',h24:true},
+const POISON_CENTRES=[{id:'berlin',name:'Berlin',tel:'030 19240'},{id:'bonn',name:'Bonn',short:'NRW',areas:'Nordrhein-Westfalen',tel:'0228 19240',h24:true},
  {id:'erfurt',name:'Erfurt',areas:'Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt, Thüringen',tel:'0361 730730'},{id:'freiburg',name:'Freiburg',tel:'0761 19240'},
  {id:'goettingen',name:'Göttingen (GIZ-Nord)',areas:'Bremen, Hamburg, Niedersachsen, Schleswig-Holstein',tel:'0551 19240'},
  {id:'mainz',name:'Mainz',areas:'Rheinland-Pfalz, Hessen, Saarland',tel:'06131 19240'},{id:'muenchen',name:'München',tel:'089 19240'}];
@@ -1263,12 +1264,13 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const TAB_OLD={session:'today',free:'progress',prods:'kit',guide:'today'};
 let tab='today';try{const t=localStorage.getItem('exhale.tab')||'today';tab=TAB_OLD[t]||t}catch(e){}
 let chartMetric='n',chartRange=7,editingPhases=false;
-function setTab(t){tab=TAB_OLD[t]||t;try{localStorage.setItem('exhale.tab',tab)}catch(e){}render();$('#main').scrollTop=0}
-const SCREENS={today:rToday,progress:rProgress,plan:rPlan,kit:rKit};
+function setTab(t){t=TAB_OLD[t]||t;if(SUB[t]&&!SUB[tab])tabBack=tab;tab=t;try{localStorage.setItem('exhale.tab',tab)}catch(e){}render();$('#main').scrollTop=0}
+const SCREENS={today:rToday,progress:rProgress,plan:rPlan,kit:rKit,settings:rSettings,help:rHelp},SUB={settings:'Settings',help:'Help'};
+let tabBack='today';
 function render(){
  if(!SCREENS[tab])tab='today';
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
- $('#app').classList.toggle('on',!!A&&tab==='today');
+ $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('sub-screen',!!SUB[tab]);$('#htitle').textContent=SUB[tab]||'';
  $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
  tick();setSync();renderSkins();fit()}
 
@@ -1444,7 +1446,7 @@ window.exhaleShortcut=a=>{closeSheet();if(a==='sos'){if(tab!=='today')setTab('to
 /* System bar sizes from the app (CSS px). The app draws under the status and navigation bars and calls this on every change. */
 window.exhaleInsets=o=>{if(!o)return;const r=document.documentElement.style;for(const [k,n] of [['t','top'],['r','right'],['b','bottom'],['l','left']])if(isFinite(o[k]))r.setProperty('--safe-'+n,Math.max(0,+o[k])+'px')};
 if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}}
-window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){ACT.sosClose();return true}return false};
+window.exhaleBack=()=>{if($('#sheetbg').classList.contains('open')){closeSheet();return true}if($('#sos').classList.contains('open')){ACT.sosClose();return true}if(SUB[tab]){setTab(tabBack);return true}if(tab!=='today'){setTab('today');return true}return false};
 
 /* ---------- pop-out counter: floating PiP window, or notification button ---------- */
 const canFloat=()=>!NATIVE&&!!(document.pictureInPictureEnabled&&HTMLCanvasElement.prototype.captureStream);
@@ -1728,28 +1730,63 @@ function urgentHelp(){const g=poisonCentre();return ['Urgent help','<ul><li>Ches
  '<li>Need a doctor out of hours, and it can\'t wait? Call '+telA('116 117')+'. Free, day and night. In a life-threatening emergency, call '+telA('112')+'.</li>'+
  '<li>If a child swallows liquid, call '+telA('112')+' now. For advice, call the Giftnotruf: '+esc(g.name)+' '+telA(g.tel)+(g.h24?', 24 hours':'')+'. <span class="mut">Change the region in Settings.</span></li>'+
  '<li>If a pet swallows it, call a vet now.</li></ul>']}
-/* Help (the ? in the header): Urgent help first, then the guide topics. */
-function helpSheet(){openSheet('<h2>Help</h2><p class="mut sm">Short and practical. Tap a topic.</p>'+[urgentHelp(),...G].map(([t,b],i)=>'<details'+(i?'':' open')+'><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')+'<button class="btn wide mt-4" data-act="closeSheet">Close</button>')}
+/* ---------- settings (round 3): a sub-screen of rows, each opens a small sheet ---------- */
+const LOOK_PV={main:'<svg viewBox="0 0 100 120" width="100%" height="100%"><rect width="100" height="120" rx="12" fill="#0d0e10"/><text x="10" y="52" font-family="Geist" font-weight="600" font-size="46" fill="#f3f2ef" letter-spacing="-2">12</text><rect x="10" y="70" width="80" height="26" rx="8" fill="#ff7a1a"/><rect x="10" y="100" width="80" height="12" rx="5" fill="#24130f" stroke="#ff6a55" stroke-opacity=".6"/></svg>',
+ candy:'<svg viewBox="0 0 100 120" width="100%" height="100%"><defs><linearGradient id="lpc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset="1" stop-color="#c22a62"/></linearGradient><linearGradient id="lpb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc070"/><stop offset=".5" stop-color="#ff8414"/><stop offset="1" stop-color="#ef5a00"/></linearGradient></defs><rect width="100" height="120" rx="12" fill="url(#lpc)"/><text x="10" y="50" font-family="Nunito" font-weight="900" font-size="44" fill="#fff">12</text><rect x="8" y="64" width="84" height="30" rx="15" fill="url(#lpb)" stroke="#d9d4cf" stroke-width="2"/><rect x="14" y="66" width="72" height="9" rx="4.5" fill="#fff" opacity=".6"/><rect x="8" y="99" width="84" height="15" rx="7.5" fill="#d01640" stroke="#d9d4cf" stroke-width="1.5"/></svg>',
+ aero:'<svg viewBox="0 0 100 120" width="100%" height="100%"><defs><linearGradient id="lpa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#022a3a"/><stop offset=".55" stop-color="#0d8a7c"/><stop offset=".6" stop-color="#7fd12a"/><stop offset="1" stop-color="#2f8a10"/></linearGradient><linearGradient id="lpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ffbe"/><stop offset=".5" stop-color="#b6ec3a"/><stop offset=".52" stop-color="#8fd410"/><stop offset="1" stop-color="#58a800"/></linearGradient></defs><rect width="100" height="120" rx="12" fill="url(#lpa)"/><path d="M-10 20 C30 40 60 5 110 30 L110 50 C60 30 30 60 -10 45Z" fill="#c2ff2a" opacity=".4"/><circle cx="30" cy="34" r="22" fill="#e8fff6" fill-opacity=".35" stroke="#fff"/><text x="17" y="43" font-family="Hind" font-weight="700" font-size="24" fill="#04363c">12</text><rect x="8" y="70" width="84" height="26" rx="13" fill="url(#lpg)" stroke="#3f8a10"/><rect x="8" y="100" width="84" height="14" rx="7" fill="#bff3ff" fill-opacity=".8" stroke="#fff"/></svg>'};
+const onOff=v=>v?'on':'off';
+function rSettings(){const s=st(),lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null,cur=themeId(s.theme);
+ return CARD(KICK('Look')+'<p class="p m">Changes at once. The bubble follows.</p><div class="looks3" id="sTh">'+THEMES.map(t=>'<button class="look" data-act="theme" data-v="'+t.id+'" aria-checked="'+(cur===t.id)+'" aria-pressed="'+(cur===t.id)+'"><div class="pv">'+LOOK_PV[t.id]+'</div><div class="nm">'+esc(t.name)+'</div></button>').join('')+'</div>'+
+  ROW('Motion',s.motion==='reduce'?'less':'as on phone','motionSheet',' style="margin-top:8px"'))+
+ CARD(KICK('You')+ROW('My reason',s.reason?esc(s.reason.length>24?s.reason.slice(0,22)+'…':s.reason):'not set','fieldSheet',' data-k="reason"')+ROW('Quit date',dShort(s.quit)+' '+new Date(s.quit).getFullYear(),'fieldSheet',' data-k="quit"')+
+  ROW('Step-down plan starts',dShort(S.core.plan.start),'fieldSheet',' data-k="planStart"')+ROW('Cigarettes a day before',s.cpd,'fieldSheet',' data-k="cpd"')+ROW('Pack price',eur(s.pack)+' for '+s.per,'fieldSheet',' data-k="pack"'))+
+ CARD(KICK('Sessions')+ROW('Puff guide','about '+s.limP,'fieldSheet',' data-k="guide"')+ROW(NATIVE?'Bubble and permissions':'Pop-out counter','','bubbleSheet')+ROW('Vibration',onOff(s.vib),'flip',' data-k="vib"')+ROW('Sound',onOff(s.snd),'flip',' data-k="snd"'))+
+ CARD(KICK('Reminders')+ROW('Plan reminders',onOff(s.remind),'flip',' data-k="remind"')+ROW('Check-in time','after '+pad(s.checkinHour||4)+':00','fieldSheet',' data-k="checkinHour"'))+
+ CARD(ROW('Backup',lb==null?'none yet':lb?lb+(lb===1?' day':' days')+' ago':'today','backup')+ROW('Safety info','','safetySheet'))+
+ CARD('<button class="rowl danger" data-act="wipe">Erase all data'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>')+
+ '<p class="foot">Support tool, not medical advice.'+(NATIVE?' App version '+esc((()=>{try{return ExhaleNative.version()}catch(e){return ''}})()):'')+'</p>'}
+/* one field per sheet; fieldSave writes it back with the same limits as before */
+const FIELDS={
+ reason:s=>'<h2>My reason</h2><p>One line, in your words. It shows next to your milestones.</p><input class="field" id="fv" maxlength="200" value="'+esc(s.reason||'')+'">',
+ quit:s=>'<h2>Quit date</h2><label class="f">Date and time<input type="datetime-local" id="fv" value="'+toLocalInput(s.quit)+'"></label>',
+ planStart:s=>'<h2>Step-down plan starts</h2><label class="f">Date and time<input type="datetime-local" id="fv" value="'+toLocalInput(S.core.plan.start)+'"></label>',
+ cpd:s=>'<h2>Cigarettes a day before</h2><label class="f">Cigarettes a day<input type="number" id="fv" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label>',
+ pack:s=>'<h2>Pack price</h2><div class="two"><label class="f">Price €<input type="number" id="fv" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label><label class="f">Cigarettes per pack<input type="number" id="fv2" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label></div>',
+ guide:s=>'<h2>Puff guide</h2><p>A guide, not a limit. You get a nudge at 80% and a reminder at whichever comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="fv" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="fv2" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>',
+ checkinHour:s=>'<h2>Check-in time</h2><p>The check-in day starts at this hour, so a late night still counts as the day before.</p><label class="f">Hour (0 to 12)<input type="number" id="fv" inputmode="numeric" min="0" max="12" value="'+(s.checkinHour||4)+'"></label>'};
+function fieldSave(k){const s=st(),v=$('#fv').value;
+ if(k==='reason')s.reason=v.trim().slice(0,200);
+ if(k==='quit'){const q=fromLocal(v);if(q)s.quit=q}
+ if(k==='planStart'){const q=fromLocal(v);if(q)S.core.plan.start=q}
+ if(k==='cpd')s.cpd=Math.max(1,Math.round(num('#fv',s.cpd)));
+ if(k==='pack'){s.pack=Math.max(0,num('#fv',s.pack));s.per=Math.max(1,Math.round(num('#fv2',s.per)))}
+ if(k==='guide'){s.limP=Math.max(3,Math.round(num('#fv',s.limP)));s.limM=Math.max(1,num('#fv2',s.limM))}
+ if(k==='checkinHour')s.checkinHour=Math.max(0,Math.min(12,Math.round(num('#fv',4))));
+ save(['core']);nativePush();closeSheet();render();toast('Saved.')}
+function backupSheet(){const s=st(),lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
+ openSheet('<h2>Backup</h2><p>Your data lives only on this phone, inside the app. Nothing is sent anywhere. Uninstalling the app or clearing its data erases it, so make a backup every week or so: a file in Downloads, or text pasted into a note or an email to yourself.</p><p class="note">'+(lb==null?'No backup made yet.':'Last backup: '+(lb?lb+' day'+(lb===1?'':'s')+' ago':'today')+'.')+(localOK?'':' Warning: this browser refused local storage.')+'</p>'+
+ '<div class="row2">'+BS('Copy backup','exportCopy')+BS('Save file','exportDl',' id="dlBtn"')+'</div><label class="f">Backup text<textarea id="bk" readonly></textarea></label>'+
+ '<h3 class="sec-title">Restore</h3><p>Paste a backup below. This replaces everything currently in the app.</p><label class="f">Paste backup<textarea id="rs" placeholder="Paste here"></textarea></label><label class="f">…or pick a backup file<input type="file" id="rsF" accept=".json,application/json,text/plain"></label>'+BS('Restore from backup','restore')+BS('Close','closeSheet',' style="margin-top:10px"'));
+ $('#bk').value=backupText()}
+/* ---------- help (round 3): urgent row first, guide topics, support in Germany, urgent numbers, safety ---------- */
+const ICON_CALL='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>';
+const CALL=(label,sub,num)=>'<a class="callrow" href="tel:'+num.replace(/\s/g,'')+'"><span class="cl">'+label+(sub?'<small>'+sub+'</small>':'')+'</span><span class="cn">'+esc(num)+'</span><span class="cbtn" aria-hidden="true">'+ICON_CALL+'</span></a>';
+function rHelp(){const g=poisonCentre(),gn='Giftnotruf '+esc(g.short?g.short+' ('+g.name+')':g.name);
+ return CARD(CALL('Swallowed e-liquid?',gn+(g.h24?', 24 h':''),g.tel),'urgent-top')+
+ CARD(KICK('Guide')+G.map(([t],i)=>ROW(t,'','guideTopic',' data-i="'+i+'"')).join(''))+
+ CARD(KICK('Support in Germany')+'<p class="p">BIÖG Rauchfrei-Telefon, free, in German</p><p class="tel">0800 8 31 31 31</p><p class="p m">Mon to Thu 10 to 22, Fri to Sun 10 to 18. If no one answers, check the website for current hours.</p>'+
+  '<div style="margin-top:12px"><a class="btnp" href="tel:08008313131" style="display:grid;place-items:center;text-decoration:none"><div class="skin" data-skin="btnp"></div><span class="lay">Call the quit line</span></a></div>'+
+  '<div style="margin-top:10px">'+'<a class="rowl" href="https://www.rauchfrei-info.de" style="color:inherit;text-decoration:none">rauchfrei-info.de<span class="v">German</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</a>'+
+  '<a class="rowl" href="https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/vaping-to-quit-smoking/how-to-quit-vaping/" style="color:inherit;text-decoration:none">NHS: how to quit vaping<span class="v">English</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</a></div>'+
+  '<p class="p m" style="margin-top:8px">Your Krankenkasse may pay for a certified course (§20 SGB V).</p>')+
+ CARD(KICK('Urgent numbers')+CALL(gn,'poison centre'+(g.h24?', 24 h, free':''),g.tel)+CALL('Emergency','','112')+CALL('Out-of-hours doctor','free, day and night','116 117')+ROW('Poison centre region',esc(g.name),'poisonSheet'))+
+ CARD(ROW('What to do in an emergency','','urgentSheet')+ROW('Safety info, from your first day','','safetySheet')+ROW('Too much nicotine?','','tooMuchSheet'))+
+ '<p class="foot">Support tool, not medical advice.</p>'}
 
 /* ---------- settings & backup ---------- */
 const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function nativeSettings(){let ok=false,v='';try{ok=ExhaleNative.canOverlay();v=ExhaleNative.version()}catch(e){}
  return '<h3 class="sec-title">Puff bubble</h3><p class="xs mut m-0">'+(ok?'Allowed to float over other apps.':'Not allowed to float over other apps yet. Turn on "Display over other apps".')+' For a steady bubble, set Battery to Unrestricted in the app settings.</p><div class="two mt-3"><button class="btn sm" data-act="nOverlay">Over other apps</button><button class="btn sm" data-act="nApp">App and battery</button></div><p class="note">App version '+esc(v)+'</p>'}
-function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
- openSheet('<h2>Settings</h2><h3 class="sec-title">Look</h3><div class="seg mt-2" role="group" aria-label="Theme" id="sTh">'+THEMES.map(t=>'<button data-act="theme" data-v="'+t.id+'" aria-pressed="'+(themeId(s.theme)===t.id)+'">'+esc(t.name)+'</button>').join('')+'</div><div class="seg mt-2" role="group" aria-label="Motion" id="sMo">'+[['auto','Motion as on phone'],['reduce','Less motion']].map(([v,n])=>'<button data-act="motion" data-v="'+v+'" aria-pressed="'+((s.motion||'auto')===v)+'">'+n+'</button>').join('')+'</div><label class="f">Poison centre (Giftnotruf) for your region<select id="sGI">'+C.POISON_CENTRES.map(c=>'<option value="'+c.id+'"'+(c.id===s.poison?' selected':'')+'>'+esc(c.name+(c.areas?' ('+c.areas+')':'')+', '+c.tel)+'</option>').join('')+'</select></label><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
- '<div class="two"><label class="f">Cigarettes a day before<input type="number" id="sC" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label><label class="f">Pack price €<input type="number" id="sPr" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label></div>'+
- '<label class="f">Cigarettes per pack<input type="number" id="sPe" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label>'+
- '<h3 class="sec-title">Session soft limit</h3><p class="xs mut m-0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
- (NATIVE?nativeSettings():'<label class="f">Pop-out counter style<select id="sPM"><option value="auto"'+(s.popMode==='auto'?' selected':'')+'>Floating window, notification if that fails</option><option value="float"'+(s.popMode==='float'?' selected':'')+'>Floating window only</option><option value="notif"'+(s.popMode==='notif'?' selected':'')+'>Notification button</option></select></label>')+
- '<label class="toggle">Vibrate<input type="checkbox" id="sV"'+(s.vib?' checked':'')+'></label><label class="toggle">Sound<input type="checkbox" id="sS"'+(s.snd?' checked':'')+'></label>'+
- '<button class="btn pri wide mt-2" data-act="saveSettings">Save settings</button>'+
- '<div class="card subcard mt-5"><h3>Where your data lives</h3><p class="sm m-0">Only on this phone, inside the app. Nothing is sent anywhere. Uninstalling the app or clearing its data erases it, so make a backup every week or so: a file in Downloads, or text pasted into a note or an email to yourself.</p><p class="note">'+(lb==null?'No backup made yet.':'Last backup: '+(lb?lb+' day'+(lb===1?'':'s')+' ago':'today')+'.')+(localOK?'':' Warning: this browser refused local storage.')+'</p></div>'+
- '<div class="two"><button class="btn" data-act="exportCopy">Copy backup</button><button class="btn" data-act="exportDl" id="dlBtn">Save file</button></div>'+
- '<label class="f">Backup text<textarea id="bk" readonly></textarea></label>'+
- '<h3 class="sec-title">Restore</h3><p class="xs mut m-0">Paste a backup below. This replaces everything currently in the app.</p><label class="f">Paste backup<textarea id="rs" placeholder="Paste here"></textarea></label><label class="f">…or pick a backup file<input type="file" id="rsF" accept=".json,application/json,text/plain"></label><button class="btn wide" data-act="restore">Restore from backup</button>'+
- '<button class="btn danger wide mt-5" data-act="wipe">Erase all data</button><button class="btn ghost wide mt-3" data-act="closeSheet">Close</button>');
- $('#bk').value=backupText();
- $('#dlBtn').hidden=false}
 let dlApi=null;
 function backupText(){return JSON.stringify(C.backup(S,Date.now()))}
 function markBackup(){st().lastBackup=Date.now();save(['core'])}
@@ -1787,6 +1824,20 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
+ back:()=>setTab(SUB[tab]?tabBack:'today'),
+ motionSheet:()=>{const s=st();openSheet('<h2>Motion</h2><p>Less motion stops the moving backgrounds and slides. Your phone\'s own setting counts too.</p><div class="seg mt-3" role="group" aria-label="Motion" id="sMo">'+[['auto','Motion as on phone'],['reduce','Less motion']].map(([v,n])=>'<button data-act="motion" data-v="'+v+'" aria-pressed="'+((s.motion||'auto')===v)+'">'+n+'</button>').join('')+'</div>'+BS('Done','closeSheet',' style="margin-top:14px"'))},
+ fieldSheet:b=>{const k=b.dataset.k;openSheet(FIELDS[k](st())+BP('Save','fieldSave',' data-k="'+k+'"'))},
+ fieldSave:b=>fieldSave(b.dataset.k),
+ flip:b=>{const s=st(),k=b.dataset.k;s[k]=!s[k];save(['core']);nativePush();render()},
+ bubbleSheet:()=>{if(NATIVE){openSheet('<h2>Bubble and permissions</h2>'+nativeSettings()+BS('Done','closeSheet',' style="margin-top:14px"'));return}const s=st();
+  openSheet('<h2>Pop-out counter</h2><label class="f">Style<select id="sPM"><option value="auto"'+(s.popMode==='auto'?' selected':'')+'>Floating window, notification if that fails</option><option value="float"'+(s.popMode==='float'?' selected':'')+'>Floating window only</option><option value="notif"'+(s.popMode==='notif'?' selected':'')+'>Notification button</option></select></label>'+BP('Save','popSave'))},
+ popSave:()=>{st().popMode=$('#sPM').value;save(['core']);closeSheet()},
+ safetySheet:()=>{const x=G.find(g=>g[0]==='Safety basics');openSheet('<h2>Safety info</h2>'+(x?x[1]:'')+'<p>A cough can get worse for a few weeks after stopping smoking while your lungs clear. See a doctor if it lasts more than 3 weeks, or straight away if you cough up blood or struggle to breathe.</p>'+BS('Close','closeSheet',' style="margin-top:14px"'))},
+ urgentSheet:()=>{const u=urgentHelp();openSheet('<h2>What to do in an emergency</h2>'+u[1]+BS('Close','closeSheet',' style="margin-top:14px"'))},
+ tooMuchSheet:()=>openSheet('<h2>Too much nicotine?</h2><p>Feeling sick, dizzy or a headache after a session usually means too much nicotine. Stop, get some air, it passes. Take fewer puffs next time.</p>'+BS('Close','closeSheet',' style="margin-top:14px"')),
+ guideTopic:b=>{const g=G[+b.dataset.i];if(g)openSheet('<h2>'+g[0]+'</h2><div class="body">'+g[1]+'</div>'+BS('Close','closeSheet',' style="margin-top:14px"'))},
+ poisonSheet:()=>{const s=st();openSheet('<h2>Poison centre region</h2><p>Germany has one poison centre per region. Pick yours.</p><label class="f">Giftnotruf<select id="sGI">'+C.POISON_CENTRES.map(c=>'<option value="'+c.id+'"'+(c.id===s.poison?' selected':'')+'>'+esc(c.name+(c.areas?' ('+c.areas+')':'')+', '+c.tel)+'</option>').join('')+'</select></label>'+BP('Save','poisonSave'))},
+ poisonSave:()=>{st().poison=$('#sGI').value;save(['core']);closeSheet();render()},
  kitPod:b=>{kitPod=b.dataset.id;render()},
  kitItems:()=>openSheet('<h2>Prices and items</h2>'+kitItemsHtml()+BS('Done','closeSheet',' style="margin-top:10px"')),
  listRefills:()=>listSheet('All refills',all('r').slice().reverse().map(r=>{const pd=prod(r.pod);return '<div class="li"><div class="grow"><b>'+dLong(r.t)+'</b> <span class="mut sm">'+hm(r.t)+' · '+(pd?esc(pd.name)+' · ':'')+r.ml+' ml</span></div><button class="btn sm ghost" data-act="delRefill" data-id="'+esc(r.id)+'">Remove</button></div>'}),'None yet.'),
@@ -1801,8 +1852,8 @@ const ACT={
  listSos:()=>listSheet('Craving SOS used',all('c').slice().reverse().map(c=>'<div class="li"><div class="grow"><b>'+dLong(c.t)+'</b> <span class="mut sm">'+hm(c.t)+' · '+({passed:'it passed',eased:'it eased',session:'had a session',closed:'closed'}[c.outcome]||'')+(c.kind?' · urge to '+c.kind:'')+'</span></div></div>'),'Not used yet. It\'s on Today.'),
  perPod:()=>{const ps=C.podStats(S,Date.now(),7);listSheet('Per pod, last 7 days',C.pods(S).map(p=>{const o=ps[p.id]||{};return '<div class="li"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs mut">'+(o.sessions||0)+' sessions · '+(o.puffsPerDay||0).toFixed(1)+' puffs a day · '+(o.ml||0).toFixed(1)+' ml refilled</div></div></div>'}),'No pods yet.')},
  listMilestones:()=>listSheet('Since you stopped smoking',C.milestones(S,Date.now()).map(m=>'<div class="ms'+(m.done?' done':'')+'"><i></i><div><div><b>'+esc(m.label)+'</b></div><div>'+esc(m.line)+'</div><div class="xs mut">'+(m.done?'Reached '+dShort(m.at):'In '+span(m.at-Date.now()))+'</div></div></div>'),''),
- help:()=>helpSheet(),
- backup:()=>{settingsSheet();const b=$('#bk');if(b)b.scrollIntoView({block:'center'})},
+ help:()=>setTab('help'),
+ backup:()=>backupSheet(),
  saidNo:()=>{const n=C.logSaidNo(S,Date.now());save([mk(n.t)]);toast('Logged: said no to one. Those count most.',0,undoAdd('n',n))},
  refillSheet:()=>{const pods=C.pods(S),cur=prod(st().cur),pd=cur&&cur.podId||(pods[0]&&pods[0].id);
   openSheet('<h2>Refilled</h2>'+(pods.length>1?'<div class="yn" style="border-top:0"><span>Pod</span><div class="two" id="rfPod">'+pods.map(p=>PILL(C.parseOhm(p.pod||p.name)!=null?String(C.parseOhm(p.pod||p.name)):p.name,'rfPod',p.id===pd,' data-id="'+esc(p.id)+'"')).join('')+'</div></div>':'<input type="hidden" id="rfPodOne" value="'+esc(pd||'')+'">')+
@@ -1823,8 +1874,8 @@ const ACT={
  awaySave:()=>{const m={};for(const i of document.querySelectorAll('#sheet input[data-day]')){const n=parseInt(i.value,10);if(n>0)m[i.dataset.day]=Math.min(80,n)}
   const u=undoCore(),added=C.confirmAway(S,Date.now(),m);save(['core',...new Set(added.map(x=>mk(x.t)))]);closeSheet();render();
   const n=added.length;toast(n?'Thanks for logging it. '+n+(n===1?' cigarette':' cigarettes')+' logged.':'Thanks. Those days count as smoke-free.',0,()=>{for(const x of added)C.remove(S,'x',x.id);save(added.map(x=>mk(x.t)));u()})},
- settings:()=>settingsSheet(),
- theme:b=>{st().theme=themeId(b.dataset.v);save(['core']);applyTheme();for(const x of document.querySelectorAll('#sTh button'))x.setAttribute('aria-pressed',x===b);render()}, motion:b=>{st().motion=b.dataset.v==='reduce'?'reduce':'auto';save(['core']);applyMotion();for(const x of document.querySelectorAll('#sMo button'))x.setAttribute('aria-pressed',x===b)},closeSheet:()=>closeSheet(),
+ settings:()=>setTab('settings'),
+ theme:b=>{const prev=st().theme,v=themeId(b.dataset.v);if(prev===v)return;st().theme=v;save(['core']);Promise.resolve(applyTheme()).then(render);toast('Look changed.',0,()=>{st().theme=prev;save(['core']);Promise.resolve(applyTheme()).then(render)})}, motion:b=>{st().motion=b.dataset.v==='reduce'?'reduce':'auto';save(['core']);applyMotion();for(const x of document.querySelectorAll('#sMo button'))x.setAttribute('aria-pressed',x===b)},closeSheet:()=>closeSheet(),
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();updSession(true,-1);tick();if(A.pop==='notif')bridgeSync()}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
@@ -1890,9 +1941,6 @@ const ACT={
  fitted:b=>{const p=prod(b.dataset.id);if(p){const e=C.logNewPod(S,Date.now(),p.id);save([mk(e.t)]);render();toast('Fresh pod. Fill it and wait 5 to 10 minutes before the first puff.',0,undoAdd('p',e))}},
  bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}const it={id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price,qty:1};addItem('b',it);render();toast('Logged '+eur(+p.price)+'.',0,undoAdd('b',it))},
  delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render();toast('Purchase removed.',0,undoDel('b',x))}},
- saveSettings:()=>{const s=st();const q=fromLocal($('#sQ').value),ps=fromLocal($('#sPS').value);if(q)s.quit=q;if(ps)S.core.plan.start=ps;
-  s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;if($('#sPM'))s.popMode=$('#sPM').value;if($('#sGI'))s.poison=$('#sGI').value;
-  save(['core']);nativePush();closeSheet();render();toast('Settings saved.')},
  exportCopy:()=>{const t=$('#bk');t.value=backupText();const done=()=>{markBackup();toast('Backup copied. Paste it into a note or an email to yourself.',4500)};
   try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();try{document.execCommand('copy');done()}catch(e){toast('Select the text below and copy it manually.')}})}catch(e){t.select();try{document.execCommand('copy');done()}catch(_){toast('Select the text below and copy it manually.')}}},
  exportDl:()=>{if(NATIVE){let ok=false;try{ok=ExhaleNative.saveFile('exhale-backup-'+dk(Date.now())+'.json',backupText())}catch(e){}if(ok){markBackup();toast('Backup file saved to Downloads.')}else toast('Couldn\'t save a file. Copy backup works too.');return}

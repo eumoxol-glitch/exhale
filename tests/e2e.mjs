@@ -51,7 +51,7 @@ async function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).toString().split('\n').slice(0, 12).join('\n     ')); }
 }
 async function restore(p, text) {
-  await p.click('[data-act=settings]');
+  await p.click('[data-act=backup]');
   await p.fill('#rs', text);
   await p.click('[data-act=restore]');
 }
@@ -121,7 +121,7 @@ await check('backup round trip restores the same data', async () => {
   await p.click('#pad');
   await p.click('[data-act=endSession]');
   await p.click('[data-act=closeSheet] >> nth=0');
-  await p.click('[data-act=settings]');
+  await p.click('[data-act=backup]');
   const text = await p.inputValue('#bk');
   const bk = JSON.parse(text);
   assert.equal(bk.app, 'exhale');
@@ -346,12 +346,12 @@ await check('themes: extras load only for the active theme, and leave again on s
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'candy');
   assert.ok(await p.evaluate(() => !!document.querySelector('link[data-theme-css=candy]').sheet), 'stylesheet in before the flip');
   await p.waitForSelector('#scene .sun', { state: 'attached' });
-  await p.waitForSelector('.start .skin svg', { state: 'attached' });
+  await p.waitForSelector('main .card .skin svg', { state: 'attached' });
   assert.ok(await p.evaluate(() => !!window.ExhaleThemes.candy.skins.start), 'candy skins loaded');
   assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(226, 76, 0)');
   await p.click('[data-act=theme][data-v=aero]');
   await p.waitForSelector('#scene .aur', { state: 'attached' });
-  await p.waitForSelector('.headline .orb .skin svg', { state: 'attached' });
+  await p.waitForSelector('main .card .skin svg', { state: 'attached' });
   assert.equal(await p.locator('link[data-theme-css=candy]').count(), 0);
   await p.click('[data-act=theme][data-v=main]');
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'main');
@@ -387,6 +387,7 @@ await check('motion: phone setting, Android animations off and the app setting a
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   await p.waitForFunction(() => document.documentElement.dataset.motion === 'full');
   await p.click('[data-act=settings]');
+  await p.click('[data-act=motionSheet]');
   await p.click('[data-act=motion][data-v=reduce]');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'reduce');
   await p.reload();
@@ -404,20 +405,24 @@ await check('motion: phone setting, Android animations off and the app setting a
   await q.context().close();
 });
 
-await check('urgent help: 112, 116 117 and the chosen poison centre as tel: links', async () => {
+await check('help: urgent row, 112, 116 117 and the chosen poison centre as tel: links', async () => {
   const p = await page();
   await p.click('[data-act=help]');
-  const hrefs = () => p.$$eval('#sheet details:first-of-type a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
-  assert.deepEqual([...new Set(await hrefs())], ['tel:112', 'tel:116117', 'tel:022819240']);
-  assert.match(await p.textContent('#sheet details:first-of-type'), /0228 19240, 24 hours/);
+  assert.equal(await p.textContent('#htitle'), 'Help');
+  const hrefs = () => p.$$eval('main a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
+  assert.deepEqual([...new Set(await hrefs())], ['tel:022819240', 'tel:08008313131', 'tel:112', 'tel:116117']);
+  assert.match(await p.textContent('main .urgent-top'), /Swallowed e-liquid\?[\s\S]*Bonn[\s\S]*24 h[\s\S]*0228 19240/);
+  await p.click('[data-act=urgentSheet]');
+  assert.match(await p.textContent('#sheet'), /If a pet swallows it, call a vet now/);
   await p.click('#sheet [data-act=closeSheet]');
-  await p.click('[data-act=settings]');
+  await p.click('[data-act=poisonSheet]');
   await p.selectOption('#sGI', 'muenchen');
-  await p.click('[data-act=saveSettings]');
-  await p.click('[data-act=help]');
+  await p.click('[data-act=poisonSave]');
   assert.ok((await hrefs()).includes('tel:08919240'));
-  assert.doesNotMatch(await p.textContent('#sheet details:first-of-type'), /24 hours/, 'only for confirmed centres');
+  assert.doesNotMatch(await p.textContent('main .urgent-top'), /24 h/, 'only for confirmed centres');
   assert.equal((await store(p)).core.set.poison, 'muenchen');
+  await p.click('[data-act=back]');
+  assert.equal(await p.getAttribute('main section', 'data-screen'), 'today');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
