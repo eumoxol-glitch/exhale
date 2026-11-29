@@ -370,7 +370,7 @@ main::-webkit-scrollbar{display:none}
 .sess-top{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-soft);min-height:22px;flex-wrap:wrap}
 .sess-top b{color:var(--ink);font-weight:600}
 .pad{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:14px;width:100%;text-align:left;padding:10px 0 4px;border-radius:18px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.cnt{font:600 104px/.82 var(--font-display);white-space:nowrap;letter-spacing:-.05em;color:var(--accent);font-variant-numeric:tabular-nums;height:86px;overflow:hidden;min-width:64px;position:relative}
+.cnt{font:600 104px/.82 var(--font-display);white-space:nowrap;letter-spacing:-.05em;color:var(--accent);font-variant-numeric:tabular-nums;overflow:visible;min-width:64px;position:relative;padding-bottom:.04em} /* no fixed height: Android text zoom scales the digits but not em or px heights */
 .cnt .n{display:inline-block}
 .of{font-size:17px;line-height:1.25;padding-bottom:2px;color:var(--ink)}
 .of span{display:block;color:var(--ink-soft);font-size:14px;margin-top:4px}
@@ -383,7 +383,7 @@ main::-webkit-scrollbar{display:none}
 .undo{display:block;height:48px;font-size:15px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-2);padding:0 2px;text-align:left}
 .undo:disabled{opacity:.45}
 .end{position:relative;width:100%;height:52px;padding:0 22px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line-2);font-size:16px;font-weight:600}
-.popout{font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;height:44px;text-align:left}
+.popout{font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;min-height:48px;text-align:left}
 .sos{position:relative;height:68px;border-radius:20px;background:var(--sos-bg);border:1.5px solid var(--sos-line);color:var(--sos-ink);display:flex;align-items:center;gap:14px;padding:0 20px;font-size:20px;font-weight:600;letter-spacing:-.01em;width:100%;text-align:left}
 .sos .ic{color:var(--sos);flex:none}
 .sos .chev{margin-left:auto;flex:none}
@@ -396,7 +396,7 @@ main::-webkit-scrollbar{display:none}
 @media (max-height:860px){
  .on .big{font-size:84px}
  .on .of span{display:none}
- .cnt{font-size:92px;height:76px}
+ .cnt{font-size:92px}
  .sess{padding-top:12px}
  .screen-today{gap:10px}
  :root[data-theme="main"] #app:not(.on) .big{font-size:min(150px,18dvh)}
@@ -412,7 +412,7 @@ main::-webkit-scrollbar{display:none}
 .tight1 .lbl{font-size:18px!important;padding-bottom:2px!important}
 .tight1 .sub{font-size:14px;margin-top:8px!important}
 .tight1 .sess-line,.tight1 .of span,.tight1 .strip{display:none}
-.tight3 .cnt{font-size:68px!important;height:56px!important}
+.tight3 .cnt{font-size:68px!important}
 .tight3 .sess{padding-top:10px!important;padding-bottom:6px!important}
 .tight3 .ticks{margin-top:8px}
 .tight3 .headline .sub{display:none}
@@ -460,6 +460,8 @@ main::-webkit-scrollbar{display:none}
 .btn.sm{min-height:var(--tap);padding:0 14px;border-radius:var(--r-sm);font-size:15px}
 .btn.tall{min-height:60px}
 .btn.danger{background:var(--danger-bg);color:var(--on-danger)}
+.btn.quiet{background:transparent;border:1.5px solid var(--line-2)} /* a fallback next to a richer control */
+.btn.link{background:transparent;font-weight:var(--fw-semi);color:var(--ink-soft)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:var(--tap);padding:0 14px;border-radius:var(--r-pill);background:var(--surface-2);font-size:15px;font-weight:var(--fw-semi);display:inline-flex;align-items:center}
 .chip[aria-pressed=true]{background:var(--calm-deep);color:var(--on-calm)}
@@ -545,10 +547,11 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 .breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:var(--grad-breath);border:2px solid var(--calm);transform:scale(.55);transition:transform 4s ease-in-out}
 .breath.in{transform:scale(1)}
 .full .acts{display:grid;gap:var(--gap);width:min(100%,360px)}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-bottom));transform:translateX(-50%) translateY(20px);background:var(--surface-toast);color:var(--ink);padding:14px 18px;border-radius:var(--r-lg);width:max-content;max-width:min(92vw,420px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
-.toast.show{opacity:1;transform:translateX(-50%)}
+/* full width with 16px margins, sitting over the row of small buttons above the tab bar */
+.toast{position:fixed;left:16px;right:16px;max-width:var(--content-max);margin:0 auto;bottom:calc(76px + var(--safe-bottom));transform:translateY(16px);background:var(--surface-toast);color:var(--ink);padding:12px 16px;min-height:52px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:left;display:flex;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:none}
 /* toast with an Undo button, 6 s (see toast() and undoable()) */
-.toast-undo{display:none;min-height:var(--tap);margin:-10px -6px -10px 10px;padding:0 10px;color:var(--accent);font-weight:var(--fw-bold)}
+.toast-undo{display:none;min-height:48px;margin-left:auto!important;margin:-10px -6px -10px 10px;padding:0 10px;color:var(--accent);font-weight:var(--fw-bold)}
 .toast.undo{display:flex;align-items:center;gap:4px;text-align:left}.toast.undo .toast-undo{display:inline-flex;align-items:center}
 .toast.show.undo{pointer-events:auto}
 
@@ -1442,7 +1445,7 @@ function rFree(){
  '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on. A slip costs one day, never the whole run.</p>')+'</div>'+
  '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Craving SOS is on Today.</span></p></div>'}
 /* I smoked one: confirm first (slide, or the Log it button), then it is logged at once and the details are optional. */
-function slipAsk(){openSheet('<h2>Log 1 cigarette?</h2><p class="mut">Nothing is logged until you slide or tap Log it.</p><div class="cslide" id="cslide"></div><div class="stack2 mt-3"><button class="btn pri wide" data-act="slipGo">Log it</button><button class="btn ghost wide" data-act="closeSheet">Cancel</button></div>');buildSlide($('#cslide'),'slide to log one',slipGo)}
+function slipAsk(){openSheet('<h2>Log 1 cigarette?</h2><p class="mut">Nothing is logged until you slide or tap Log it.</p><div class="cslide" id="cslide"></div><div class="stack2 mt-3"><button class="btn quiet wide" data-act="slipGo">Log it</button><button class="btn link wide" data-act="closeSheet">Cancel</button></div>');requestAnimationFrame(()=>buildSlide($('#cslide'),'slide to log one',slipGo))}
 let slipId='';
 function slipGo(){const x=C.logSlip(S,Date.now(),{});slipId=x.id;save([mk(x.t)]);render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x));slipSheet()}
 function slipSheet(){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet('<h2>Thanks for logging it.</h2><p class="mut">One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Notice what led there, and carry on. Your smoke-free days stay.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Skip</button><button class="btn pri" data-act="slipSave">Save</button></div>')}

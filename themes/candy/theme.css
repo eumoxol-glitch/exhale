@@ -80,3 +80,5 @@
 :root[data-theme="candy"] .cslide .slab{color:#f0dcd2;font-weight:900}
 :root[data-theme="candy"] .cslide .knob{background:none;color:#2a0800}
 :root[data-theme="candy"] .sheet h2,:root[data-theme="candy"] .card h2{font-weight:900}
+/* UX review fixes (1.0.6): Log it is a quiet button; Aero sheets opaque; darker unselected pod in Aero */
+:root[data-theme="candy"] .btn.quiet{background:linear-gradient(#fff,#fbf3ec);border:1.3px solid #d8c3b3;color:#3a1606;box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(160,96,58,.2)}

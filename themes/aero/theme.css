@@ -36,7 +36,7 @@
 :root[data-theme="aero"] .sess{background:none;border:0}
 :root[data-theme="aero"] .sess-top{color:#2f5d5c;font-weight:600;font-size:16px}
 :root[data-theme="aero"] .sess-top b{color:#06343a;font-weight:700}
-:root[data-theme="aero"] .cnt{color:#0d5a1a;font-weight:700;font-size:108px;height:90px;text-shadow:0 1px 0 #fff,0 0 18px rgba(255,255,255,.9)}
+:root[data-theme="aero"] .cnt{color:#0d5a1a;font-weight:700;font-size:108px;text-shadow:0 1px 0 #fff,0 0 18px rgba(255,255,255,.9)}
 :root[data-theme="aero"] .of{font-weight:600;font-size:18px}
 :root[data-theme="aero"] .of span{font-size:15px}
 :root[data-theme="aero"] .ticks i{height:9px;border-radius:5px;background:linear-gradient(#d8ff7a,#6cc400 55%,#3f9a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 6px rgba(160,255,80,.6)}
@@ -91,3 +91,7 @@
 :root[data-theme="aero"] .cslide{background:none;border:0}
 :root[data-theme="aero"] .cslide .slab{color:#d8efe8}
 :root[data-theme="aero"] .cslide .knob{background:none;color:#123800}
+/* UX review fixes (1.0.6): Log it is a quiet button; Aero sheets opaque; darker unselected pod in Aero */
+:root[data-theme="aero"] .btn.quiet{background:linear-gradient(#fff,#e8fff8);border:1.5px solid #fff;color:#06343a;box-shadow:0 2px 6px rgba(0,60,60,.2)}
+:root[data-theme="aero"] .sheet{background:#f0fffa}
+:root[data-theme="aero"] .pod{color:#123634}:root[data-theme="aero"] .pod small{color:#123634}
