@@ -7,6 +7,8 @@ plugins {
 val webAssets = layout.buildDirectory.dir("generated/web")
 val copyWeb by tasks.registering(Copy::class) {
     from(rootDir.resolve("web")) { into("web") }
+    // the real app, so the Today tests measure what ships (index.html, themes, fonts from the repo root)
+    from(rootDir.parentFile) { include("index.html", "themes/**", "fonts/*.woff2"); into("web/app") }
     into(webAssets)
 }
 
@@ -18,8 +20,8 @@ android {
         applicationId = "app.exhale.perftest"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1"
+        versionCode = 2
+        versionName = "2"
     }
 
     buildTypes {

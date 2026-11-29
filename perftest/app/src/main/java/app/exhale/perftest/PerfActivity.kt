@@ -75,6 +75,7 @@ class PerfActivity : Activity() {
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         val w = WebView(this)
         w.settings.javaScriptEnabled = true
+        w.settings.domStorageEnabled = true // the Today tests seed the app's state in localStorage
         w.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
@@ -221,7 +222,7 @@ class PerfActivity : Activity() {
         val wv = try { WebView.getCurrentWebViewPackage()?.versionName } catch (e: Exception) { null }
         val dm = resources.displayMetrics
         val text = buildString {
-            append("Exhale perf test 1\n")
+            append("Exhale perf test 2 (Today = the real app build)\n")
             append("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), WebView $wv\n")
             append(String.format(Locale.US, "screen %dx%d, density %.2f, refresh %.0f Hz, cores %d\n", dm.widthPixels, dm.heightPixels, dm.density, refresh, Runtime.getRuntime().availableProcessors()))
             for (l in lines) append(l).append('\n')
