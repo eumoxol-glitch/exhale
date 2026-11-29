@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exhale perf test</title>
+<style>
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+html,body{margin:0;height:100%;overflow:hidden;font:16px system-ui,sans-serif;color:#123}
+#hud{position:fixed;left:8px;bottom:8px;z-index:99;background:#000a;color:#fff;font:12px monospace;padding:4px 6px;border-radius:6px;white-space:pre}
+.bgimg{position:fixed;inset:0;background:var(--bgimg) center/cover}
+iframe.full{position:fixed;inset:0;width:100%;height:100%;border:0}
+.scroller{position:absolute;left:0;right:0;top:0;padding:16px;animation:scroll 6s linear infinite alternate}
+@keyframes scroll{to{transform:translateY(-900px)}}
+.glass{height:150px;margin:0 0 16px;border-radius:22px;padding:16px;color:#0b2a40;font-weight:600;
+ background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);box-shadow:0 8px 24px rgba(0,40,60,.18),inset 0 1px 0 rgba(255,255,255,.7)}
+.glass.bf{-webkit-backdrop-filter:blur(var(--blur,18px)) saturate(160%);backdrop-filter:blur(var(--blur,18px)) saturate(160%)}
+.glass.fake{background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,.28)),var(--blurred) center/cover fixed}
+.navbar{position:fixed;left:0;right:0;bottom:0;height:76px;background:rgba(255,255,255,.3);border-top:1px solid rgba(255,255,255,.6)}
+.navbar.bf{-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+
+/* candy plastic, CSS only */
+.candybg{position:fixed;inset:0;background:linear-gradient(180deg,#fff6ee,#ffe1c9)}
+.grid{position:absolute;inset:24px 16px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:start}
+.pill{height:64px;border-radius:999px;position:relative;border:0;font:800 20px system-ui;color:#fff;text-shadow:0 1px 0 #a0300a;
+ background:radial-gradient(120% 90% at 50% 110%,#ffb36b 0,#ff7a1a 45%,#d9420f 100%);
+ box-shadow:inset 0 -6px 10px rgba(120,20,0,.35),inset 0 2px 1px rgba(255,255,255,.8),0 6px 14px rgba(150,40,0,.35),0 0 0 3px #fff,0 0 0 4px #e8b89a;
+ transition:transform .12s cubic-bezier(.3,1.6,.5,1)}
+.pill::before{content:"";position:absolute;left:8%;right:8%;top:4px;height:45%;border-radius:999px;background:linear-gradient(#fffe,#fff0)}
+.pill.down{transform:scale(.94,.9)}
+.orb{width:150px;height:150px;border-radius:50%;position:relative;justify-self:center;
+ background:radial-gradient(circle at 50% 120%,#ffd0a0,#ff6a13 45%,#a8270a 90%);
+ box-shadow:inset 0 -14px 24px rgba(90,10,0,.45),inset 0 6px 10px rgba(255,255,255,.5),0 14px 30px rgba(150,40,0,.4)}
+.orb::before{content:"";position:absolute;left:18%;right:18%;top:6%;height:42%;border-radius:50%;background:linear-gradient(#ffffffee,#fff0)}
+.orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 80%,#fff6,#fff0 30%)}
+.chrome{height:44px;border-radius:12px;grid-column:span 2;
+ background:linear-gradient(180deg,#fdfdfd 0,#d7dbe0 45%,#a9b0b8 50%,#e6e9ec 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #7d858e,0 2px 4px #0003}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+
+/* moving wave, CSS: SVG ribbons translated on the compositor */
+.wavebg{position:fixed;inset:0;background:linear-gradient(160deg,#ff9a4d,#ff4f6d 55%,#8b3fd1)}
+.ribbon{position:fixed;left:0;width:200%;height:60%;top:20%;opacity:.5;animation:slide linear infinite;will-change:transform}
+@keyframes slide{to{transform:translateX(-50%)}}
+canvas.full{position:fixed;inset:0;width:100%;height:100%}
+
+/* iridescence */
+.dew{width:120px;height:120px;border-radius:50%;position:relative;overflow:hidden;justify-self:center;
+ background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.05) 55%,rgba(255,255,255,.35) 70%,rgba(255,255,255,.75) 100%);
+ box-shadow:0 10px 24px rgba(0,60,40,.25)}
+.dew .film{position:absolute;inset:-20%;border-radius:50%;opacity:.55;mix-blend-mode:screen;
+ background:conic-gradient(from 0deg,#ff6ec7,#ffd36e,#6effa0,#6ed8ff,#a46eff,#ff6ec7)}
+.dew.rot .film{animation:spin 8s linear infinite;will-change:transform}
+@keyframes spin{to{transform:rotate(1turn)}}
+.dew.prop .film{inset:0;background:conic-gradient(from var(--a),#ff6ec7,#ffd36e,#6effa0,#6ed8ff,#a46eff,#ff6ec7);animation:ang 8s linear infinite}
+@keyframes ang{to{--a:360deg}}
+.dew::before{content:"";position:absolute;left:20%;top:8%;width:38%;height:26%;border-radius:50%;background:radial-gradient(#fffe,#fff0 70%);transform:rotate(-25deg);z-index:2}
+.dew .mask{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,transparent 58%,#000 100%);mix-blend-mode:normal;opacity:0}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud">…</div>
+<script>
+const q=new URLSearchParams(location.search),T=q.get('t')||'idle',DUR=+(q.get('dur')||6000),stage=document.getElementById('stage');
+const h=(html)=>{stage.insertAdjacentHTML('beforeend',html)};
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+let custom=null; // optional per-frame work for canvas/webgl tests
+
+const tests={
+ idle(){h('<div class="candybg"></div><div class="grid"><button class="pill">Start</button></div>')},
+ // frosted glass: cards scroll over a fixed photo, backdrop-filter, plus a blurred nav bar
+ 'glass-bf'(){h('<div class="bgimg"></div><div class="scroller">'+rep(12,i=>'<div class="glass bf">Card '+i+'</div>')+'</div><div class="navbar bf"></div>')},
+ 'glass-bf-static'(){h('<div class="bgimg"></div><div class="scroller" style="animation:none">'+rep(5,i=>'<div class="glass bf">Card '+i+'</div>')+'</div><div class="navbar bf"></div><div class="grid" style="top:auto;bottom:90px"><button class="pill pulse">Pulse</button></div>')},
+ 'glass-bf-big'(){document.documentElement.style.setProperty('--blur','40px');tests['glass-bf']()},
+ // the approved Today design, in a full-screen frame, session running (its own animations on)
+ 'today-main'(){return today('main')},'today-candy'(){return today('candy')},'today-aero'(){return today('aero')},
+ 'glass-none'(){h('<div class="bgimg"></div><div class="scroller">'+rep(12,i=>'<div class="glass" style="background:rgba(255,255,255,.6)">Card '+i+'</div>')+'</div><div class="navbar" style="background:#fffb"></div>')},
+ // candy plastic + chrome with layered gradients; one pulsing orb, buttons pressed in turn
+ 'candy-css'(){h('<div class="candybg"></div><div class="grid"><div class="orb pulse"></div><div class="orb"></div>'+rep(6,i=>'<button class="pill">'+(i+1)*7+'</button>')+'<div class="chrome"></div></div>');pressLoop()},
+ // the same look drawn with inline SVG filters (specular lighting, blurred inner shadow)
+ 'candy-svg'(){const orb=(p)=>'<svg width="150" height="150" viewBox="0 0 150 150" style="justify-self:center" class="'+p+'"><defs><radialGradient id="cg'+p+'" cx=".5" cy="1.1" r=".9"><stop offset="0" stop-color="#ffd0a0"/><stop offset=".45" stop-color="#ff6a13"/><stop offset=".9" stop-color="#a8270a"/></radialGradient>'+
+   '<filter id="gl'+p+'" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/><feSpecularLighting in="b" surfaceScale="6" specularConstant="1" specularExponent="28" lighting-color="#fff" result="s"><fePointLight x="50" y="-40" z="120"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".9"/></filter></defs>'+
+   '<circle cx="75" cy="75" r="70" fill="url(#cg'+p+')" filter="url(#gl'+p+')"/></svg>';
+  const pill=i=>'<svg height="64" viewBox="0 0 160 64" preserveAspectRatio="none" style="width:100%"><defs><filter id="pf'+i+'"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/><feSpecularLighting in="b" surfaceScale="4" specularExponent="20" lighting-color="#fff" result="s"><feDistantLight azimuth="270" elevation="55"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".8"/></filter></defs><rect x="2" y="2" width="156" height="60" rx="30" fill="#ff7a1a" filter="url(#pf'+i+')"/><text x="80" y="41" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">'+(i+1)*7+'</text></svg>';
+  h('<div class="candybg"></div><div class="grid">'+orb('pulse')+orb('b')+rep(6,pill)+'<div class="chrome"></div></div>')},
+ // the same SVG, but the light moves every frame (worst case: filter re-rasterised each frame)
+ 'candy-svg-live'(){tests['candy-svg']();const ls=[...document.querySelectorAll('fePointLight')];custom=t=>{for(const l of ls)l.setAttribute('x',75+60*Math.sin(t/700))}},
+ // XMB-style wave: three SVG ribbons, compositor translate only
+ 'wave-css'(){const rib=(d,c,s)=>'<svg class="ribbon" style="animation-duration:'+s+'s" viewBox="0 0 2000 600" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="60" stroke-linecap="round"/></svg>';
+  const path=(a,o)=>{let d='M0 '+(300+o);for(let x=0;x<=2000;x+=50)d+=' L'+x+' '+(300+o+a*Math.sin(x/1000*2*Math.PI*2));return d};
+  h('<div class="wavebg"></div>'+rib(path(90,0),'#fff6',24)+rib(path(70,40),'#ffe0f0',32)+rib(path(110,-30),'#fff3',40))},
+ // the same wave in canvas 2D, redrawn every frame at CSS-pixel resolution, capped at 30 fps
+ 'wave-canvas'(){h('<div class="wavebg"></div><canvas class="full" id="cv"></canvas>');const c=document.getElementById('cv'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  let last=0;custom=t=>{if(t-last<32)return;last=t;x.clearRect(0,0,c.width,c.height);
+   for(let k=0;k<3;k++){x.beginPath();for(let px=0;px<=c.width;px+=6){const y=c.height*.5+(60+k*25)*Math.sin(px/c.width*Math.PI*2*(1+k*.3)+t/(1500+k*700))+k*30;px?x.lineTo(px,y):x.moveTo(px,y)}
+    x.lineWidth=40-k*8;x.strokeStyle='rgba(255,255,255,'+(.35-k*.08)+')';x.lineCap='round';x.stroke()}}},
+ // the same wave as a WebGL fragment shader at half resolution, 30 fps
+ 'wave-gl'(){glTest(`float wave(vec2 p,float f,float ph,float a){return a*sin(p.x*f+u_t*ph);}
+  void main(){vec2 p=gl_FragCoord.xy/u_r;vec3 base=mix(vec3(1.,.6,.3),vec3(.55,.25,.82),p.x*.6+p.y*.4);
+   float c=0.;for(int i=0;i<4;i++){float fi=float(i);float y=.5+wave(p,6.28*(1.+fi*.3),.4+fi*.13,.08+fi*.02)+fi*.03;float d=abs(p.y-y);c+=smoothstep(.06,.0,d)*(.35-fi*.06)+smoothstep(.25,.0,d)*.05;}
+   gl_FragColor=vec4(base+c,1.);}`,.5,30)},
+ // soap-film orbs: conic gradient layer rotated on the compositor (cheap path)
+ 'irid-rot'(){h('<div class="bgimg" style="filter:saturate(1.2)"></div><div class="grid">'+rep(10,()=>'<div class="dew rot"><div class="film"></div></div>').replace(/<\/div><\/div>/g,'</div></div>')+'</div>')},
+ // soap film via an animated @property angle (repaints the gradient each frame)
+ 'irid-prop'(){h('<div class="bgimg" style="filter:saturate(1.2)"></div><div class="grid">'+rep(10,()=>'<div class="dew prop"><div class="film"></div></div>')+'</div>')},
+ // thin-film shader in WebGL, one canvas behind 10 orb positions
+ 'irid-gl'(){glTest(`void main(){vec2 p=gl_FragCoord.xy/u_r;vec2 g=fract(p*vec2(2.,5.))-.5;g.x*=u_r.x/u_r.y*2./5.;float r=length(g)*2.6;
+   vec3 bg=mix(vec3(.75,.92,1.),vec3(.6,.88,.45),p.y<.3?1.-p.y/.3:0.);if(r>1.){gl_FragColor=vec4(bg,1.);return;}
+   float th=(1.-r*r)*1.2+.25*sin(u_t*.6+g.x*4.+g.y*3.);vec3 film=.5+.5*cos(6.28*(th*vec3(1.,1.15,1.3)+vec3(0.,.33,.67)));
+   float rim=smoothstep(.6,1.,r);vec3 col=mix(bg,film,.25+.55*rim);col+=pow(max(0.,1.-length(g-vec2(-.12,.16))*5.),3.)*.9;gl_FragColor=vec4(col,1.);}`,.5,30)},
+};
+function today(th){h('<iframe class="full" src="today.html?theme='+th+'&state=on&puffs=4"></iframe>');return new Promise(r=>setTimeout(r,1500))}
+/* A busy picture to put glass over: sky, sun, hills, grass, towers. Drawn here so the app ships no photo. */
+async function makeBg(){const w=Math.round(innerWidth*1.5),hh=Math.round(innerHeight*1.5),c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d');
+ let g=x.createLinearGradient(0,0,0,hh);g.addColorStop(0,'#3aa8f0');g.addColorStop(.55,'#bfe9fb');g.addColorStop(.56,'#7ccf4a');g.addColorStop(1,'#2f8f2a');x.fillStyle=g;x.fillRect(0,0,w,hh);
+ g=x.createRadialGradient(w*.75,hh*.15,0,w*.75,hh*.15,w*.4);g.addColorStop(0,'#fffbe0');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,w,hh);
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let i=0;i<14;i++){const bw=w*(.04+rnd()*.06),bh=hh*(.12+rnd()*.25),bx=rnd()*w;x.fillStyle='hsl('+(195+rnd()*30)+',60%,'+(55+rnd()*25)+'%)';x.fillRect(bx,hh*.56-bh,bw,bh);
+  x.fillStyle='#fff6';for(let y=hh*.56-bh+8;y<hh*.56-6;y+=14)x.fillRect(bx+4,y,bw-8,5)}
+ for(let k=0;k<3;k++){x.beginPath();x.moveTo(0,hh);for(let px=0;px<=w;px+=20)x.lineTo(px,hh*(.6+k*.1)+30*Math.sin(px/w*6+k*2));x.lineTo(w,hh);x.fillStyle=['#8fdc5a','#5fbf3a','#3f9f2a'][k];x.fill()}
+ for(let i=0;i<60;i++){x.fillStyle='hsla('+(rnd()*360)+',90%,70%,.8)';x.beginPath();x.arc(rnd()*w,hh*(.7+rnd()*.3),3+rnd()*8,0,7);x.fill()}
+ const url=URL.createObjectURL(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)));document.documentElement.style.setProperty('--bgimg','url('+url+')')}
+function pressLoop(){const ps=[...document.querySelectorAll('.pill')];let i=0;setInterval(()=>{ps.forEach(p=>p.classList.remove('down'));ps[i++%ps.length].classList.add('down')},180)}
+function glTest(fs,scale,fps){h('<canvas class="full" id="gl"></canvas>');const c=document.getElementById('gl');c.width=Math.round(innerWidth*devicePixelRatio*scale);c.height=Math.round(innerHeight*devicePixelRatio*scale);
+ const g=c.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'});if(!g){window.__result={test:T,error:'no webgl'};return}
+ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o};
+ const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,'precision mediump float;uniform float u_t;uniform vec2 u_r;'+fs));g.linkProgram(pr);g.useProgram(pr);
+ const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+ const ut=g.getUniformLocation(pr,'u_t'),ur=g.getUniformLocation(pr,'u_r');g.viewport(0,0,c.width,c.height);let last=-1e9;
+ custom=t=>{if(t-last<1000/fps-2)return;last=t;g.uniform1f(ut,t/1000);g.uniform2f(ur,c.width,c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4)}}
+
+(async()=>{await makeBg();await tests[T]();await new Promise(r=>setTimeout(r,800));
+ try{window.Perf&&Perf.start()}catch(e){}
+ const d=[];let prev=performance.now(),t0=prev;
+ await new Promise(r=>{const f=t=>{if(custom)try{custom(t)}catch(e){window.__err=String(e)};d.push(t-prev);prev=t;if(t-t0<DUR)requestAnimationFrame(f);else r()};requestAnimationFrame(f)});window.__frames=d;
+ d.shift();const s=[...d].sort((a,b)=>a-b),pc=p=>+s[Math.min(s.length-1,Math.floor(s.length*p))].toFixed(1);
+ window.__result={test:T,frames:d.length,fps:+(d.length/(DUR/1000)).toFixed(1),p50:pc(.5),p95:pc(.95),p99:pc(.99),max:+s[s.length-1].toFixed(1),jank:d.filter(x=>x>pc(.5)*1.5).length,prep:window.__prep,dpr:devicePixelRatio,w:innerWidth,h:innerHeight,
+  bf:CSS.supports('backdrop-filter','blur(2px)'),ua:navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0]};
+ document.getElementById('hud').textContent=JSON.stringify(window.__result).replace(/,/g,'\n');
+ try{window.Perf&&Perf.done(JSON.stringify(window.__result))}catch(e){}
+})();
+</script>
+</body>
+</html>
