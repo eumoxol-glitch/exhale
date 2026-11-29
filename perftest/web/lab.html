@@ -112,7 +112,7 @@ const tests={
 };
 /* The real app (bundled from the repo) in a full-screen frame: theme set, a session running with 4 puffs. */
 function today(th){const now=Date.now();try{localStorage.setItem('exhale.v1',JSON.stringify({core:{v:2,set:{theme:th,quit:now-12*864e5,lastOpen:now}},months:{}}));
- localStorage.setItem('exhale.tab','today');localStorage.setItem('exhale.active',JSON.stringify({t:now-240000,puffs:[1,2,3,4].map(i=>({t:now-200000+i*20000,d:0})),prod:'',warned:false,snooze:0,alerted:false}))}catch(e){}
+ localStorage.setItem('exhale.tab','today');const d=new Date();localStorage.setItem('exhale.ckLater',d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));localStorage.setItem('exhale.active',JSON.stringify({t:now-240000,puffs:[1,2,3,4].map(i=>({t:now-200000+i*20000,d:0})),prod:'',warned:false,snooze:0,alerted:false}))}catch(e){}
  h('<iframe class="full" src="app/index.html"></iframe>');return new Promise(r=>setTimeout(r,2500))}
 /* A busy picture to put glass over: sky, sun, hills, grass, towers. Drawn here so the app ships no photo. */
 async function makeBg(){const w=Math.round(innerWidth*1.5),hh=Math.round(innerHeight*1.5),c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d');

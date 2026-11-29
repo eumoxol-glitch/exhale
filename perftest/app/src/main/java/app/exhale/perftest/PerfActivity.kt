@@ -222,7 +222,7 @@ class PerfActivity : Activity() {
         val wv = try { WebView.getCurrentWebViewPackage()?.versionName } catch (e: Exception) { null }
         val dm = resources.displayMetrics
         val text = buildString {
-            append("Exhale perf test 2 (Today = the real app build)\n")
+            append("Exhale perf test 3 (Today = the real app build)\n")
             append("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), WebView $wv\n")
             append(String.format(Locale.US, "screen %dx%d, density %.2f, refresh %.0f Hz, cores %d\n", dm.widthPixels, dm.heightPixels, dm.density, refresh, Runtime.getRuntime().availableProcessors()))
             for (l in lines) append(l).append('\n')
