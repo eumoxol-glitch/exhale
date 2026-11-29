@@ -374,6 +374,8 @@ main::-webkit-scrollbar{display:none}
 .card.ckin{padding:12px 16px}.ckin .head{margin-bottom:2px}.ckin .ckrow1{min-height:48px;border-top:0}
 .ckin .ckurge{border-top:1px solid var(--line);padding-top:8px;font-size:16px}.ckin .urge button{height:48px}.ckin .urge-l{font-size:14px}
 .ckflags{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.ckflags .chip2{height:48px;width:100%;padding:0 8px}
+/* on: a tick before the label, so the state never depends on colour alone */
+.ckflag[aria-pressed=true] .lay::before{content:"";display:inline-block;width:5px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-2px);margin-right:8px}
 .ckin .acts{margin-top:10px}.ckin .acts .btns,.ckin .acts .btnp{height:52px}
 .sheet .ckform .ckrow1{border-top:0}
 /* large text: the check-in collapses to one row that opens the same questions in a sheet */
@@ -1298,7 +1300,7 @@ function ckDay(){const now=Date.now(),h=st().checkinHour||4;return dk(now-h*36e5
 function ckDue(){const day=ckDay();if(C.keyTs(day)+DAY<=st().quit)return false;let later='';try{later=localStorage.getItem(CK_LATER)||''}catch(e){}
  return later!==dk(Date.now())&&!all('k').some(k=>k.day===day)}
 /* The questions, used in the card and (when large text needs the room) in a sheet. */
-function ckinForm(){const day=ckDay(),chip=(f,lbl)=>'<button class="chip2 ckflag" data-act="ckFlag" data-f="'+f+'" aria-pressed="false"><div class="skin" data-skin="chip"></div><span class="lay">'+lbl+'</span></button>';
+function ckinForm(){const day=ckDay(),chip=(f,lbl)=>'<button class="chip2 ckflag" data-act="ckFlag" data-f="'+f+'" aria-label="'+lbl+'" aria-pressed="false"><div class="skin" data-skin="chip"></div><span class="lay">'+lbl+'</span></button>';
  return '<div class="ckform"><div class="yn ckrow1"><span>Cigarettes</span><div class="stepper"><button data-act="ckCig" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output class="ckN">'+all('x').filter(x=>dk(x.t)===day).length+'</output><button data-act="ckCig" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
   '<div class="ckurge"><span>Urge to smoke</span><div class="urge ckUrge" role="group">'+[0,1,2,3,4,5].map(n=>'<button data-act="ckPick" aria-pressed="false" data-v="'+n+'"><div class="skin" data-skin="urgeb"></div><span class="lay">'+n+'</span></button>').join('')+'</div>'+
   '<div class="urge-l"><span>0 none</span><span>2 moderate</span><span>5 extremely strong</span></div></div>'+

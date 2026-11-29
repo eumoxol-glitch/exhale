@@ -562,7 +562,9 @@ await check('check-in card: shown until saved, no urge preselected, cigarettes b
   assert.ok(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-open')));
   assert.equal(await p.evaluate(() => document.querySelector('.start').getBoundingClientRect().height), 64);
   await p.click('[data-act=ckCig][data-v="1"]');
+  assert.equal(await p.getAttribute('.ckin .ckflag[data-f=stress]', 'aria-label'), 'Stressful day');
   await p.click('.ckin .ckflag[data-f=stress]');
+  assert.equal(await p.getAttribute('.ckin .ckflag[data-f=stress]', 'aria-pressed'), 'true');
   await p.click('[data-act=ckSave]');
   const S = await store(p), k = list(S, 'k')[0];
   assert.equal(k.cigs, 1); assert.equal(k.urge, null, 'empty urge saves as not answered'); assert.equal(k.stress, true); assert.equal(k.close, false);
