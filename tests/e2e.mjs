@@ -40,7 +40,9 @@ async function page(init) {
   p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) p.errs.push(m.text()); });
-  if (init) await p.addInitScript(init.fn, init.arg);
+  // the daily check-in card is answered "Not now" unless a test is about it
+  if (!(init && init.checkin)) await p.addInitScript(() => { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); localStorage.setItem('exhale.ckLater', k); });
+  if (init && init.fn) await p.addInitScript(init.fn, init.arg);
   await p.goto(url);
   return p;
 }
@@ -546,6 +548,30 @@ await check('kit: pod tiles, stock count, refill log with remove and undo', asyn
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 'r').length, 1);
   assert.match(await p.textContent('main .foot'), /out of reach of children/);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('check-in card: shown until saved, no urge preselected, cigarettes become slips, Start is a bar meanwhile', async () => {
+  const p = await page({ checkin: true });
+  assert.equal(await p.locator('.ckin').count(), 1);
+  assert.equal(await p.locator('#ckUrge [aria-pressed=true]').count(), 0, 'no urge default');
+  assert.ok(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-open')));
+  assert.equal(await p.evaluate(() => document.querySelector('.start').getBoundingClientRect().height), 64);
+  await p.click('[data-act=ckCig][data-v="1"]');
+  await p.click('.ckin [data-f=stress] [data-v="1"]');
+  await p.click('[data-act=ckSave]');
+  const S = await store(p), k = list(S, 'k')[0];
+  assert.equal(k.cigs, 1); assert.equal(k.urge, null, 'empty urge saves as not answered'); assert.equal(k.stress, true); assert.equal(k.close, false);
+  assert.equal(list(S, 'x').length, 1);
+  assert.ok(list(S, 'x')[0].unknownTime);
+  assert.equal(await p.locator('.ckin').count(), 0);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'k').length, 0);
+  assert.equal(list(await store(p), 'x').length, 0);
+  await p.click('[data-act=ckLater]');
+  await p.reload();
+  assert.equal(await p.locator('.ckin').count(), 0, 'Not now holds for the day');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });

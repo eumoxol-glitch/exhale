@@ -369,6 +369,8 @@ main::-webkit-scrollbar{display:none}
 .start .s{font-size:15px;margin-top:8px;opacity:.78;font-weight:500}
 .start .go{position:absolute;right:20px;top:20px;width:52px;height:52px;border-radius:50%;background:rgba(27,12,0,.14);display:grid;place-items:center}
 .on .idle{display:none!important}
+/* while the check-in card is open, Start is a 64px bar so SOS and the small buttons stay above the tabs */
+#app.ckin-open .start{height:64px!important;justify-content:center;padding:0 24px!important}#app.ckin-open .start .s{display:none}#app.ckin-open .start .go{top:8px!important;bottom:auto!important;right:10px!important;width:48px!important;height:48px!important}
 .sess{position:relative;border-radius:28px;background:var(--surface-1);border:1px solid var(--line);padding:16px 18px 12px}
 .sess-top{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-soft);min-height:22px;flex-wrap:wrap}
 .sess-top b{color:var(--ink);font-weight:600}
@@ -1270,7 +1272,7 @@ let tabBack='today';
 function render(){
  if(!SCREENS[tab])tab='today';
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
- $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('sub-screen',!!SUB[tab]);$('#htitle').textContent=SUB[tab]||'';
+ $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('ckin-open',tab==='today'&&ckDue());$('#app').classList.toggle('sub-screen',!!SUB[tab]);$('#htitle').textContent=SUB[tab]||'';
  $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
  tick();setSync();renderSkins();fit()}
 
@@ -1281,6 +1283,19 @@ function podLabel(l){const o=C.parseOhm(l.pod);return o!=null?esc(String(o))+' <
 const ICON_PLAY='<svg class="lay play" width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 const ICON_WAVES='<svg class="ic lay" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10c3-3 6-3 9 0s6 3 9 0M3 16c3-3 6-3 9 0s6 3 9 0M3 22c3-3 6-3 9 0"/></svg>';
 const ICON_CHEV='<svg class="chev lay" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+/* Daily check-in about yesterday (the day starts at the check-in hour). Shown on Today until saved or "Not now" (for the
+   rest of the day); not during a session, and not before the quit date. */
+const CK_LATER='exhale.ckLater';
+function ckDay(){const now=Date.now(),h=st().checkinHour||4;return dk(now-h*36e5-DAY)}
+function ckDue(){if(A)return false;const day=ckDay();if(C.keyTs(day)+DAY<=st().quit)return false;let later='';try{later=localStorage.getItem(CK_LATER)||''}catch(e){}
+ return later!==dk(Date.now())&&!all('k').some(k=>k.day===day)}
+function ckinCard(){if(!ckDue())return '';const yn=(f,lbl)=>'<div class="yn"><span>'+lbl+'</span><div class="two" data-f="'+f+'">'+PILL('Yes','ckPick',false,' data-v="1"')+PILL('No','ckPick',true,' data-v="0"')+'</div></div>';
+ return CARD('<div class="head"><div class="kicker" style="margin:0">Yesterday</div><small>about 10 seconds</small></div>'+
+  '<div class="yn" style="border-top:0"><span>Cigarettes</span><div class="stepper"><button data-act="ckCig" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output id="ckN">'+all('x').filter(x=>dk(x.t)===ckDay()).length+'</output><button data-act="ckCig" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
+  '<div style="border-top:1px solid var(--line);padding-top:10px"><span style="font-size:16px">Urge to smoke</span><div class="urge" role="group" id="ckUrge">'+[0,1,2,3,4,5].map(n=>'<button data-act="ckPick" aria-pressed="false" data-v="'+n+'"><div class="skin" data-skin="urgeb"></div><span class="lay">'+n+'</span></button>').join('')+'</div>'+
+  '<div class="urge-l"><span>0 none</span><span>2 moderate</span><span>5 extremely strong</span></div></div>'+
+  yn('stress','Stressful day')+yn('close','Nearly smoked')+
+  '<div class="acts">'+BS('Not now','ckLater')+BP('Save','ckSave')+'</div>','ckin')}
 function rToday(){
  const s=st(),now=Date.now(),f=C.smokeFreeSummary(S,now),liq=liquids(),cur=prod(A?A.prod:s.cur)||liq[0],td=dayStats(dk(now));
  const last=td.list.reduce((m,x)=>Math.max(m,x.t),0),lc=f.lastCigaretteDaysAgo,d=f.days;
@@ -1296,6 +1311,7 @@ function rToday(){
   (canFloat()||canNotif()?'<button class="popout" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button>':'')+'</div></div></section>':'';
  return '<section class="headline" aria-label="'+d+' smoke-free '+(d===1?'day':'days')+'"><div class="orb"><div class="skin" data-skin="orb"></div><div class="big lay"><span class="n" id="days">'+d+'</span></div></div>'+
   '<div class="lblwrap"><div class="lbl">smoke-free <br>'+(d===1?'day':'days')+'</div><p class="sub">'+sub+'</p></div></section>'+
+  ckinCard()+
   '<button class="strip" data-act="tab" data-t="progress"><span>'+(td.n?'<b>'+td.n+(td.n===1?' session':' sessions')+'</b> today<span class="sep">·</span>last '+hm(last):'No sessions yet today')+'</span>'+ICON_CHEV+'</button>'+
   '<div class="console" id="console"><div class="glass"></div><div class="skin" data-skin="console"></div>'+pods+
   (A?'':'<button class="start press idle lay" data-act="start"><div class="skin" data-skin="start"></div><span class="go lay"><div class="skin" data-skin="go"></div>'+ICON_PLAY+'</span><span class="t lay">Start session</span><span class="s lay">Guide: about '+s.limP+' puffs</span></button>')+
@@ -1824,6 +1840,14 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
+ ckPick:b=>pickOne(b),
+ ckCig:b=>{const o=$('#ckN');o.textContent=Math.max(0,Math.min(80,+o.textContent+(+b.dataset.v)))},
+ ckLater:()=>{try{localStorage.setItem(CK_LATER,dk(Date.now()))}catch(e){}render()},
+ ckSave:()=>{const now=Date.now(),day=ckDay(),u=$('#ckUrge [aria-pressed=true]'),yn=f=>{const b=document.querySelector('.ckin [data-f='+f+'] [aria-pressed=true]');return b?b.dataset.v==='1':null};
+  const n=+$('#ckN').textContent,have=all('x').filter(x=>dk(x.t)===day).length,added=[];
+  for(let i=have;i<n;i++)added.push(C.logSlip(S,now,{t:C.keyTs(day)+12*36e5,unknownTime:true}));
+  const k=C.logCheckin(S,now,{day,cigs:n,urge:u?+u.dataset.v:null,stress:yn('stress'),close:yn('close')});save(['core',mk(k.t),...new Set(added.map(x=>mk(x.t)))]);render();
+  toast('Checked in.',0,()=>{C.remove(S,'k',k.id);for(const x of added)C.remove(S,'x',x.id);save([mk(k.t),...added.map(x=>mk(x.t))]);render()})},
  back:()=>setTab(SUB[tab]?tabBack:'today'),
  motionSheet:()=>{const s=st();openSheet('<h2>Motion</h2><p>Less motion stops the moving backgrounds and slides. Your phone\'s own setting counts too.</p><div class="seg mt-3" role="group" aria-label="Motion" id="sMo">'+[['auto','Motion as on phone'],['reduce','Less motion']].map(([v,n])=>'<button data-act="motion" data-v="'+v+'" aria-pressed="'+((s.motion||'auto')===v)+'">'+n+'</button>').join('')+'</div>'+BS('Done','closeSheet',' style="margin-top:14px"'))},
  fieldSheet:b=>{const k=b.dataset.k;openSheet(FIELDS[k](st())+BP('Save','fieldSave',' data-k="'+k+'"'))},
