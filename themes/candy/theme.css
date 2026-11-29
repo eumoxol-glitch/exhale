@@ -122,3 +122,5 @@
 :root[data-theme="candy"] .podt b{font-weight:1000}
 :root[data-theme="candy"] .podt small{color:#5e3220;font-weight:700}
 
+/* toast Undo: accent darkened for contrast on the light toast (4.5:1+) */
+:root[data-theme="candy"] .toast-undo{color:#b84a00;text-decoration:underline;text-underline-offset:3px}

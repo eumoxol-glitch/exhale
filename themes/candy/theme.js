@@ -134,17 +134,13 @@
     S.mo = new MutationObserver(() => { const nb = waveBase(env.app || document.body); if (Math.abs(nb - S.base) > 2) { place(); if (env.reduced) draw(S.t0); } });
     S.mo.observe(document.getElementById('main'), { childList: true });
     if (env.reduced) { draw(S.t0); return; }
-    const loop = now => {
-      S.raf = requestAnimationFrame(loop);
-      if (now - S.last < 32) return;                       // 30 frames a second is plenty for a slow wave
-      if (document.documentElement.classList.contains('sheet-open')) return;
-      S.last = now; draw(now);
-    };
-    S.raf = requestAnimationFrame(loop);
+    // a 30 Hz timer, not a requestAnimationFrame loop: rAF wakes the main thread on every vsync (60 to 120 Hz)
+    // even when it skips drawing. The canvas change is picked up by the next frame on its own.
+    S.timer = setInterval(() => { if (!document.documentElement.classList.contains('sheet-open')) draw(performance.now()); }, 33);
   }
   function stop() {
     if (!S) return;
-    cancelAnimationFrame(S.raf); removeEventListener('resize', S.onResize); S.mo && S.mo.disconnect(); S = null;
+    clearInterval(S.timer); removeEventListener('resize', S.onResize); S.mo && S.mo.disconnect(); S = null;
   }
 
   (window.ExhaleThemes = window.ExhaleThemes || {}).candy = {

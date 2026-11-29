@@ -122,12 +122,13 @@
    <linearGradient id="aesky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#022a3a"/><stop offset=".22" stop-color="#05515e"/><stop offset=".38" stop-color="#0d8a7c"/><stop offset=".46" stop-color="#7fd99a"/></linearGradient>
    <radialGradient id="aesun" cx=".82" cy=".12" r=".5"><stop offset="0" stop-color="#fbffd8" stop-opacity=".95"/><stop offset=".25" stop-color="#e6ff8a" stop-opacity=".45"/><stop offset="1" stop-color="#e6ff8a" stop-opacity="0"/></radialGradient></defs>
    <rect width="${w}" height="${h}" fill="url(#aesky)"/><rect width="${w}" height="${h * .6}" fill="url(#aesun)"/></svg>`;
-    const aur = (cls, d, grad) => `<svg class="layer ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>${grad}<filter id="aeb18${cls.replace(/\W/g, '')}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter></defs><path d="${d}" fill="url(#${cls.replace(/\W/g, '')}g)" filter="url(#aeb18${cls.replace(/\W/g, '')})"/></svg>`;
+    const sky42 = h * .42;
+    const aur = (cls, d, grad) => `<div class="layer sky ${cls}"><svg viewBox="0 0 ${w} ${sky42}" preserveAspectRatio="none"><defs>${grad}<filter id="aeb18${cls.replace(/\W/g, '')}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter></defs><path d="${d}" fill="url(#${cls.replace(/\W/g, '')}g)" filter="url(#aeb18${cls.replace(/\W/g, '')})"/></svg></div>`;
     const a1 = aur('aur', `M${-w * .2},${h * .02} C${w * .2},${h * .16} ${w * .35},${h * .02} ${w * .6},${h * .12} S${w * 1.1},${h * .06} ${w * 1.2},${h * .2} L${w * 1.2},${h * .36} C${w * .9},${h * .26} ${w * .6},${h * .38} ${w * .3},${h * .28} S${-w * .1},${h * .3} ${-w * .2},${h * .24}Z`,
       '<linearGradient id="aurg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8ff3a" stop-opacity="0"/><stop offset=".55" stop-color="#c2ff2a" stop-opacity=".75"/><stop offset=".8" stop-color="#9dff6a" stop-opacity=".45"/><stop offset="1" stop-color="#3fe0c0" stop-opacity="0"/></linearGradient>');
     const a2 = aur('aur aur2', `M${-w * .2},${h * .16} C${w * .1},${h * .1} ${w * .4},${h * .24} ${w * .7},${h * .16} S${w * 1.1},${h * .2} ${w * 1.2},${h * .12} L${w * 1.2},${h * .3} C${w * .8},${h * .36} ${w * .5},${h * .3} ${w * .2},${h * .38} S${-w * .1},${h * .34} ${-w * .2},${h * .36}Z`,
       '<linearGradient id="auraur2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7affd0" stop-opacity="0"/><stop offset=".6" stop-color="#52ffc8" stop-opacity=".5"/><stop offset="1" stop-color="#52ffc8" stop-opacity="0"/></linearGradient>');
-    const fil = `<svg class="layer aur" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="opacity:.75"><g>${filaments(w, h)}</g></svg>`;
+    const fil = `<div class="layer sky aur" style="opacity:.75"><svg viewBox="0 0 ${w} ${sky42}" preserveAspectRatio="none"><g>${filaments(w, h)}</g></svg></div>`;
     const ground = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>
    <linearGradient id="aegrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be532"/><stop offset=".25" stop-color="#4fae16"/><stop offset="1" stop-color="#1f6a0e"/></linearGradient>
    <linearGradient id="aehill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -137,6 +138,7 @@
    <path d="${hillPath(w, h, gy)}" fill="url(#aegrass)"/><path d="${hillPath(w, h, gy, true)}" fill="url(#aehill)" opacity=".55"/>${blades}${daisies}</svg>`;
     let orbs = '';
     [[.08, .2, 11], [.9, .33, 16], [.78, .12, 7], [.3, .38, 6], [.6, .41, 9], [.94, .08, 5]].forEach(([fx, fy, r], k) => {
+      if (fy * h + r + 12 > gy - 30) return;   // never under the blurred console
       orbs += `<div class="layer rise" style="inset:auto;left:${(fx * w - r - 2).toFixed(0)}px;top:${(fy * h - r - 2).toFixed(0)}px;width:${r * 2 + 4}px;height:${r * 2 + 4}px;animation-delay:${-k * 3.1}s;animation-duration:${14 + k * 3}s">${smallOrb(r)}</div>`;
     });
     el.innerHTML = sky + a1 + a2 + fil + ground + orbs;

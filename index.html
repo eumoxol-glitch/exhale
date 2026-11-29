@@ -1329,14 +1329,15 @@ function rToday(){
 /* Live session panel: count left against the guide, ticks, undo and the session line. anim: slide the number
    (dir 1 after a puff, -1 after an undo). Called from tick(), so it runs every 250 ms during a session. */
 let holdShown='';
+/* set text or an attribute only when it changes: an identical write still costs a layout and a repaint */
+const setText=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v},setHtml=(el,v)=>{if(el&&el.innerHTML!==v)el.innerHTML=v};
 function updSession(anim,dir){if(!A||!$('#cntBox'))return;const g=st().limP,n=A.puffs.length,left=g-n;
- swapNum($('#cntBox'),left>=0?String(left):'+'+(-left),anim,dir);$('#pad').dataset.puffs=n;
- const of=(left>0?'left of about '+g:left===0?'that is the guide':'over the guide of '+g)+'<span>'+(holdShown||(NATIVE?'Tap here or the bubble for a puff':'Tap here, or hold while you draw'))+'</span>';
- if($('#of').innerHTML!==of)$('#of').innerHTML=of;
+ swapNum($('#cntBox'),left>=0?String(left):'+'+(-left),anim,dir);const pad=$('#pad');if(pad.dataset.puffs!=n)pad.dataset.puffs=n;
+ setHtml($('#of'),(left>0?'left of about '+g:left===0?'that is the guide':'over the guide of '+g)+'<span>'+(holdShown||(NATIVE?'Tap here or the bubble for a puff':'Tap here, or hold while you draw'))+'</span>');
  const tk=$('#ticks'),want=Math.max(g,n);if(tk.children.length!==want||tk.dataset.n!=n){tk.dataset.n=n;let h='';for(let i=want-1;i>=0;i--)h+='<i'+(i<n?' class="'+(i>=g?'over':'used')+'"':'')+'></i>';tk.innerHTML=h}
- const u=$('#undoP');u.disabled=!n;u.textContent=n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff';
- $('#sline').textContent=left===2?'Two puffs left in this session.':left<=0?"That's your session. Put it somewhere out of reach.":'Session on. Take what you need, then put it away.';
- $('#aMin').textContent=span(Date.now()-A.t)}
+ const u=$('#undoP');if(u.disabled!==!n)u.disabled=!n;setText(u,n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff');
+ setText($('#sline'),left===2?'Two puffs left in this session.':left<=0?"That's your session. Put it somewhere out of reach.":'Session on. Take what you need, then put it away.');
+ setText($('#aMin'),span(Date.now()-A.t))}
 /* Swap the number in host for val; with anim, the old one slides out and the new one in. */
 function swapNum(host,val,anim,dir){const old=host.querySelector('.n:not(.out)');if(old&&old.textContent===val)return;
  const n=document.createElement('span');n.className='n';n.textContent=val;
