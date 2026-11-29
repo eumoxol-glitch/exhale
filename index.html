@@ -762,7 +762,7 @@ function fromV1(st,now){const c=st.core,set=c.set,quit=num(set.quit,now);
 function normItem(t,i,k,idx){if(!isObj(i))return null;const ts=num(i.t,null);if(ts==null)return null;i.t=ts;if(typeof i.id!=='string'||!i.id)i.id='m'+t+'-'+k+'-'+ts+'-'+idx;
  if(t==='s'){i.e=num(i.e,ts);i.p=Math.max(0,num(i.p,0));i.d=Math.max(0,num(i.d,0));i.prod=str(i.prod,80);i.pod=str(i.pod,80);i.mg=num(i.mg,null);i.tag=str(i.tag,80).trim();i.trigger=trig(i.trigger)}
  else if(t==='x'){i.tag=tagList(i.tag);i.note=str(i.note,140);i.trigger=trig(i.trigger)||tagTrigger(i.tag);i.hadVape=oneOf(i.hadVape,HAD_VAPE,null);i.next=str(i.next,140);if(i.unknownTime!==true)delete i.unknownTime}
- else if(t==='c'){i.outcome=oneOf(i.outcome,SOS_OUTCOMES,i.ok?'passed':'closed');i.kind=oneOf(i.kind,SOS_KINDS,null);i.ok=i.outcome==='passed'||i.outcome==='eased'}
+ else if(t==='c'){i.outcome=oneOf(i.outcome,SOS_OUTCOMES,i.ok?'passed':'closed');i.kind=oneOf(i.kind,SOS_KINDS,null);i.trigger=trig(i.trigger);i.ok=i.outcome==='passed'||i.outcome==='eased'}
  else if(t==='b'){i.price=num(i.price,0);i.qty=Math.max(1,Math.round(num(i.qty,1)));i.pid=str(i.pid,80);i.name=str(i.name,80)}
  else if(t==='k'){i.day=isKey(i.day)?i.day:dk(addDays(ts,-1));i.cigs=num(i.cigs,null);const u=num(i.urge,null);i.urge=u==null?null:Math.max(0,Math.min(5,Math.round(u)));
   i.stress=bool(i.stress,null);i.close=bool(i.close,null);i.closeNote=str(i.closeNote,140);i.alcohol=bool(i.alcohol,null);const cf=num(i.conf,null);i.conf=cf==null?null:Math.max(0,Math.min(10,Math.round(cf)));i.confT=i.conf==null?null:num(i.confT,ts)}
@@ -841,8 +841,8 @@ function confirmAway(st,now,cigsByDay){const out=[];for(const [k,n] of Object.en
 
 /* ---------- logging ---------- */
 function logSlip(st,now,o){o=o||{};const x={id:uid(now),t:num(o.t,now),tag:'',note:str(o.note,140),trigger:str(o.trigger,40),hadVape:oneOf(o.hadVape,HAD_VAPE,null),next:str(o.next,140)};if(o.unknownTime)x.unknownTime=true;return add(st,'x',x)}
-function logSaidNo(st,now,o){return add(st,'n',{id:uid(now),t:now,trigger:str((o||{}).trigger,40)})}
-function logSos(st,now,o){o=o||{};const outcome=oneOf(o.outcome,SOS_OUTCOMES,'closed');return add(st,'c',{id:uid(now),t:now,kind:oneOf(o.kind,SOS_KINDS,null),outcome,ok:outcome==='passed'||outcome==='eased'})}
+function logSaidNo(st,now,o){return add(st,'n',{id:uid(now),t:now,trigger:trig((o||{}).trigger)})}
+function logSos(st,now,o){o=o||{};const outcome=oneOf(o.outcome,SOS_OUTCOMES,'closed');return add(st,'c',{id:uid(now),t:now,kind:oneOf(o.kind,SOS_KINDS,null),outcome,ok:outcome==='passed'||outcome==='eased',trigger:trig(o.trigger)})}
 function logNewPod(st,now,pod){return add(st,'p',{id:uid(now),t:now,pod:str(pod,80)})}
 function podFitted(st,pod){const e=items(st,'p').filter(p=>p.pod===pod);return e.length?e[e.length-1].t:0}
 function podLiquid(st,pod){return liquids(st).find(l=>l.podId===pod)||null}
@@ -1018,14 +1018,19 @@ function slipReasons(list){const c={};let none=0;
  return {total:list.length,given:list.length-none,none,reasons:rank(c)}}
 /* Vape sessions and said-no: one reason each, picked afterwards (often none). */
 function oneReason(list,get){const c={};let none=0;for(const i of list){const t=get(i);if(t)c[t]=(c[t]||0)+1;else none++}return {total:list.length,given:list.length-none,none,reasons:rank(c)}}
-/* Hours 0-23 and weekdays Monday first. Time-unknown cigarettes count for the weekday only.
-   weekdayDays: how many of each weekday the period holds, to compare fairly. */
-function timePattern(list,from,now){const hours=Array(24).fill(0),weekday=Array(7).fill(0),weekdayDays=Array(7).fill(0);let unknownTime=0;
- for(const i of list){const d=new Date(i.t);weekday[(d.getDay()+6)%7]++;if(i.unknownTime){unknownTime++;continue}hours[d.getHours()]++}
+/* Hours 0-23, five bands and weekdays Monday first. Weekdays follow the check-in day (it starts at set.checkinHour,
+   04:00 by default), so 01:00 on a Saturday counts for Friday. Time-unknown cigarettes count for the weekday only.
+   weekdayDays: how many of each weekday the period holds, to compare fairly. busiestDay: the weekday with the most,
+   null on a tie or with nothing logged. */
+const BANDS=[['morning',4,11],['midday',11,15],['afternoon',15,19],['evening',19,23],['night',23,4]];
+const bandOf=h=>h>=4&&h<11?'morning':h>=11&&h<15?'midday':h>=15&&h<19?'afternoon':h>=19&&h<23?'evening':'night';
+function timePattern(list,from,now,dayHour){const hours=Array(24).fill(0),weekday=Array(7).fill(0),weekdayDays=Array(7).fill(0),bands={};let unknownTime=0;
+ for(const [b] of BANDS)bands[b]=0;
+ const sh=num(dayHour,4)*36e5;
+ for(const i of list){weekday[(new Date(i.t-(i.unknownTime?0:sh)).getDay()+6)%7]++;if(i.unknownTime){unknownTime++;continue}const h=new Date(i.t).getHours();hours[h]++;bands[bandOf(h)]++}
  for(let t=dayStart(from),e=dayStart(now);t<=e;t=addDays(t,1))weekdayDays[(new Date(t).getDay()+6)%7]++;
- const top=a=>{const m=Math.max(...a);return m>0?a.indexOf(m):null};
- return {hours,parts:{night:sum(hours.slice(0,6)),morning:sum(hours.slice(6,12)),afternoon:sum(hours.slice(12,18)),evening:sum(hours.slice(18))},
-  weekday,weekdayDays,unknownTime,peakHour:top(hours),peakWeekday:top(weekday)}}
+ const top=a=>{const m=Math.max(...a);return m>0?a.indexOf(m):null},only=a=>{const m=Math.max(...a);return m>0&&a.indexOf(m)===a.lastIndexOf(m)?a.indexOf(m):null};
+ return {hours,bands,weekday,weekdayDays,unknownTime,peakHour:top(hours),busiestDay:only(weekday)}}
 /* Smoke-free days between two times, from the quit day on. */
 function smokeFreeRange(st,from,now){const q=dayStart(st.core.set.quit),a=Math.max(dayStart(from),q),e=dayStart(now);
  const sl=new Set(slips(st).filter(x=>x.t>=q).map(x=>dk(x.t))),aw=awayDays(st);let free=0,slipDays=0,paused=0,days=0;
@@ -1035,6 +1040,11 @@ function smokeFreeRange(st,from,now){const q=dayStart(st.core.set.quit),a=Math.m
 function smokeFreeWeeks(st,now,weeks){const q=dayStart(st.core.set.quit),w0=weekStart(now),out=[];
  for(let i=weeks-1;i>=0;i--){const ws=addDays(w0,-7*i),we=Math.min(addDays(ws,6),dayStart(now));if(we<q)continue;out.push({start:dk(ws),...smokeFreeRange(st,ws,we)})}
  return out}
+/* One entry per day for the last n days, oldest first: {day, slips, paused, before} (before = before the quit day). */
+function dayStrip(st,now,n){const q=dayStart(st.core.set.quit),aw=awayDays(st),by={};for(const x of slips(st))by[dk(x.t)]=(by[dk(x.t)]||0)+1;
+ return lastDays(now,n,0).map(k=>({day:k,slips:by[k]||0,paused:aw.has(k)&&!by[k],before:keyTs(k)<q}))}
+/* Cigarettes this calendar week (Monday to now) and last week. */
+function cigWeeks(st,now){const w=weekStart(now),l=addDays(w,-7);let a=0,b=0;for(const x of slips(st)){if(x.t>=w&&x.t<=now)a++;else if(x.t>=l&&x.t<w)b++}return {thisWeek:a,lastWeek:b}}
 /* Money in a period: cigarettes not bought (cpd x days since quit, minus cigarettes logged) less what was bought. */
 function moneyRange(st,from,now){const s=st.core.set,a=Math.max(from,s.quit);if(now<=a)return {notSmoked:0,notSpent:0,spent:0,net:0,cigs:0};
  const days=(now-a)/DAY,cigs=slips(st).filter(x=>x.t>=a&&x.t<=now).length,notSmoked=Math.max(0,s.cpd*days-cigs),notSpent=notSmoked*s.pack/s.per,
@@ -1042,14 +1052,18 @@ function moneyRange(st,from,now){const s=st.core.set,a=Math.max(from,s.quit);if(
  return {notSmoked,notSpent,spent,net:notSpent-spent,cigs}}
 /* Everything the Stats screen needs for one period. */
 function stats(st,now,period){period=oneOf(period,STATS_PERIODS,'week');const r=statsRange(st,now,period),inR=i=>i.t>=r.from&&i.t<=now;
- const x=slips(st).filter(inR),s=items(st,'s').filter(inR),c=items(st,'c').filter(inR),n=items(st,'n').filter(inR);
+ const x=slips(st).filter(inR),s=items(st,'s').filter(inR),c=items(st,'c').filter(inR),n=items(st,'n').filter(inR),dh=st.core.set.checkinHour;
+ /* said no, plus SOS uses that passed or eased: both are a craving turned down */
+ const res=[...n,...c.filter(i=>i.outcome==='passed'||i.outcome==='eased')].sort((a,b)=>a.t-b.t);
  const ck=[...checkinsByDay(st).values()].filter(k=>{const t=keyTs(k.day);return t>=r.from&&t<=now});
  const out={};for(const k of SOS_OUTCOMES)out[k]=0;const kinds={smoke:0,vape:0,unknown:0};
  for(const i of c){out[i.outcome]=(out[i.outcome]||0)+1;kinds[i.kind||'unknown']++}
  const weeks=period==='week'?1:period==='4weeks'?4:Math.max(1,Math.floor((weekStart(now)-weekStart(r.from))/(7*DAY)+.5)+1);
  return {period,from:r.from,to:now,days:r.days,
-  slips:{...slipReasons(x),time:timePattern(x,r.from,now)},
-  sessions:{...oneReason(s,i=>i.trigger||i.tag),puffs:sum(s.map(i=>i.p)),time:timePattern(s,r.from,now)},
+  slips:{...slipReasons(x),time:timePattern(x,r.from,now,dh),hadVape:{answered:x.filter(i=>i.hadVape).length,without:x.filter(i=>i.hadVape==='no'||i.hadVape==='empty').length,no:x.filter(i=>i.hadVape==='no').length,empty:x.filter(i=>i.hadVape==='empty').length}},
+  sessions:{...oneReason(s,i=>i.trigger||i.tag),puffs:sum(s.map(i=>i.p)),time:timePattern(s,r.from,now,dh)},
+  resisted:{...oneReason(res,i=>i.trigger),saidNo:n.length,sos:res.length-n.length,time:timePattern(res,r.from,now,dh)},
+  cigarettes:cigWeeks(st,now),
   sos:{total:c.length,outcomes:out,helped:out.passed+out.eased,kinds},
   saidNo:oneReason(n,i=>i.trigger),
   checkins:{days:ck.length,nearlySmoked:ck.filter(k=>k.close===true).length,stressful:ck.filter(k=>k.stress===true).length,strongUrge:ck.filter(k=>k.urge!=null&&k.urge>=R.urgeStrong).length},
@@ -1065,7 +1079,7 @@ return {SCHEMA,LISTS,POISON_CENTRES,POISON_DEFAULT,TRIGGERS,LEGACY_TRIGGERS,URGE
  logSlip,logSaidNo,logSos,logNewPod,podFitted,podLiquid,logRefill,logCheckin,checkinsByDay,latestConfidence,addPlan,plansFor,
  savings,milestones,easter,germanHolidays,closedReason,stockMl,setStock,lowStock,podStats,nicotineWeek,
  current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,dismissStepBack,mostUsedPod,applyStepDown,applyStepBack,
- STATS_PERIODS,weekStart,statsRange,stats,smokeFreeRange,smokeFreeWeeks,moneyRange};
+ STATS_PERIODS,BANDS,weekStart,statsRange,stats,smokeFreeRange,smokeFreeWeeks,moneyRange,dayStrip,cigWeeks};
 })();
 </script>
 <script src="themes/aero/theme.js"></script>

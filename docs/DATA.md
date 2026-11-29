@@ -115,11 +115,11 @@ Each bucket: `{u, del: [ids], s, x, c, b, k, r, n, p}`. `del` lists deleted ids 
 | --- | --- | --- |
 | `s` session | `{id, t, e, p, d, prod, pod, mg, tag, trigger}` | `p` puffs, `d` draw ms, `prod` liquid id, `mg` strength at the time |
 | `x` cigarette (slip) | `{id, t, note, trigger, hadVape, next, tag, unknownTime?}` | `hadVape`: `yes`, `no`, `empty` or `null`; `next`: "Next time, I'll..." |
-| `c` SOS | `{id, t, kind, outcome, ok}` | `kind`: `smoke`, `vape`, `null`; `outcome`: `passed`, `eased`, `session`, `closed` |
+| `c` SOS | `{id, t, kind, outcome, ok, trigger}` | `kind`: `smoke`, `vape`, `null` (no longer asked; kept for old data); `outcome`: `passed`, `eased`, `session`, `closed`; `trigger`: optional reason picked after It passed or Have a session instead, `''` if skipped (added in 1.0.20, filled with `''` on load, schema stays 2) |
 | `b` purchase | `{id, t, pid, name, price, qty}` | `price` is what was paid; `qty` bottles or items |
 | `k` check-in | `{id, t, day, cigs, urge, stress, close, closeNote, alcohol, conf, confT, edited?}` | about `day` (yesterday by default), one per day, editable |
 | `r` refill | `{id, t, ml, mg, pod, liquid}` | `mg` copied from the liquid at the time |
-| `n` said no | `{id, t, trigger}` | |
+| `n` said no | `{id, t, trigger}` | `trigger`: optional reason picked right after "Said no to one" (asked since 1.0.20) |
 | `p` new pod fitted | `{id, t, pod}` | also used to leave coil changes out of the compensation check |
 
 Check-in fields: `urge` 0 to 5 (none, slight, moderate, strong, very strong, extremely strong; 3+ is "strong"),
@@ -129,7 +129,7 @@ Check-in fields: `urge` 0 to 5 (none, slight, moderate, strong, very strong, ext
 Cigarettes have one source of truth, the `x` list. The check-in's `cigs` records what was entered; raising it is
 meant to create time-unknown slips for that day.
 
-Triggers: one shared list for sessions, slips and said-no (`ExhaleCore.TRIGGERS`; SOS stores none): Coffee, After a meal, Waking
+Triggers: one shared list for sessions, slips, said-no and SOS (`ExhaleCore.TRIGGERS`): Coffee, After a meal, Waking
 up, Stress, Alcohol, With smokers, Phone/bored, Tired, Low mood, Hungry, Lonely.
 
 ## Away days
@@ -183,20 +183,22 @@ the last 28 days including today; `all` = from the quit day, or the first thing 
 | `period`, `from`, `to`, `days` | | the period; `days` counts calendar days including today |
 | `slips` `{total, given, none, reasons, time}` | `x` | cigarettes. `reasons`: `[{reason, n}]`, most first (ties by name). Every reason ticked on a cigarette counts once (`tag`, comma list; legacy tags mapped by `LEGACY_TRIGGERS`; "Vape empty" is a fact, not a reason); `trigger` is used only when `tag` is empty. `none`: cigarettes with no reason |
 | `sessions` `{total, given, none, reasons, puffs, time}` | `s` | vape sessions, one reason each (`trigger`, else the legacy `tag`) |
-| `*.time` `{hours[24], parts, weekday[7], weekdayDays[7], unknownTime, peakHour, peakWeekday}` | `t` | hour of day and weekday (Monday = 0). `parts`: night 0-5, morning 6-11, afternoon 12-17, evening 18-23. Time-unknown cigarettes (`unknownTime`: "Earlier", away days) count for the weekday only. `weekdayDays`: how many of each weekday the period holds, for a fair per-day comparison. Peaks are `null` with no data |
+| `*.time` `{hours[24], bands, weekday[7], weekdayDays[7], unknownTime, peakHour, busiestDay}` | `t` | `bands` (`BANDS`): morning 4-11, midday 11-15, afternoon 15-19, evening 19-23, night 23-4. Weekdays (Monday = 0) follow the check-in day, which starts at `set.checkinHour` (04:00), so 01:00 Saturday counts for Friday. Time-unknown cigarettes (`unknownTime`: "Earlier", away days) count for the weekday only. `weekdayDays`: how many of each weekday the period holds. `busiestDay`: `null` on a tie or with no data; `peakHour`: `null` with no data |
 | `sos` `{total, outcomes, helped, kinds}` | `c` | Craving SOS uses; `outcomes` per `SOS_OUTCOMES`; `helped` = passed + eased; `kinds` smoke / vape / unknown |
-| `saidNo` `{total, given, none, reasons}` | `n` | said no. The current screens log no reason, so `reasons` stays empty until they ask |
+| `slips.hadVape` `{answered, without, no, empty}` | `x` | cigarettes where "Did you have your vape with you?" was answered, and how many of those were without it (`no` or `empty`) |
+| `resisted` `{total, given, none, reasons, saidNo, sos, time}` | `n`, `c` | the Stats "Said no" view: said no, plus SOS uses that `passed` or `eased`; reasons from their `trigger` |
+| `saidNo` `{total, given, none, reasons}` | `n` | said no only |
+| `cigarettes` `{thisWeek, lastWeek}` | `x` | cigarettes this calendar week (Monday to now) and last week, whatever the period |
 | `checkins` `{days, nearlySmoked, stressful, strongUrge}` | `k` | check-ins about days in the period; strong urge = `urge` 3+ |
 | `smokeFree` `{days, free, slipDays, paused}` | `x`, `core.away` | days from the quit day on: free, with a cigarette, or paused (unconfirmed away) |
 | `weeks` `[{start, days, free, slipDays, paused}]` | same | the smoke-free trend per calendar week (Monday `start` key), oldest first, from the quit week on; the current week runs to today. 1 week for `week`, 4 for `4weeks`, all for `all` |
 | `money` `{notSmoked, notSpent, spent, net, cigs}` | `set`, `x`, `b` | as `savings()` but for the period, from the quit date on |
 
-Helpers also exported: `weekStart`, `statsRange`, `smokeFreeRange(state, from, now)`,
+Helpers also exported: `weekStart`, `statsRange`, `dayStrip(state, now, n)` (last n days: `{day, slips, paused, before}`), `cigWeeks(state, now)`, `smokeFreeRange(state, from, now)`,
 `smokeFreeWeeks(state, now, weeks)`, `moneyRange(state, from, now)`.
 
-Not possible from the current data (would need new logging): reasons for said-no (the field exists, nothing asks
-for it), a reason or place for an SOS, where/who for any event, craving strength per event (only the daily
-check-in urge exists).
+Not logged, on purpose (owner wants fewer questions): where/who for any event, craving strength per event (only the
+daily check-in urge exists).
 
 ## Backups
 

@@ -571,7 +571,7 @@ function statsState() {
   C.logSlip(st, D(2026, 12, 8, 21) + 30 * 6e4, { trigger: 'Alcohol' }).tag = 'Alcohol, With smokers';
   C.logSlip(st, D(2026, 12, 8, 22), { trigger: 'Alcohol' }).tag = 'Alcohol';
   C.logSlip(st, D(2026, 12, 2, 8) + 15 * 6e4, {});
-  const u = C.logSlip(st, D(2026, 12, 5, 12), { unknownTime: true }); u.tag = 'Stress, Vape empty'; u.trigger = 'Stress';
+  const u = C.logSlip(st, D(2026, 12, 5, 12), { unknownTime: true }); u.tag = 'Stress, Vape empty'; u.trigger = 'Stress'; u.hadVape = 'empty';
   C.logSlip(st, D(2026, 11, 1, 10), { trigger: 'Coffee' }).tag = 'Coffee'; // before the quit date
   S(7, 9, { p: 10, trigger: 'Coffee', tag: 'Coffee' }); S(7, 13, { p: 8, trigger: 'Coffee', tag: 'Coffee' }); S(10, 18, {});
   S(4, 7, { p: 6, tag: 'Driving' }); S(11, 9, { trigger: 'Coffee' }); // the last one is in the future
@@ -593,10 +593,10 @@ test('stats this week: reasons ranked per kind, time and weekday patterns, SOS, 
   deq(s.slips.reasons, [{ reason: 'Alcohol', n: 2 }, { reason: 'With smokers', n: 1 }]);
   assert.equal(s.slips.total, 2); assert.equal(s.slips.none, 0);
   assert.equal(s.slips.time.hours[21], 1); assert.equal(s.slips.time.hours[22], 1);
-  deq(s.slips.time.parts, { night: 0, morning: 0, afternoon: 0, evening: 2 });
+  deq(s.slips.time.bands, { morning: 0, midday: 0, afternoon: 0, evening: 2, night: 0 });
   deq(s.slips.time.weekday, [0, 2, 0, 0, 0, 0, 0]);
   deq(s.slips.time.weekdayDays, [1, 1, 1, 1, 0, 0, 0]);
-  assert.equal(s.slips.time.peakHour, 21); assert.equal(s.slips.time.peakWeekday, 1);
+  assert.equal(s.slips.time.peakHour, 21); assert.equal(s.slips.time.busiestDay, 1);
   deq(s.sessions.reasons, [{ reason: 'Coffee', n: 2 }], 'the future session is not counted');
   assert.equal(s.sessions.total, 3); assert.equal(s.sessions.none, 1); assert.equal(s.sessions.puffs, 23);
   deq(s.sos, { total: 3, outcomes: { passed: 1, eased: 1, session: 1, closed: 0 }, helped: 2, kinds: { smoke: 1, vape: 1, unknown: 1 } });
@@ -640,4 +640,39 @@ test('stats all time: starts at the first thing logged, money from the quit date
   assert.equal(e.period, 'week');
   assert.equal(e.slips.total, 0); deq(e.slips.reasons, []); assert.equal(e.slips.time.peakHour, null);
   deq(e.smokeFree, { days: 2, free: 2, slipDays: 0, paused: 0 });
+});
+
+test('stats: SOS reasons, said no plus SOS that passed, vape-with-you line, cigarettes per week, day strip', () => {
+  const st = statsState();
+  C.logSos(st, D(2026, 12, 10, 11), { outcome: 'passed', trigger: '  Coffee ' });
+  const s = C.stats(st, D(2026, 12, 10, 20), 'week');
+  assert.equal(C.items(st, 'c').at(-1).trigger, 'Coffee');
+  // said no: Stress + untagged; SOS passed (smoke, no reason), eased (vape, no reason), passed Coffee
+  deq(s.resisted.reasons, [{ reason: 'Coffee', n: 1 }, { reason: 'Stress', n: 1 }]);
+  assert.equal(s.resisted.total, 5); assert.equal(s.resisted.none, 3); assert.equal(s.resisted.saidNo, 2); assert.equal(s.resisted.sos, 3);
+  const a = C.stats(st, NOW, '4weeks');
+  deq(a.slips.hadVape, { answered: 1, without: 1, no: 0, empty: 1 });
+  deq(s.cigarettes, { thisWeek: 2, lastWeek: 2 });
+  const strip = C.dayStrip(st, NOW, 7);
+  deq(strip.map(d => [d.day.slice(8), d.slips, d.paused, d.before]),
+    [['04', 0, false, false], ['05', 1, false, false], ['06', 0, false, false], ['07', 0, false, false], ['08', 2, false, false], ['09', 0, false, false], ['10', 0, false, false]]);
+  assert.equal(C.dayStrip(st, D(2026, 12, 4, 9), 10)[0].before, true);
+  assert.equal(C.dayStrip(st, NOW, 10)[2].paused, true, '3 Dec is an away day');
+});
+
+test('stats: the day starts at the check-in hour for weekdays; bands; a tie gives no busiest day', () => {
+  const st = state(QUIT);
+  const S = (d, h, m = 0) => C.add(st, 's', { id: 's' + d + h + m, t: D(2026, 12, d, h) + m * 6e4, e: D(2026, 12, d, h) + 6e5, p: 1, d: 0, prod: '', pod: '', mg: 20, tag: '', trigger: '' });
+  S(12, 1); S(12, 2); // Sat 01:00 and 02:00 count for Friday
+  S(12, 10); // Saturday
+  let t = C.stats(st, D(2026, 12, 13, 20), 'week').sessions.time;
+  assert.equal(t.weekday[4], 2); assert.equal(t.weekday[5], 1); assert.equal(t.busiestDay, 4);
+  deq(t.bands, { morning: 1, midday: 0, afternoon: 0, evening: 0, night: 2 });
+  S(12, 15); // now Friday 2, Saturday 2: tie
+  t = C.stats(st, D(2026, 12, 13, 20), 'week').sessions.time;
+  assert.equal(t.busiestDay, null);
+  st.core.set.checkinHour = 0;
+  t = C.stats(st, D(2026, 12, 13, 20), 'week').sessions.time;
+  assert.equal(t.weekday[5], 4, 'midnight day start: all Saturday');
+  deq(C.BANDS.map(b => b[0]), ['morning', 'midday', 'afternoon', 'evening', 'night']);
 });
