@@ -370,8 +370,14 @@ main::-webkit-scrollbar{display:none}
 .start .go{position:absolute;right:20px;top:20px;width:52px;height:52px;border-radius:50%;background:rgba(27,12,0,.14);display:grid;place-items:center}
 .on .idle{display:none!important}
 /* while the check-in card is open, Start is a 64px bar so SOS and the small buttons stay above the tabs */
+/* check-in card, compact (round 3 spec, fits at 411x839): 48px rows, the two yes/no questions as chips */
+.card.ckin{padding:12px 16px}.ckin .head{margin-bottom:2px}.ckin .ckrow1{min-height:48px;border-top:0}
+.ckin .ckurge{border-top:1px solid var(--line);padding-top:8px;font-size:16px}.ckin .urge button{height:48px}.ckin .urge-l{font-size:14px}
+.ckflags{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.ckflags .chip2{height:48px;width:100%;padding:0 8px}
+.ckin .acts{margin-top:10px}.ckin .acts .btns,.ckin .acts .btnp{height:52px}
+.sheet .ckform .ckrow1{border-top:0}
 /* large text: the check-in collapses to one row that opens the same questions in a sheet */
-.ckrow{display:none}.ckin-row .ckin .ckform,.ckin-row .ckin .head{display:none}.ckin-row .ckin .ckrow{display:flex}.ckin-row .ckin{padding-top:4px;padding-bottom:4px}
+.ckin .ckrow{display:none}.ckin-row .ckin .ckform,.ckin-row .ckin .head{display:none}.ckin-row .ckin .ckrow{display:flex}.ckin-row .ckin{padding-top:4px;padding-bottom:4px}
 #app.ckin-open .start{height:64px!important;justify-content:center;padding:0 24px!important}#app.ckin-open .start .s{display:none}#app.ckin-open .start .go{top:8px!important;bottom:auto!important;right:10px!important;width:48px!important;height:48px!important}
 .sess{position:relative;border-radius:28px;background:var(--surface-1);border:1px solid var(--line);padding:16px 18px 12px}
 .sess-top{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-soft);min-height:22px;flex-wrap:wrap}
@@ -1274,7 +1280,7 @@ let tabBack='today';
 function render(){
  if(!SCREENS[tab])tab='today';
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
- $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('ckin-open',tab==='today'&&ckDue());$('#app').classList.toggle('sub-screen',!!SUB[tab]);$('#htitle').textContent=SUB[tab]||'';
+ $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('ckin-open',tab==='today'&&!A&&ckDue());$('#app').classList.toggle('sub-screen',!!SUB[tab]);$('#htitle').textContent=SUB[tab]||'';
  $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
  tick();setSync();renderSkins();fit()}
 
@@ -1289,14 +1295,15 @@ const ICON_CHEV='<svg class="chev lay" width="22" height="22" viewBox="0 0 24 24
    rest of the day); not during a session, and not before the quit date. */
 const CK_LATER='exhale.ckLater';
 function ckDay(){const now=Date.now(),h=st().checkinHour||4;return dk(now-h*36e5-DAY)}
-function ckDue(){if(A)return false;const day=ckDay();if(C.keyTs(day)+DAY<=st().quit)return false;let later='';try{later=localStorage.getItem(CK_LATER)||''}catch(e){}
+function ckDue(){const day=ckDay();if(C.keyTs(day)+DAY<=st().quit)return false;let later='';try{later=localStorage.getItem(CK_LATER)||''}catch(e){}
  return later!==dk(Date.now())&&!all('k').some(k=>k.day===day)}
 /* The questions, used in the card and (when large text needs the room) in a sheet. */
-function ckinForm(){const day=ckDay(),yn=(f,lbl)=>'<div class="yn"><span>'+lbl+'</span><div class="two" data-f="'+f+'">'+PILL('Yes','ckPick',false,' data-v="1"')+PILL('No','ckPick',true,' data-v="0"')+'</div></div>';
- return '<div class="ckform"><div class="yn" style="border-top:0"><span>Cigarettes</span><div class="stepper"><button data-act="ckCig" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output class="ckN">'+all('x').filter(x=>dk(x.t)===day).length+'</output><button data-act="ckCig" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
-  '<div style="border-top:1px solid var(--line);padding-top:10px"><span style="font-size:16px">Urge to smoke</span><div class="urge ckUrge" role="group">'+[0,1,2,3,4,5].map(n=>'<button data-act="ckPick" aria-pressed="false" data-v="'+n+'"><div class="skin" data-skin="urgeb"></div><span class="lay">'+n+'</span></button>').join('')+'</div>'+
+function ckinForm(){const day=ckDay(),chip=(f,lbl)=>'<button class="chip2 ckflag" data-act="ckFlag" data-f="'+f+'" aria-pressed="false"><div class="skin" data-skin="chip"></div><span class="lay">'+lbl+'</span></button>';
+ return '<div class="ckform"><div class="yn ckrow1"><span>Cigarettes</span><div class="stepper"><button data-act="ckCig" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output class="ckN">'+all('x').filter(x=>dk(x.t)===day).length+'</output><button data-act="ckCig" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
+  '<div class="ckurge"><span>Urge to smoke</span><div class="urge ckUrge" role="group">'+[0,1,2,3,4,5].map(n=>'<button data-act="ckPick" aria-pressed="false" data-v="'+n+'"><div class="skin" data-skin="urgeb"></div><span class="lay">'+n+'</span></button>').join('')+'</div>'+
   '<div class="urge-l"><span>0 none</span><span>2 moderate</span><span>5 extremely strong</span></div></div>'+
-  yn('stress','Stressful day')+yn('close','Nearly smoked')+'<div class="acts">'+BS('Not now','ckLater')+BP('Save','ckSave')+'</div></div>'}
+  '<div class="ckflags">'+chip('stress','Stressful day')+chip('close','Nearly smoked')+'</div>'+
+  '<div class="acts">'+BS('Not now','ckLater')+BP('Save','ckSave')+'</div></div>'}
 function ckinCard(){if(!ckDue())return '';
  return CARD('<div class="head"><div class="kicker" style="margin:0">Yesterday</div><small>about 10 seconds</small></div>'+ckinForm()+
   '<button class="rowl ckrow" data-act="ckSheet">Check in for yesterday<span class="v">10 s</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>','ckin')}
@@ -1369,8 +1376,9 @@ function fit(){const app=$('#app');app.classList.remove('tightL','tight1','tight
    const need=Math.max(m.scrollHeight-m.clientHeight,r.bottom-(t.top-8)),f=parseFloat(getComputedStyle(big).fontSize),f2=Math.floor(f-need/.8-2);
    if(f2>=f*.6){big.style.fontSize=(f2/textZoom()).toFixed(1)+'px';if(!spaceOk())big.style.fontSize=''}}
   if(!big||!big.style.fontSize)for(const c of ['tight1','tight2','tight3','tight4']){if(spaceOk())break;app.classList.add(c)}};
+ if(A&&$('.ckin'))app.classList.add('ckin-row');   // during a session the card would push SOS under the tabs
  squeeze();
- if(!spaceOk()&&$('.ckin')){app.classList.add('ckin-row');squeeze()}
+ if(!spaceOk()&&$('.ckin')&&!app.classList.contains('ckin-row')){app.classList.add('ckin-row');squeeze()}
  app.classList.remove('measuring')}
 addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,120)});
 /* Fonts swap in after the first layout (font-display: swap), which changes every measure: fit again once they are in. */
@@ -1804,7 +1812,8 @@ function rHelp(){const g=poisonCentre(),gn='Giftnotruf '+esc(g.short?g.short+' (
   '<a class="rowl" href="https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/vaping-to-quit-smoking/how-to-quit-vaping/" style="color:inherit;text-decoration:none">NHS: how to quit vaping<span class="v">English</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</a></div>'+
   '<p class="p m" style="margin-top:8px">Your Krankenkasse may pay for a certified course (§20 SGB V).</p>')+
  CARD(KICK('Urgent numbers')+CALL(gn,'poison centre'+(g.h24?', 24 h, free':''),g.tel)+CALL('Emergency','','112')+CALL('Out-of-hours doctor','free, day and night','116 117')+ROW('Poison centre region',esc(g.name),'poisonSheet'))+
- CARD(ROW('What to do in an emergency','','urgentSheet')+ROW('Safety info, from your first day','','safetySheet')+ROW('Too much nicotine?','','tooMuchSheet'))+
+ CARD(ROW('What to do in an emergency','','urgentSheet'))+
+ CARD(ROW('Safety info, from your first day','','safetySheet')+ROW('Too much nicotine?','','tooMuchSheet'))+
  '<p class="foot">Support tool, not medical advice.</p>'}
 
 /* ---------- settings & backup ---------- */
@@ -1848,11 +1857,11 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
- ckPick:b=>pickOne(b),
+ ckPick:b=>pickOne(b),ckFlag:b=>toggle(b),
  ckCig:b=>{const o=b.closest('.ckform').querySelector('.ckN');o.textContent=Math.max(0,Math.min(80,+o.textContent+(+b.dataset.v)))},
  ckSheet:()=>openSheet('<h2>Check in for yesterday</h2>'+ckinForm()),
  ckLater:()=>{try{localStorage.setItem(CK_LATER,dk(Date.now()))}catch(e){}closeSheet();render()},
- ckSave:b=>{const F=b.closest('.ckform'),now=Date.now(),day=ckDay(),u=F.querySelector('.ckUrge [aria-pressed=true]'),yn=f=>{const x=F.querySelector('[data-f='+f+'] [aria-pressed=true]');return x?x.dataset.v==='1':null};closeSheet();
+ ckSave:b=>{const F=b.closest('.ckform'),now=Date.now(),day=ckDay(),u=F.querySelector('.ckUrge [aria-pressed=true]'),yn=f=>{const x=F.querySelector('.ckflag[data-f='+f+']');return x?x.getAttribute('aria-pressed')==='true':null};closeSheet();
   const n=+F.querySelector('.ckN').textContent,have=all('x').filter(x=>dk(x.t)===day).length,added=[];
   for(let i=have;i<n;i++)added.push(C.logSlip(S,now,{t:C.keyTs(day)+12*36e5,unknownTime:true}));
   const k=C.logCheckin(S,now,{day,cigs:n,urge:u?+u.dataset.v:null,stress:yn('stress'),close:yn('close')});save(['core',mk(k.t),...new Set(added.map(x=>mk(x.t)))]);render();

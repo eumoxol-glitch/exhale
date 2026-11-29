@@ -554,14 +554,15 @@ await check('kit: pod tiles, stock count, refill log with remove and undo', asyn
 
 await check('check-in card: shown until saved, no urge preselected, cigarettes become slips, Start is a bar meanwhile', async () => {
   const p = await page({ checkin: true });
-  await p.setViewportSize({ width: 412, height: 1000 });
+  await p.setViewportSize({ width: 411, height: 839 });
   await p.reload();
   assert.equal(await p.locator('.ckin').count(), 1);
+  assert.ok(!(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-row'))), 'full card fits at 411x839');
   assert.equal(await p.locator('.ckUrge [aria-pressed=true]').count(), 0, 'no urge default');
   assert.ok(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-open')));
   assert.equal(await p.evaluate(() => document.querySelector('.start').getBoundingClientRect().height), 64);
   await p.click('[data-act=ckCig][data-v="1"]');
-  await p.click('.ckin [data-f=stress] [data-v="1"]');
+  await p.click('.ckin .ckflag[data-f=stress]');
   await p.click('[data-act=ckSave]');
   const S = await store(p), k = list(S, 'k')[0];
   assert.equal(k.cigs, 1); assert.equal(k.urge, null, 'empty urge saves as not answered'); assert.equal(k.stress, true); assert.equal(k.close, false);
@@ -579,7 +580,7 @@ await check('check-in card: shown until saved, no urge preselected, cigarettes b
   await p.click('#sheet [data-act=ckSave]');
   assert.equal(list(await store(p), 'k')[0].urge, 2);
   await p.click('#toast [data-act=undo]');
-  await p.setViewportSize({ width: 412, height: 1000 });
+  await p.setViewportSize({ width: 411, height: 839 });
   await p.click('.ckin .ckform [data-act=ckLater]');
   await p.reload();
   assert.equal(await p.locator('.ckin').count(), 0, 'Not now holds for the day');
