@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -309,6 +310,16 @@ class MainActivity : Activity() {
         false
     }
 
+    fun haptic(kind: String) {
+        val c = when (kind) {
+            "confirm" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+            "reject" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+            "long" -> HapticFeedbackConstants.LONG_PRESS
+            else -> HapticFeedbackConstants.KEYBOARD_TAP
+        }
+        web.performHapticFeedback(c)
+    }
+
     fun versionName(): String = try {
         packageManager.getPackageInfo(packageName, 0).versionName ?: ""
     } catch (e: Exception) {
@@ -358,6 +369,20 @@ class Bridge(private val a: MainActivity) {
     fun theme(json: String) {
         Store.setTheme(a, json)
         a.onThemeChanged()
+    }
+
+    /** True when Android's animations are off (Developer options or Accessibility, "Remove animations"). */
+    @JavascriptInterface
+    fun reducedMotion(): Boolean =
+        Settings.Global.getFloat(a.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    /**
+     * A short system haptic on the page: "tap", "confirm", "reject" or "long". Uses the phone's own haptic
+     * settings (off if the user turned touch feedback off), needs no permission and costs nothing.
+     */
+    @JavascriptInterface
+    fun haptic(kind: String) {
+        a.runOnUiThread { a.haptic(kind) }
     }
 
     /** "light" for light status and navigation bar icons (dark page), "dark" for dark icons. */

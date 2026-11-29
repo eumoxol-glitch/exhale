@@ -65,7 +65,9 @@ shape: `core.set`, `core.plan.phases` (week-based), `core.prods` and month lists
 | `limP`, `limM` | 12, 10 | session soft guide: puffs, minutes (advisory, never a cap) |
 | `vib`, `snd`, `sosHaptics` | true | feedback |
 | `popMode` | `auto` | web pop-out counter style |
-| `theme` | `main` | theme id (`main`, `aero`) |
+| `theme` | `main` | theme id: `main` (Dark), `candy` (Candy Gloss), `aero` (Frutiger Aero). See themes/README.md |
+| `motion` | `auto` | `auto` follows the phone; `reduce` = the app's "Less motion" |
+| `poison` | `bonn` | poison centre shown in Guide > Urgent help (ids in `POISON_CENTRES`) |
 | `cur` | first liquid | liquid in use |
 | `lastBackup`, `restored` | 0 | times (ms) |
 | `lastOpen` | 0 | last app open, for away days |

@@ -64,6 +64,8 @@ test('migrate main web app backup (v1)', () => {
   assert.equal(json(raw), before, 'input not mutated');
   assert.equal(st.core.v, 2);
   assert.equal(st.core.set.theme, 'main');
+  assert.equal(st.core.set.motion, 'auto', 'motion setting defaults to the phone');
+  assert.equal(st.core.set.poison, 'bonn', 'poison centre defaults to Bonn');
   assert.equal(st.core.set.quit, raw.core.set.quit);
   assert.ok(st.core.legacy.plan.phases.length === 5, 'old plan kept for reference');
   assert.equal(st.core.plan.history.length, 1);
@@ -528,4 +530,13 @@ test('skippable step and the last step', () => {
   assert.equal(r.ok, false);
   assert.equal(r.failing[0].id, 'last');
   assert.equal(C.applyStepDown(st, DAY84 + 3), null);
+});
+
+test('poison centre setting: unknown ids fall back to the default, known ones are kept', () => {
+  const raw = JSON.parse(fixture('main-backup.json'));
+  raw.core.set.poison = 'atlantis';
+  assert.equal(C.migrate(raw, D(2026, 11, 29)).core.set.poison, C.POISON_DEFAULT);
+  raw.core.set.poison = 'mainz';
+  assert.equal(C.migrate(raw, D(2026, 11, 29)).core.set.poison, 'mainz');
+  for (const c of C.POISON_CENTRES) assert.match(c.tel, /^0\d{2,4} \d{5,6}$/, c.id);
 });

@@ -17,7 +17,7 @@ if (!pw) { console.log('SKIPPED: playwright-core not found. Set PLAYWRIGHT_CORE.
 
 // Serve the repo over HTTP like the real app (fonts need it: file:// blocks font loads).
 const root = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 const server = createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   if (!f.startsWith(root) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
@@ -326,6 +326,85 @@ await check('theme switch survives a reload', async () => {
   await p.click('[data-act=theme][data-v=aero]');
   await p.reload();
   assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'aero');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('themes: extras load only for the active theme, and leave again on switching back', async () => {
+  const p = await page();
+  assert.equal(await p.locator('link[data-theme-css]').count(), 0, 'dark loads no theme files');
+  await p.click('[data-act=settings]');
+  await p.click('[data-act=theme][data-v=candy]');
+  await p.waitForFunction(() => document.documentElement.dataset.theme === 'candy');
+  assert.ok(await p.evaluate(() => !!document.querySelector('link[data-theme-css=candy]').sheet), 'stylesheet in before the flip');
+  await p.waitForSelector('#theme-defs #candy-gloss', { state: 'attached' });
+  await p.waitForSelector('#scene .scene-candy', { state: 'attached' });
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(255, 241, 228)');
+  await p.click('[data-act=theme][data-v=aero]');
+  await p.waitForSelector('#scene .scene-aero', { state: 'attached' });
+  assert.equal(await p.locator('link[data-theme-css=candy]').count(), 0);
+  assert.equal(await p.locator('#theme-defs #candy-gloss').count(), 0);
+  await p.click('[data-act=theme][data-v=main]');
+  await p.waitForFunction(() => document.documentElement.dataset.theme === 'main');
+  assert.equal(await p.locator('link[data-theme-css], script[data-theme-js]').count(), 0);
+  assert.equal(await p.locator('#scene > *').count(), 0);
+  assert.equal(await p.locator('#theme-defs > *').count(), 0);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('themes: a saved theme is on before the first paint, with its stylesheet', async () => {
+  const p = await page({ fn: () => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const l = document.querySelector('link[data-theme-css]');
+      window.__first = { theme: document.documentElement.dataset.theme, sheet: !!(l && l.sheet), bg: getComputedStyle(document.documentElement).backgroundColor };
+    });
+  } });
+  await p.click('[data-act=settings]');
+  await p.click('[data-act=theme][data-v=candy]');
+  await p.waitForFunction(() => document.documentElement.dataset.theme === 'candy');
+  await p.reload();
+  assert.deepEqual(await p.evaluate(() => window.__first), { theme: 'candy', sheet: true, bg: 'rgb(255, 241, 228)' });
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('motion: phone setting, Android animations off and the app setting all reduce motion', async () => {
+  const p = await page();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'full');
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.waitForFunction(() => document.documentElement.dataset.motion === 'reduce');
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+  await p.waitForFunction(() => document.documentElement.dataset.motion === 'full');
+  await p.click('[data-act=settings]');
+  await p.click('[data-act=motion][data-v=reduce]');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'reduce');
+  await p.reload();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'reduce', 'kept, and set before first paint');
+  assert.equal((await store(p)).core.set.motion, 'reduce');
+  await p.context().close();
+  const q = await page({ fn: () => { window.ExhaleNative = { insets: () => '{"t":0,"r":0,"b":0,"l":0}', barIcons: () => {}, theme: j => { window.__pal = JSON.parse(j); },
+    canOverlay: () => true, version: () => 'test', saveFile: () => true, session: () => {}, takeQueue: () => '[]', reducedMotion: () => true }; } });
+  assert.equal(await q.evaluate(() => document.documentElement.dataset.motion), 'reduce');
+  await q.click('[data-act=settings]');
+  await q.click('[data-act=theme][data-v=candy]');
+  await q.waitForFunction(() => window.__pal && window.__pal.theme === 'candy');
+  assert.equal(await q.evaluate(() => window.__pal.colors.bg), '#FFFFF1E4', 'bubble palette follows the theme');
+  assert.deepEqual(q.errs, []);
+  await q.context().close();
+});
+
+await check('urgent help: 112, 116 117 and the chosen poison centre as tel: links', async () => {
+  const p = await page();
+  await p.click('nav button[data-tab=guide]');
+  const hrefs = () => p.$$eval('main details:first-of-type a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
+  assert.deepEqual([...new Set(await hrefs())], ['tel:112', 'tel:116117', 'tel:022819240']);
+  await p.click('[data-act=settings]');
+  await p.selectOption('#sGI', 'muenchen');
+  await p.click('[data-act=saveSettings]');
+  await p.click('nav button[data-tab=guide]');
+  assert.ok((await hrefs()).includes('tel:08919240'));
+  assert.equal((await store(p)).core.set.poison, 'muenchen');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });

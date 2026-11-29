@@ -1,12 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="main">
+<html lang="en" data-theme="main" data-motion="full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1113">
 <title>Exhale</title>
-<script>/* Apply the saved theme before the first paint (full logic: applyTheme in the main script). */
-try{var t=((JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{}).theme;if(t==='aero')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>/* Before the first paint: set the saved theme and the motion level on <html>, and load that theme's
+   stylesheet with document.write so it blocks rendering (no flash of the wrong look). The main (dark) theme
+   needs no file. Ids here must match THEMES in the main script (THEME ENGINE). */
+(function(){var d=document.documentElement,s={},r=false;try{s=(JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{}}catch(e){}
+var t=s.theme;if(t==='candy'||t==='aero'){d.dataset.theme=t;document.write('<link rel="stylesheet" href="themes/'+t+'/theme.css" data-theme-css="'+t+'">')}
+try{r=s.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches||!!(window.ExhaleNative&&ExhaleNative.reducedMotion&&ExhaleNative.reducedMotion())}catch(e){}
+d.dataset.motion=r?'reduce':'full'})()</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -41,9 +46,13 @@ try{var t=((JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{
 
    THEMES: <html data-theme="..."> picks one. :root below is the main theme
    ("main") and holds every token. Each other theme is a :root[data-theme=ID]
-   block further down that overrides colour tokens only (any token it leaves
-   out falls back to the main value). The list of themes the app offers is
-   THEMES in the script; the choice is saved in settings (set.theme).
+   block further down that overrides tokens (any token it leaves out falls
+   back to the main value). The list of themes the app offers is THEMES in
+   the script; the choice is saved in settings (set.theme).
+   Tokens stay here, inline, so the first paint is right. Anything heavier a
+   theme adds (component skins, a background scene, SVG filters, images)
+   lives in themes/ID/ and loads only while that theme is on: see THEME
+   ENGINE in the script and themes/README.md.
    A light theme sets color-scheme:light and --bar-icons:dark so Android draws
    dark status bar icons.
 
@@ -210,9 +219,79 @@ try{var t=((JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{
  --shadow-start:0 0 0 10px #c4e8f7,0 0 0 11px #8cc6e0,0 30px 60px -20px #0a3a5866;
 }
 
+/* ===================================================================== THEME: Candy Gloss
+   Placeholder values (warm cream plastic, tangerine, hot orange, rust, pink) until the designer's palette
+   lands. Gloss, chrome and the colour wave are extras in themes/candy/ (see THEME ENGINE). */
+:root[data-theme="candy"]{
+ color-scheme:light;
+ --bar-icons:dark;
+
+ --bg:#fff1e4;
+ --surface-1:#fffaf4;
+ --surface-2:#ffe9d6;
+ --surface-3:#ffd9bb;
+ --surface-sheet:#fff6ee;
+ --surface-toast:#5a1e12;
+ --nav-bg:rgba(255,241,228,.94);
+ --line:#f3cfb2;
+ --line-nav:#efc3a1;
+ --backdrop:rgba(70,20,10,.45);
+
+ --ink:#3a1208;
+ --ink-soft:#4f2014;
+ --ink-muted:#8a4a34;
+ --ink-off:#e9c3a8;
+
+ --calm:#e0571f;
+ --calm-deep:#ffd2b5;
+ --on-calm:#5a1e0a;
+ --on-calm-strong:#ffffff;
+ --accent:#ff6a13;
+ --accent-deep:#ffd9c2;
+ --on-accent:#ffffff;
+ --accent-line:#ff6a1388;
+ --alert:#c8321e;
+ --alert-soft:#b0291a;
+ --alert-line:#c8321e88;
+ --alert-ink:#8e1c0e;
+ --danger-bg:#f9c6bc;
+ --on-danger:#7a160b;
+
+ --ring-track:#ffd9bb;
+ --gauge-track:#ffcfae;
+ --gauge-body-1:#fffaf4;
+ --gauge-body-2:#ffc79c;
+ --gauge-done-1:#ffd6cf;
+ --gauge-done-2:#f08a78;
+
+ --bubble-track:#ffcfae;
+ --bubble-hold-1:#ffe1c9;
+ --bubble-hold-2:#ff9a5c;
+ --bubble-shadow:#5a1e1266;
+ --bubble-trash:#5a1e12cc;
+ --bubble-trash-hot:#c8321eee;
+
+ --grad-brand:radial-gradient(circle at 35% 30%,#ffffff,#ff9a4d 50%,#d9420f);
+ --grad-start:radial-gradient(circle at 50% 30%,#ffffff,#ffc79c 70%);
+ --grad-pad:linear-gradient(180deg,#fffaf4,#ffd9bb);
+ --pad-border:#efc3a1;
+ --grad-pad-hold:linear-gradient(180deg,#ffe1c9,#ff9a5c);
+ --grad-sos:radial-gradient(circle at 50% 40%,#ffe1c9,#ffb38a 70%);
+ --grad-limit:radial-gradient(circle at 50% 40%,#ffd6cf,#f08a78 70%);
+ --grad-breath:radial-gradient(circle,#ff6a1355,#ff6a1311 70%);
+ --shadow-start:0 0 0 10px #ffe9d6,0 0 0 11px #efc3a1,0 30px 60px -20px #5a1e1266;
+}
+
 /* ===================================================================== BASE */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
+html,body{margin:0;color:var(--ink)}
+html{background:var(--bg)}
+body{background:transparent} /* transparent so a theme's #scene (behind everything) shows; the page colour is on <html> */
+/* Theme layers (see THEME ENGINE in the script). #scene is a fixed background a theme can fill (image, canvas,
+   gradient). #theme-defs holds the active theme's SVG <defs>, so its CSS can use fill/filter:url(#...). */
+#scene{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
+#scene:empty{display:none}
+#theme-defs{position:absolute;width:0;height:0;overflow:hidden}
 body{font:16px/1.5 var(--font-body);overflow-x:clip;padding:var(--safe-top) var(--safe-right) 0 var(--safe-left);min-height:100vh}
 /* Keeps scrolled content from showing through the status bar. */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-top);background:var(--bg);z-index:6;pointer-events:none}
@@ -387,10 +466,13 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 .my-1{margin-top:var(--sp-1)!important;margin-bottom:var(--sp-1)!important}.my-2{margin-top:var(--sp-2)!important;margin-bottom:var(--sp-2)!important}
 .gap-2{gap:var(--sp-2)}
 
-@media (prefers-reduced-motion:reduce){.startbtn::after{animation:none}.breath{transition:none}}
+/* Reduced motion: data-motion="reduce" is set from the phone setting, the Android animation scale or the app's own setting. */
+:root[data-motion="reduce"] .startbtn::after{animation:none}:root[data-motion="reduce"] .breath{transition:none}
 </style>
 </head>
 <body>
+<div id="scene" aria-hidden="true"></div>
+<svg id="theme-defs" aria-hidden="true" focusable="false"></svg>
 <header class="top">
   <div class="brand"><i></i>Exhale</div>
   <div class="row gap-2">
@@ -449,6 +531,13 @@ const URGE_LABELS=['none','slight','moderate','strong','very strong','extremely 
 const STRENGTH_PRESETS=[20,12,10,6,3,0];
 const SOS_OUTCOMES=['passed','eased','session','closed'];
 const SOS_KINDS=['smoke','vape'];
+/* German poison centres (Giftinformationszentren, list at bfr.bund.de). The Guide's Urgent help names the one
+   chosen in Settings (set.poison). "areas" only where the source names them. */
+const POISON_CENTRES=[{id:'berlin',name:'Berlin',tel:'030 19240'},{id:'bonn',name:'Bonn',areas:'Nordrhein-Westfalen',tel:'0228 19240'},
+ {id:'erfurt',name:'Erfurt',areas:'Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt, Thüringen',tel:'0361 730730'},{id:'freiburg',name:'Freiburg',tel:'0761 19240'},
+ {id:'goettingen',name:'Göttingen (GIZ-Nord)',areas:'Bremen, Hamburg, Niedersachsen, Schleswig-Holstein',tel:'0551 19240'},
+ {id:'mainz',name:'Mainz',areas:'Rheinland-Pfalz, Hessen, Saarland',tel:'06131 19240'},{id:'muenchen',name:'München',tel:'089 19240'}];
+const POISON_DEFAULT='bonn';
 const HAD_VAPE=['yes','no','empty'];
 /* working choices from the brief, not published values */
 const R={settleDays:84,compX:1.3,urgeStrong:3,urgeDaysMax:1,confMin:7,confMaxAgeDays:7,stressDaysMax:2,noCigDays:14,checkinsMin:5,
@@ -487,7 +576,7 @@ function defaultSteps(){return [
  {id:'step3',name:'Step 3',mg:3,options:[3],minDays:14,target:7,skippable:true,note:'3 mg. You can skip this one and go straight to 0 mg.'},
  {id:'step4',name:'Step 4',mg:0,options:[0],minDays:14,target:5,note:'0 mg. You keep the ritual while the nicotine is gone.'},
  {id:'stop',name:'Stop the vape',mg:0,options:[],minDays:0,target:0,final:true,note:'Put the device away. Going back to the vape is fine. Going back to cigarettes is the thing to prevent.'}]}
-function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',cur:'',
+function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',motion:'auto',poison:POISON_DEFAULT,cur:'',
  lastBackup:0,restored:0,lastOpen:0,safetySeen:0,whatsNew:0,reason:'',remind:false,checkinHour:4,sosHaptics:true}}
 function startEntry(step,mg,start){return {id:'h-'+step+'-'+start,step,mg,pod:'',start,end:0,by:'start',postpones:[],dismissed:[]}}
 function emptyMonth(){const m={u:0,del:[]};for(const t of LISTS)m[t]=[];return m}
@@ -576,7 +665,7 @@ function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
  set.quit=num(set.quit,now);for(const k of ['cpd','pack','per','limP','limM','lastBackup','restored','lastOpen','safetySeen','whatsNew','checkinHour']){const d=defaultSet(now)[k];set[k]=num(set[k],d)}
  set.cpd=Math.max(1,set.cpd);set.per=Math.max(1,set.per);set.pack=Math.max(0,set.pack);
  for(const k of ['vib','snd','remind','sosHaptics'])set[k]=bool(set[k],defaultSet(now)[k]);
- set.theme=typeof set.theme==='string'&&set.theme?set.theme:'main';set.reason=str(set.reason,200);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
+ set.theme=typeof set.theme==='string'&&set.theme?set.theme:'main';set.reason=str(set.reason,200);set.motion=oneOf(set.motion,['auto','reduce'],'auto');set.poison=oneOf(set.poison,POISON_CENTRES.map(c=>c.id),POISON_DEFAULT);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
  c.prods=(Array.isArray(c.prods)?c.prods:[]).filter(isObj);
  c.prods.forEach((p,i)=>{if(typeof p.id!=='string'||!p.id)p.id='prod-'+i;p.kind=p.kind==='pod'?'pod':'liquid';p.name=str(p.name,60)||(p.kind==='pod'?'Pod':'Liquid');
   p.flav=str(p.flav,40);p.notes=str(p.notes,400);p.pod=str(p.pod,40);p.price=num(p.price,null);p.rate=Math.max(0,Math.min(5,num(p.rate,0)));p.again=!!p.again;
@@ -799,7 +888,7 @@ function applyStepDown(st,now,opts){opts=opts||{};const {plan,index}=current(st)
 function applyStepBack(st,now){const {plan,index,entry}=current(st);if(index===0)return null;const step=plan.steps[index-1];
  const prev=plan.history.slice().reverse().find(e=>e.step===step.id);return newEntry(st,now,step,prev&&prev.mg!=null?prev.mg:step.mg,entry.pod,'back')}
 
-return {SCHEMA,LISTS,TRIGGERS,LEGACY_TRIGGERS,URGE_LABELS,STRENGTH_PRESETS,SOS_OUTCOMES,HAD_VAPE,RULES:R,
+return {SCHEMA,LISTS,POISON_CENTRES,POISON_DEFAULT,TRIGGERS,LEGACY_TRIGGERS,URGE_LABELS,STRENGTH_PRESETS,SOS_OUTCOMES,HAD_VAPE,RULES:R,
  dk,mk,keyTs,dayStart,addDays,dayDiff,lastDays,
  defaultSteps,fresh,migrate,normalise,parseLoose,checkBackup,backup,lastItemAt,
  bucket,add,items,remove,emptyMonth,prod,pods,liquids,
@@ -832,8 +921,11 @@ const hm=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-d
 function dur(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);if(s<60)return (ms<10000&&ms%1000?(ms/1000).toFixed(1):s)+'s';const m=Math.floor(s/60);if(m<60)return m+':'+pad(s%60);return Math.floor(m/60)+'h '+pad(m%60)+'m'}
 function clock(ms){const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+pad(s%60)}
 function span(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
-/* Themes the app offers. Each id other than "main" has a :root[data-theme=ID] block in the stylesheet. */
-const THEMES=[{id:'main',name:'Main'},{id:'aero',name:'Frutiger Aero'}];
+/* Themes the app offers. Each id other than "main" has a :root[data-theme=ID] token block in the stylesheet,
+   and may list extras in themes/ID/ (loaded only while it is on, see THEME ENGINE):
+   css: theme.css (component skins, scene styles), defs: defs.svg (SVG gradients and filters), scene: scene.js.
+   The ids are repeated in the first <script> in <head>. */
+const THEMES=[{id:'main',name:'Dark'},{id:'candy',name:'Candy Gloss',css:1,defs:1,scene:1},{id:'aero',name:'Frutiger Aero',css:1,defs:1,scene:1}];
 const themeId=v=>THEMES.some(t=>t.id===v)?v:'main';
 const ICON_STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
@@ -1031,12 +1123,52 @@ function argb(v){if(!v)return null;try{cssCtx=cssCtx||document.createElement('ca
  else{const m=a.match(/[\d.]+/g);if(!m||m.length<3)return null;[r,g,b]=m.map(Number);if(m[3]!=null)al=+m[3]}
  const h=n=>Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0').toUpperCase();return '#'+h(al*255)+h(r)+h(g)+h(b)}catch(e){return null}}
 function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(tok(BUBBLE_TOKENS[k]));if(v)c[k]=v}return {theme:document.documentElement.dataset.theme||'main',colors:c}}
-/* Set the theme on <html>, then everything outside CSS that copies its colours: browser bar, pop-out counter, Android bars and bubble. */
-function applyTheme(){const id=themeId(st().theme);document.documentElement.dataset.theme=id;FL.pal=null;
+/* ---------- THEME ENGINE ----------
+   One markup for every theme. A theme changes looks in up to four layers, all optional:
+   1. tokens: the :root[data-theme=ID] block inline in the stylesheet (colours, gradients, fonts, radii);
+   2. skins: themes/ID/theme.css, every rule scoped to :root[data-theme="ID"], restyles components by their
+      usual classes (.btn, .card, .startbtn ...). Loaded before the first paint when the theme is saved;
+      on a switch the new file loads first, then the theme flips, so nothing shows half styled;
+   3. SVG defs: themes/ID/defs.svg, its <defs> copied into #theme-defs, so skins can use url(#id);
+   4. scene: themes/ID/scene.js, which registers window.ExhaleScenes.ID = {start(el, env), stop()}. start draws
+      into #scene (fixed, behind everything). env.reduced: draw one still frame, no loop. The engine calls
+      stop() when the page is hidden, the theme changes or the motion level changes, and start() again after.
+   Files of other themes are removed on a switch, so the dark theme stays as light as before. */
+const TH={seq:0,defs:'',scene:null};
+const themeDef=id=>THEMES.find(t=>t.id===id)||THEMES[0];
+/* data-motion on <html>: "reduce" from the app setting, the phone's reduce-motion setting, or Android's animations off. */
+function reducedMotion(){if(st().motion==='reduce')return true;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return true}catch(e){}
+ try{return NATIVE&&typeof ExhaleNative.reducedMotion==='function'&&!!ExhaleNative.reducedMotion()}catch(e){return false}}
+function themeCss(id){if(!themeDef(id).css)return Promise.resolve();
+ let l=document.querySelector('link[data-theme-css="'+id+'"]');if(l&&l.sheet)return Promise.resolve();
+ if(!l){l=document.createElement('link');l.rel='stylesheet';l.href='themes/'+id+'/theme.css';l.dataset.themeCss=id;document.head.appendChild(l)}
+ return new Promise(r=>{l.addEventListener('load',r,{once:true});l.addEventListener('error',r,{once:true});setTimeout(r,1500)})}
+function themeDefs(id){const box=$('#theme-defs');if(!box||TH.defs===id)return;TH.defs=id;box.replaceChildren();if(!themeDef(id).defs)return;
+ fetch('themes/'+id+'/defs.svg').then(r=>r.ok?r.text():'').then(t=>{if(TH.defs!==id||!t)return;
+  const doc=new DOMParser().parseFromString(t,'image/svg+xml'),d=doc.querySelector('defs');if(d)box.appendChild(document.importNode(d,true))}).catch(()=>{})}
+function sceneScript(id){window.ExhaleScenes=window.ExhaleScenes||{};if(ExhaleScenes[id])return Promise.resolve(ExhaleScenes[id]);
+ return new Promise(r=>{const sc=document.createElement('script');sc.src='themes/'+id+'/scene.js';sc.dataset.themeJs=id;
+  sc.onload=()=>r(ExhaleScenes[id]||null);sc.onerror=()=>r(null);document.head.appendChild(sc)})}
+function sceneStop(){const s=TH.scene;TH.scene=null;if(s&&s.api){try{s.api.stop()}catch(e){}}const el=$('#scene');if(el)el.replaceChildren()}
+/* (Re)start the active theme's scene; also called on visibility and motion changes. */
+function sceneRun(){const id=document.documentElement.dataset.theme,el=$('#scene');
+ if(TH.scene&&TH.scene.id===id&&TH.scene.on)return;sceneStop();if(!el||!themeDef(id).scene||document.hidden)return;
+ const me={id,on:false,api:null};TH.scene=me;
+ sceneScript(id).then(api=>{if(TH.scene!==me||!api)return;me.api=api;me.on=true;
+  try{api.start(el,{reduced:document.documentElement.dataset.motion==='reduce',tok})}catch(e){}})}
+function applyMotion(){const r=reducedMotion()?'reduce':'full',d=document.documentElement;if(d.dataset.motion===r)return;d.dataset.motion=r;sceneStop();sceneRun()}
+/* Set the theme on <html>, then everything outside CSS that copies its colours: browser bar, pop-out counter,
+   Android bars and bubble. Returns a promise (the theme's stylesheet may have to load first). */
+async function applyTheme(){const id=themeId(st().theme),d=document.documentElement,seq=++TH.seq;
+ if(d.dataset.theme!==id)await themeCss(id);if(seq!==TH.seq)return;
+ for(const n of document.querySelectorAll('[data-theme-css],[data-theme-js]'))if((n.dataset.themeCss||n.dataset.themeJs)!==id)n.remove();
+ if(d.dataset.theme!==id)sceneStop();d.dataset.theme=id;FL.pal=null;applyMotion();themeDefs(id);sceneRun();
  const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg');
  if(NATIVE){try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}
   try{if(typeof ExhaleNative.theme==='function')ExhaleNative.theme(JSON.stringify(bubblePalette()))}catch(e){}}
  if(FL.c)drawFloat()}
+try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>applyMotion())}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sceneStop();else sceneRun()});
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
 function drawFloat(){const c=FL.c;if(!c||!A)return;const g=FL.g,W=c.width,H=c.height,lim=st().limP,n=A.puffs.length,left=lim-n,now=performance.now();
  if(FL.shown==null)FL.shown=left;
@@ -1189,14 +1321,21 @@ const G=[
 ['If you slip','<ul><li>One cigarette is a slip, not a relapse. Log it and carry on with your next session as normal.</li><li>Ask what was going on: who, where, how you felt. That\'s the trigger to plan for next time.</li><li>Many people notice the cigarette now tastes worse than they remember. That\'s progress.</li></ul>'],
 ['The first few weeks','<ul><li><b>Taste and smell come back</b>, often within days. Food may suddenly taste stronger.</li><li><b>Dry throat and mouth</b> are common (propylene glycol pulls moisture). Drink more water than feels necessary; lip balm helps.</li><li>A cough can appear for a while as your airways clear out. If it lasts more than a few weeks, or you\'re short of breath, see a doctor.</li><li>Irritability, restlessness and poor sleep can show up early. They fade.</li><li>Headache, nausea or dizziness can mean too much nicotine: take a break and space your sessions.</li></ul>'],
 ['Safety basics','<ul><li>Nicotine liquid is poisonous if swallowed, especially for children and pets. Cap it and store it out of reach.</li><li>Use the cable that came with the device and don\'t leave it charging unattended overnight.</li><li>Vaping is considered far less harmful than smoking, but not harmless. The step-down plan is your route to stopping both.</li></ul>']];
-function rGuide(){return '<h2 class="screen-title">Guide</h2><p class="mut sm screen-lead">Short and practical. Tap a topic.</p>'+G.map(([t,b])=>'<details><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')}
+/* Urgent help: 112, 116 117 and the poison centre picked in Settings. Numbers are tel: links (the Android app opens the dialer). */
+const telA=n=>'<a href="tel:'+n.replace(/\s/g,'')+'">'+esc(n)+'</a>';
+function poisonCentre(){return C.POISON_CENTRES.find(c=>c.id===st().poison)||C.POISON_CENTRES.find(c=>c.id===C.POISON_DEFAULT)}
+function urgentHelp(){const g=poisonCentre();return ['Urgent help','<ul><li>Chest pain, trouble breathing or coughing blood: call '+telA('112')+'.</li>'+
+ '<li>Need a doctor out of hours, and it can\'t wait? Call '+telA('116 117')+'. Free, day and night. In a life-threatening emergency, call '+telA('112')+'.</li>'+
+ '<li>If a child swallows liquid, call '+telA('112')+' now. For advice, call the Giftnotruf: '+esc(g.name)+' '+telA(g.tel)+'. <span class="mut">Change the region in Settings.</span></li>'+
+ '<li>If a pet swallows it, call a vet now.</li></ul>']}
+function rGuide(){return '<h2 class="screen-title">Guide</h2><p class="mut sm screen-lead">Short and practical. Tap a topic.</p>'+[urgentHelp(),...G].map(([t,b])=>'<details><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')}
 
 /* ---------- settings & backup ---------- */
 const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function nativeSettings(){let ok=false,v='';try{ok=ExhaleNative.canOverlay();v=ExhaleNative.version()}catch(e){}
  return '<h3 class="sec-title">Puff bubble</h3><p class="xs mut m-0">'+(ok?'Allowed to float over other apps.':'Not allowed to float over other apps yet. Turn on "Display over other apps".')+' For a steady bubble, set Battery to Unrestricted in the app settings.</p><div class="two mt-3"><button class="btn sm" data-act="nOverlay">Over other apps</button><button class="btn sm" data-act="nApp">App and battery</button></div><p class="note">App version '+esc(v)+'</p>'}
 function settingsSheet(){const s=st();const lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
- openSheet('<h2>Settings</h2><h3 class="sec-title">Look</h3><div class="seg mt-2" role="group" aria-label="Theme" id="sTh">'+THEMES.map(t=>'<button data-act="theme" data-v="'+t.id+'" aria-pressed="'+(themeId(s.theme)===t.id)+'">'+esc(t.name)+'</button>').join('')+'</div><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
+ openSheet('<h2>Settings</h2><h3 class="sec-title">Look</h3><div class="seg mt-2" role="group" aria-label="Theme" id="sTh">'+THEMES.map(t=>'<button data-act="theme" data-v="'+t.id+'" aria-pressed="'+(themeId(s.theme)===t.id)+'">'+esc(t.name)+'</button>').join('')+'</div><div class="seg mt-2" role="group" aria-label="Motion" id="sMo">'+[['auto','Motion as on phone'],['reduce','Less motion']].map(([v,n])=>'<button data-act="motion" data-v="'+v+'" aria-pressed="'+((s.motion||'auto')===v)+'">'+n+'</button>').join('')+'</div><label class="f">Poison centre (Giftnotruf) for your region<select id="sGI">'+C.POISON_CENTRES.map(c=>'<option value="'+c.id+'"'+(c.id===s.poison?' selected':'')+'>'+esc(c.name+(c.areas?' ('+c.areas+')':'')+', '+c.tel)+'</option>').join('')+'</select></label><label class="f">Quit date and time<input type="datetime-local" id="sQ" value="'+toLocalInput(s.quit)+'"></label><label class="f">Step-down plan starts<input type="datetime-local" id="sPS" value="'+toLocalInput(S.core.plan.start)+'"></label>'+
  '<div class="two"><label class="f">Cigarettes a day before<input type="number" id="sC" inputmode="numeric" min="1" max="80" value="'+s.cpd+'"></label><label class="f">Pack price €<input type="number" id="sPr" inputmode="decimal" min="0" step="0.1" value="'+s.pack+'"></label></div>'+
  '<label class="f">Cigarettes per pack<input type="number" id="sPe" inputmode="numeric" min="1" max="50" value="'+s.per+'"></label>'+
  '<h3 class="sec-title">Session soft limit</h3><p class="xs mut m-0">You get a nudge at 80% and an alert at whichever limit comes first.</p><div class="two"><label class="f">Puffs<input type="number" id="sLP" inputmode="numeric" min="3" max="60" value="'+s.limP+'"></label><label class="f">Minutes<input type="number" id="sLM" inputmode="numeric" min="1" max="60" value="'+s.limM+'"></label></div>'+
@@ -1247,7 +1386,7 @@ const ACT={
   const u=undoCore(),added=C.confirmAway(S,Date.now(),m);save(['core',...new Set(added.map(x=>mk(x.t)))]);closeSheet();render();
   const n=added.length;toast(n?'Thanks for logging it. '+n+(n===1?' cigarette':' cigarettes')+' logged.':'Thanks. Those days count as smoke-free.',0,()=>{for(const x of added)C.remove(S,'x',x.id);save(added.map(x=>mk(x.t)));u()})},
  settings:()=>settingsSheet(),
- theme:b=>{st().theme=themeId(b.dataset.v);save(['core']);applyTheme();for(const x of document.querySelectorAll('#sTh button'))x.setAttribute('aria-pressed',x===b);render()},closeSheet:()=>closeSheet(),
+ theme:b=>{st().theme=themeId(b.dataset.v);save(['core']);applyTheme();for(const x of document.querySelectorAll('#sTh button'))x.setAttribute('aria-pressed',x===b);render()}, motion:b=>{st().motion=b.dataset.v==='reduce'?'reduce':'auto';save(['core']);applyMotion();for(const x of document.querySelectorAll('#sMo button'))x.setAttribute('aria-pressed',x===b)},closeSheet:()=>closeSheet(),
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();if(A.pop==='notif')bridgeSync();toast('Last puff removed.')}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
@@ -1289,7 +1428,7 @@ const ACT={
  bought:b=>{const p=prod(b.dataset.id);if(!p)return;if(p.price==null||p.price===''){prodSheet(p.id);toast('Add a price first, then tap Bought one again.');return}const it={id:uid(),t:Date.now(),pid:p.id,name:p.name,price:+p.price,qty:1};addItem('b',it);render();toast('Logged '+eur(+p.price)+'.',0,undoAdd('b',it))},
  delBuy:b=>{const x=all('b').find(i=>i.id===b.dataset.id);if(x){delItem('b',x);render();toast('Purchase removed.',0,undoDel('b',x))}},
  saveSettings:()=>{const s=st();const q=fromLocal($('#sQ').value),ps=fromLocal($('#sPS').value);if(q)s.quit=q;if(ps)S.core.plan.start=ps;
-  s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;if($('#sPM'))s.popMode=$('#sPM').value;
+  s.cpd=Math.max(1,Math.round(num('#sC',s.cpd)));s.pack=Math.max(0,num('#sPr',s.pack));s.per=Math.max(1,Math.round(num('#sPe',s.per)));s.limP=Math.max(3,Math.round(num('#sLP',s.limP)));s.limM=Math.max(1,num('#sLM',s.limM));s.vib=$('#sV').checked;s.snd=$('#sS').checked;if($('#sPM'))s.popMode=$('#sPM').value;if($('#sGI'))s.poison=$('#sGI').value;
   save(['core']);nativePush();closeSheet();render();toast('Settings saved.')},
  exportCopy:()=>{const t=$('#bk');t.value=backupText();const done=()=>{markBackup();toast('Backup copied. Paste it into a note or an email to yourself.',4500)};
   try{navigator.clipboard.writeText(t.value).then(done,()=>{t.select();try{document.execCommand('copy');done()}catch(e){toast('Select the text below and copy it manually.')}})}catch(e){t.select();try{document.execCommand('copy');done()}catch(_){toast('Select the text below and copy it manually.')}}},

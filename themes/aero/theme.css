@@ -1,0 +1,3 @@
+/* Frutiger Aero extras. PLACEHOLDER: proves the layers work; final skins come from the design. */
+:root[data-theme="aero"] #scene{background:linear-gradient(180deg,#bfe9fb,#d8f5d0 70%,#a8e07a)}
+:root[data-theme="aero"] #scene canvas{position:absolute;inset:0;width:100%;height:100%}
