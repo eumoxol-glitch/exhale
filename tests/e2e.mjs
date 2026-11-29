@@ -60,7 +60,7 @@ await check('first run: no errors, schema v2 stored, every tab renders', async (
   const p = await page();
   const S = await store(p);
   assert.equal(S.core.v, 2);
-  for (const t of ['session', 'free', 'plan', 'prods', 'guide']) {
+  for (const t of ['today', 'progress', 'plan', 'kit']) {
     await p.click('nav button[data-tab=' + t + ']');
     assert.equal(await p.getAttribute('main section', 'data-screen'), t);
   }
@@ -70,7 +70,7 @@ await check('first run: no errors, schema v2 stored, every tab renders', async (
 
 await check('session, SOS, slip, postpone, step down, kit flows write v2 records', async () => {
   const p = await page();
-  await p.click('nav button[data-tab=session]');
+  await p.click('nav button[data-tab=today]');
   await p.click('[data-act=start]');
   for (let i = 0; i < 3; i++) await p.click('#pad');
   await p.click('[data-act=endSession]');
@@ -79,8 +79,9 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('#sos [data-act=sosClose]');
   await p.click('[data-act=sos]');
   await p.click('#sos [data-act=sosEnd][data-ok="1"]');
-  await p.click('nav button[data-tab=free]');
-  await p.click('[data-act=slip]');
+  await p.click('nav button[data-tab=progress]');
+  await p.click('[data-act=slipAsk]');
+  await p.click('[data-act=slipGo]');
   await p.click('#slipTags button:has-text("Vape empty")');
   await p.click('#slipTags button:has-text("Stress")');
   await p.click('[data-act=slipSave]');
@@ -89,7 +90,7 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('[data-act=advance]');
   assert.match(await p.textContent('#sheet'), /Not all readiness checks are green yet/);
   await p.click('[data-act=advanceGo]');
-  await p.click('nav button[data-tab=prods]');
+  await p.click('nav button[data-tab=kit]');
   await p.click('[data-act=fitted] >> nth=0');
   const S = await store(p);
   const [s] = list(S, 's');
@@ -166,7 +167,7 @@ await check('restore a backup from the original web app (main)', async () => {
   assert.equal(list(S, 's').length, 1);
   assert.equal(list(S, 's')[0].tag, 'Boredom');
   assert.equal(S.core.legacy.plan.phases.length, 5);
-  for (const t of ['session', 'free', 'plan', 'prods']) await p.click('nav button[data-tab=' + t + ']');
+  for (const t of ['today', 'progress', 'plan', 'kit']) await p.click('nav button[data-tab=' + t + ']');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -204,17 +205,19 @@ await check('undo: ending a session reopens it; slip, delete and step down undo'
   assert.match(await p.textContent('#toast'), /Session logged\. 2 puffs\./);
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 's').length, 0);
-  assert.equal(await p.textContent('#aP'), '2', 'session back as it was');
+  assert.equal(await p.getAttribute('#pad', 'data-puffs'), '2', 'session back as it was');
   await p.click('#pad');
   await p.click('[data-act=endSession]');
   await p.click('[data-act=closeSheet] >> nth=0');
   assert.equal(list(await store(p), 's')[0].p, 3);
+  await p.click('nav button[data-tab=progress]');
   await p.click('[data-act=delSession]');
   assert.equal(list(await store(p), 's').length, 0);
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 's').length, 1);
-  await p.click('nav button[data-tab=free]');
-  await p.click('[data-act=slip]');
+  await p.click('nav button[data-tab=progress]');
+  await p.click('[data-act=slipAsk]');
+  await p.click('[data-act=slipGo]');
   await p.click('[data-act=slipSave]');
   assert.equal(list(await store(p), 'x').length, 1);
   await p.click('#toast [data-act=undo]');
@@ -244,14 +247,14 @@ await check('return after days away: question first, then those days count', asy
   // "Not now" holds for the rest of the day: not asked again on reload, the card stays
   await p.reload();
   assert.equal(await p.locator('#sheetbg.open').count(), 0);
-  await p.click('nav button[data-tab=free]');
+  await p.click('nav button[data-tab=progress]');
   assert.equal(await p.locator('[data-act=away]').count(), 1);
   // a new day asks again
   await p.evaluate(() => localStorage.setItem('exhale.awayLater', '2000-01-01'));
   await p.reload();
   assert.equal(await p.locator('#sheetbg.open').count(), 1);
   await p.click('[data-act=awayLater]');
-  await p.click('nav button[data-tab=free]');
+  await p.click('nav button[data-tab=progress]');
   assert.equal(await p.textContent('#fDays'), '16');
   await p.click('[data-act=away]');
   await p.click('[data-act=awayYes]');
@@ -281,8 +284,8 @@ await check('fonts come from the bundle, not the network', async () => {
   await p.goto(url);
   await p.evaluate(() => document.fonts.ready);
   const loaded = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.unicodeRange.slice(0, 6)));
-  assert.ok(loaded.some(f => /Outfit/.test(f)), 'Outfit loaded: ' + loaded);
-  assert.ok(loaded.some(f => /Manrope/.test(f)), 'Manrope loaded: ' + loaded);
+  assert.ok(loaded.some(f => /Geist/.test(f)), 'Geist loaded: ' + loaded);
+  assert.ok(!loaded.some(f => /Nunito|Hind/.test(f)), 'other themes\' fonts not loaded on Dark: ' + loaded);
   assert.deepEqual(remote, []);
   await ctx.close();
 });
@@ -308,7 +311,7 @@ await check('Android bridge: queued puffs, undo and end from the notification', 
   await p.click('[data-act=start]');
   const t0 = Date.now();
   await p.evaluate(t => { window.__q = [{ op: 'puff', t: t + 1000, d: 0 }, { op: 'puff', t: t + 2000, d: 900 }, { op: 'puff', t: t + 3000, d: 0 }, { op: 'undo', t: t + 3500 }]; window.exhaleNativeSync(); }, t0);
-  assert.equal(await p.textContent('#aP'), '2');
+  assert.equal(await p.getAttribute('#pad', 'data-puffs'), '2');
   await p.evaluate(t => { window.__q = [{ op: 'end', t: t + 60000 }]; window.exhaleNativeSync(); }, t0);
   const S = await store(p);
   const [s] = list(S, 's');
@@ -337,13 +340,11 @@ await check('themes: extras load only for the active theme, and leave again on s
   await p.click('[data-act=theme][data-v=candy]');
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'candy');
   assert.ok(await p.evaluate(() => !!document.querySelector('link[data-theme-css=candy]').sheet), 'stylesheet in before the flip');
-  await p.waitForSelector('#theme-defs #candy-gloss', { state: 'attached' });
   await p.waitForSelector('#scene .scene-candy', { state: 'attached' });
   assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(255, 241, 228)');
   await p.click('[data-act=theme][data-v=aero]');
   await p.waitForSelector('#scene .scene-aero', { state: 'attached' });
   assert.equal(await p.locator('link[data-theme-css=candy]').count(), 0);
-  assert.equal(await p.locator('#theme-defs #candy-gloss').count(), 0);
   await p.click('[data-act=theme][data-v=main]');
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'main');
   assert.equal(await p.locator('link[data-theme-css], script[data-theme-js]').count(), 0);
@@ -396,15 +397,53 @@ await check('motion: phone setting, Android animations off and the app setting a
 
 await check('urgent help: 112, 116 117 and the chosen poison centre as tel: links', async () => {
   const p = await page();
-  await p.click('nav button[data-tab=guide]');
-  const hrefs = () => p.$$eval('main details:first-of-type a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
+  await p.click('[data-act=help]');
+  const hrefs = () => p.$$eval('#sheet details:first-of-type a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
   assert.deepEqual([...new Set(await hrefs())], ['tel:112', 'tel:116117', 'tel:022819240']);
+  assert.match(await p.textContent('#sheet details:first-of-type'), /0228 19240, 24 hours/);
+  await p.click('#sheet [data-act=closeSheet]');
   await p.click('[data-act=settings]');
   await p.selectOption('#sGI', 'muenchen');
   await p.click('[data-act=saveSettings]');
-  await p.click('nav button[data-tab=guide]');
+  await p.click('[data-act=help]');
   assert.ok((await hrefs()).includes('tel:08919240'));
+  assert.doesNotMatch(await p.textContent('#sheet details:first-of-type'), /24 hours/, 'only for confirmed centres');
   assert.equal((await store(p)).core.set.poison, 'muenchen');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('today: said no, refilled, More, slip needs a confirm; old tab names map to the new tabs', async () => {
+  const p = await page({ fn: () => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('exhale.tab', 'free'); sessionStorage.setItem('seeded', '1'); } } });
+  assert.equal(await p.getAttribute('main section', 'data-screen'), 'progress', 'saved "free" opens Progress');
+  await p.click('nav button[data-tab=today]');
+  assert.match(await p.textContent('.headline'), /smoke-free/);
+  assert.match(await p.textContent('.start'), /Guide: about 12 puffs/);
+  await p.click('[data-act=saidNo]');
+  assert.equal(list(await store(p), 'n').length, 1);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'n').length, 0);
+  await p.click('[data-act=refill]');
+  const [r] = list(await store(p), 'r');
+  assert.ok(r && r.ml > 0 && r.liquid, 'refill logged for the liquid in use');
+  await p.click('[data-act=slipAsk]');
+  assert.equal(list(await store(p), 'x').length, 0, 'nothing logged before the confirm');
+  await p.click('#sheet [data-act=closeSheet]');
+  assert.equal(list(await store(p), 'x').length, 0, 'cancel logs nothing');
+  // the slide: drag the knob to the end
+  await p.click('[data-act=slipAsk]');
+  const k = await p.locator('#cslide .knob').boundingBox(), t = await p.locator('#cslide').boundingBox();
+  await p.mouse.move(k.x + 20, k.y + 20); await p.mouse.down();
+  await p.mouse.move(t.x + t.width - 10, k.y + 20, { steps: 8 }); await p.mouse.up();
+  assert.equal(list(await store(p), 'x').length, 1, 'slide logs it');
+  await p.click('#sheet [data-act=closeSheet]');
+  // More sheet (shown when the row is folded) reaches the same actions
+  await p.evaluate(() => document.querySelector('[data-act=more]').click());
+  await p.click('#sheet [data-act=saidNo]');
+  assert.equal(list(await store(p), 'n').length, 1);
+  assert.equal(await p.locator('#sheetbg.open').count(), 0, 'More closes after the action');
+  // no coloured status dots anywhere on Today
+  assert.equal(await p.locator('main .dot, header .dot').count(), 0);
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });

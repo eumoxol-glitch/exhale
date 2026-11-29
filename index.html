@@ -16,8 +16,7 @@ d.dataset.motion=r?'reduce':'full'})()</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* =====================================================================
    FONTS: bundled in fonts/ (see fonts/README.md), never loaded from the network,
@@ -26,17 +25,16 @@ d.dataset.motion=r?'reduce':'full'})()</script>
    To change fonts: put the .woff2 files in fonts/, edit these blocks, then point
    --font-display and --font-body below at the new family names.
    ===================================================================== */
-@font-face{font-family:Outfit;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/outfit-latin.woff2) format('woff2');
- unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');
- unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-greek.woff2) format('woff2');
- unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist.woff2) format('woff2')}
+@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito.woff2) format('woff2')}
+@font-face{font-family:Hind;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hind-Regular.woff2) format('woff2')}
+@font-face{font-family:Hind;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hind-SemiBold.woff2) format('woff2')}
+@font-face{font-family:Hind;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hind-Bold.woff2) format('woff2')}
 
 /* VOICE: calm, warm, never preachy; a friend with a stopwatch.
    IDEA: a breath gauge; each session is one long exhale drawn as a ring.
    PICTURE: the session ring and the hold-to-draw pad, large, first screen.
-   COLOUR and TYPE: graphite night, mist teal for calm, ember peach accent, coral only at the limit; Outfit numerals, Manrope text.
+   COLOUR and TYPE (Dark, the main theme): flat near-black, one hot orange accent, warm red only for SOS and the limit; Geist throughout.
    LAYOUT: one column, thumb zone at the bottom, tab bar pinned. */
 
 /* =====================================================================
@@ -67,21 +65,22 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --bar-icons:light; /* Android status and navigation bar icons: light (for a dark page) or dark */
 
  /* surfaces, darkest to lightest */
- --bg:#0f1113;            /* page */
- --surface-1:#171a1d;     /* cards, icon buttons, current tab */
- --surface-2:#1f2327;     /* stats, inputs, chips, cards inside cards */
+ --bg:#0d0e10;            /* page */
+ --surface-1:#16171a;     /* cards, icon buttons, current tab */
+ --surface-2:#1e2024;     /* stats, inputs, chips, cards inside cards */
  --surface-3:#2a2f34;     /* default buttons, tags, tracks */
- --surface-sheet:#16191c; /* bottom sheet */
+ --surface-sheet:#16171a; /* bottom sheet */
  --surface-toast:#262b30;
- --nav-bg:rgba(15,17,19,.94);
- --line:#22272b;          /* list dividers */
- --line-nav:#1d2125;      /* tab bar top border */
+ --nav-bg:#0d0e10;
+ --line:#2a2c31;          /* list dividers, outlines */
+ --line-2:#3a3d43;        /* stronger outline: selected segment, End, sheets */
+ --line-nav:#2a2c31;      /* tab bar top border */
  --backdrop:rgba(0,0,0,.6);
 
  /* text */
- --ink:#f2eee8;           /* main text */
- --ink-soft:#d6d2cc;      /* long-form text: guide, notes, overlay copy */
- --ink-muted:#9aa1a8;     /* secondary text, inactive tabs */
+ --ink:#f3f2ef;           /* main text */
+ --ink-soft:#abaeb4;      /* secondary text: sub lines, inactive labels */
+ --ink-muted:#8e9198;     /* tertiary text, inactive tabs */
  --ink-off:#3d444a;       /* unset stars */
 
  /* roles */
@@ -89,10 +88,12 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --calm-deep:#2d4f4c;     /* calm buttons, selected chips */
  --on-calm:#dff6f3;       /* text on --calm-deep */
  --on-calm-strong:#10302d;/* tick mark on --calm */
- --accent:#ffb38a;        /* primary buttons, current tab icon, today, warnings */
+ --accent:#ff7a1a;        /* Start, puff count, current tab, primary buttons */
  --accent-deep:#4a3428;   /* backup nudge */
- --on-accent:#24130a;     /* text on --accent */
- --accent-line:#ffb38a88; /* chart target line */
+ --on-accent:#1b0c00;     /* text on --accent */
+ --sos:#ff6a55;           /* Craving SOS icon */
+ --sos-bg:#24130f;--sos-line:rgba(255,106,85,.6);--sos-ink:#ff9282;
+ --accent-line:#ff7a1a88; /* chart target line */
  --alert:#ff6f6f;         /* at the session limit */
  --alert-soft:#ff9d9d;    /* chart cigarette label */
  --alert-line:#ff8f8f88;  /* chart cigarette line */
@@ -132,8 +133,8 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --shadow-start:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;
 
  /* type */
- --font-display:Outfit,system-ui,sans-serif; /* headings and numbers */
- --font-body:Manrope,system-ui,sans-serif;
+ --font-display:Geist,system-ui,sans-serif; /* headings and numbers */
+ --font-body:Geist,system-ui,sans-serif;
  --font-mono:ui-monospace,monospace;
  --fw-light:300;--fw-display:500;--fw-bold:700;--fw-semi:600;
 
@@ -301,23 +302,136 @@ button{cursor:pointer;border:0;background:none}
 h1,h2,h3{font-family:var(--font-display);font-weight:var(--fw-display);line-height:1.1;margin:0;text-wrap:balance}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ===================================================================== APP SHELL: header, screen, tab bar */
-.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
-.brand{font-family:var(--font-display);font-weight:var(--fw-bold);font-size:22px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
-.brand i{width:12px;height:12px;border-radius:50%;background:var(--grad-brand)}
-.sync{font-size:13px;color:var(--ink-muted);display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-muted)}.dot.ok{background:var(--calm)}.dot.warn{background:var(--accent)}
-.iconbtn{width:var(--tap);height:var(--tap);border-radius:var(--r-md);display:grid;place-items:center;background:var(--surface-1)}
-main{padding:6px var(--gutter) calc(var(--nav-room) + var(--safe-bottom));max-width:var(--content-max);margin:0 auto}
+/* ===================================================================== APP SHELL: header, screen, tab bar
+   #app fills the screen as a column: header, the scrolling <main>, the tab bar. Today pins its console to the
+   bottom of <main>; the other tabs scroll inside it. Classes on #app: "on" while a session runs, tightL and
+   tight1 to tight4 from fit() when large text needs room (see fit()). */
+body{padding:0;min-height:0;height:100dvh;overflow:hidden}
+body::before{display:none}
+#app{height:100dvh;display:flex;flex-direction:column;padding:0 var(--safe-right) 0 var(--safe-left);position:relative;user-select:none;-webkit-user-select:none}
+.hdr{flex:none;height:56px;margin-top:var(--safe-top);display:flex;align-items:center;gap:2px;padding:0 8px 0 20px;position:relative;z-index:3}
+.word{font:600 19px/1 var(--font-display);letter-spacing:-.01em;margin-right:auto}
+.bkchip{height:48px;display:flex;align-items:center;padding:0 10px}
+.bkchip span{height:28px;display:flex;align-items:center;padding:0 11px;border-radius:14px;font-size:13px;font-weight:500;color:var(--ink-soft);border:1px solid var(--line);white-space:nowrap}
+.bkchip.due span{color:var(--accent);border-color:var(--accent-line)}
+.ib{width:48px;height:48px;display:grid;place-items:center;color:var(--ink-soft);border-radius:50%}
+.ib:active{background:var(--surface-2)}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;position:relative;z-index:2;scrollbar-width:none}
+main::-webkit-scrollbar{display:none}
+.screen{padding:6px var(--gutter) 24px;width:100%;max-width:var(--content-max);margin:0 auto;flex:1 0 auto}
 /* each tab renders one <section class="screen screen-NAME" data-screen="NAME"> into main */
 .screen-title{margin:10px 4px 4px;font-size:26px}
 .screen-lead{margin:0 4px 6px}
 .group-title{margin:22px 4px 0;font-size:20px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav-bg);backdrop-filter:blur(12px);border-top:1px solid var(--line-nav);display:grid;grid-template-columns:repeat(5,1fr);padding:6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));z-index:5}
-nav button{min-height:58px;border-radius:var(--r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--ink-muted);font-weight:var(--fw-semi)}
-nav button svg{width:24px;height:24px}
-nav button[aria-current=true]{color:var(--ink);background:var(--surface-1)}
-nav button[aria-current=true] svg{color:var(--accent)}
+.tabs{flex:none;height:calc(64px + var(--safe-bottom));padding-bottom:var(--safe-bottom);display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line-nav);background:var(--nav-bg);position:relative;z-index:3}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:500;color:var(--ink-muted);position:relative}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current=page]{color:var(--ink)}
+.tab[aria-current=page]::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--accent);border-radius:0 0 2px 2px}
+/* Theme skins: an absolutely placed layer inside a component that a theme fills with SVG (see renderSkins()).
+   .lay lifts the component's own content above it. .glass is a frosted layer some themes turn on. */
+.skin{position:absolute;inset:0;pointer-events:none;z-index:0}
+.skin svg{width:100%;height:100%;overflow:visible;display:block}
+.skin:empty{display:none}
+.lay{position:relative;z-index:1}
+.glass{display:none;position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0}
+.press{transition:transform .12s}
+.press:active,.press.down{transform:scale(.975)}
+
+/* ===================================================================== TODAY */
+.screen-today{display:flex;flex-direction:column;gap:12px;padding:6px 16px 12px;max-width:none}
+.headline{padding:6px 4px 10px;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:end;position:relative}
+.big{font:600 128px/.8 var(--font-display);letter-spacing:-.055em;font-variant-numeric:tabular-nums lining-nums;margin-left:-6px;padding-top:12px;transition:font-size .35s cubic-bezier(.2,.8,.2,1)}
+.big .n{display:inline-block}
+.lbl{font-size:21px;font-weight:500;line-height:1.1;padding-bottom:6px;letter-spacing:-.01em}
+.sub{grid-column:1/-1;margin:16px 0 0;font-size:15px;line-height:1.45;color:var(--ink-soft)}
+.sub b{font-weight:500;color:var(--ink)}
+.sep{padding:0 6px;color:var(--ink-muted)}
+.orb,.lblwrap{display:contents}
+#app:not(.on) .big{font-size:min(184px,20dvh)}
+#app:not(.on) .lbl{font-size:23px;padding-bottom:10px}
+.strip{margin-top:auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 4px;font-size:15px;color:var(--ink-soft);border-top:1px solid var(--line);text-align:left;width:100%}
+.strip b{font-weight:500;color:var(--ink)}
+.on .strip{display:none}
+#app:not(.on) .strip+.console{margin-top:0}
+.console{display:flex;flex-direction:column;gap:12px;margin-top:auto;position:relative}
+.pods{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:56px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);padding:3px;position:relative}
+.pod{position:relative;border-radius:11px;font-size:15px;font-weight:500;color:var(--ink-soft);display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px}
+.pod small{font-size:15px;font-weight:400;color:var(--ink-muted)}
+.pod[aria-checked=true]{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+.pod[aria-checked=true] small{color:var(--ink-soft)}
+.start{position:relative;height:136px;border-radius:28px;background:var(--accent);color:var(--on-accent);text-align:left;padding:22px 24px;display:flex;flex-direction:column;justify-content:flex-end;width:100%}
+.start .t{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.start .s{font-size:15px;margin-top:8px;opacity:.78;font-weight:500}
+.start .go{position:absolute;right:20px;top:20px;width:52px;height:52px;border-radius:50%;background:rgba(27,12,0,.14);display:grid;place-items:center}
+.on .idle{display:none!important}
+.sess{position:relative;border-radius:28px;background:var(--surface-1);border:1px solid var(--line);padding:16px 18px 12px}
+.sess-top{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-soft);min-height:22px;flex-wrap:wrap}
+.sess-top b{color:var(--ink);font-weight:600}
+.pad{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:14px;width:100%;text-align:left;padding:10px 0 4px;border-radius:18px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cnt{font:600 104px/.82 var(--font-display);white-space:nowrap;letter-spacing:-.05em;color:var(--accent);font-variant-numeric:tabular-nums;height:86px;overflow:hidden;min-width:64px;position:relative}
+.cnt .n{display:inline-block}
+.of{font-size:17px;line-height:1.25;padding-bottom:2px;color:var(--ink)}
+.of span{display:block;color:var(--ink-soft);font-size:14px;margin-top:4px}
+.ticks{display:flex;gap:4px;margin:14px 0 0}
+.ticks i{flex:1;height:6px;border-radius:3px;background:var(--accent);transition:background .3s}
+.ticks i.used{background:var(--line-2)}
+.ticks i.over{background:var(--ink-soft)}
+.sess-line{font-size:15px;color:var(--ink-soft);margin:0;min-height:21px;line-height:1.4}
+.sess-act{display:flex;flex-direction:column;align-items:stretch;margin-top:12px;gap:8px}
+.undo{display:block;height:48px;font-size:15px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-2);padding:0 2px;text-align:left}
+.undo:disabled{opacity:.45}
+.end{position:relative;width:100%;height:52px;padding:0 22px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line-2);font-size:16px;font-weight:600}
+.popout{font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;height:44px;text-align:left}
+.sos{position:relative;height:68px;border-radius:20px;background:var(--sos-bg);border:1.5px solid var(--sos-line);color:var(--sos-ink);display:flex;align-items:center;gap:14px;padding:0 20px;font-size:20px;font-weight:600;letter-spacing:-.01em;width:100%;text-align:left}
+.sos .ic{color:var(--sos);flex:none}
+.sos .chev{margin-left:auto;flex:none}
+.row3{display:grid;grid-template-columns:1.1fr .8fr 1.05fr;gap:8px;margin-top:6px}
+.sec{position:relative;height:50px;border-radius:14px;border:1px solid var(--line);font-size:14.5px;font-weight:500;color:var(--ink);padding:0 6px}
+.sec.more{display:none;grid-column:1/-1}
+.tight2 .row3 .sec{display:none}.tight2 .row3 .sec.more{display:block}
+.on .big{font-size:104px}
+.on .headline .sub{margin-top:12px}
+@media (max-height:860px){
+ .on .big{font-size:84px}
+ .on .of span{display:none}
+ .cnt{font-size:92px;height:76px}
+ .sess{padding-top:12px}
+ .screen-today{gap:10px}
+ #app:not(.on) .big{font-size:min(150px,18dvh)}
+ .on .sess-line{display:none}
+ .on .headline{padding-bottom:4px}
+}
+/* fit(): large text or a short screen. L: the label goes under the number. 1: smaller hero, no session sentence.
+   2: the three small buttons fold into More. 3: no stats line, smaller count. 4: no hero. */
+.tightL .headline{grid-template-columns:1fr}.tightL .lbl br{display:none}.tightL .lbl{padding-bottom:0;margin-top:8px}
+.measuring,.measuring *{transition:none!important}
+.tight1 .big{font-size:64px!important}
+.tight1 .headline{grid-template-columns:auto 1fr;padding-top:0}
+.tight1 .lbl{font-size:18px!important;padding-bottom:2px!important}
+.tight1 .sub{font-size:14px;margin-top:8px!important}
+.tight1 .sess-line,.tight1 .of span,.tight1 .strip{display:none}
+.tight3 .cnt{font-size:68px!important;height:56px!important}
+.tight3 .sess{padding-top:10px!important;padding-bottom:6px!important}
+.tight3 .ticks{margin-top:8px}
+.tight3 .headline .sub{display:none}
+.tight3 .end{height:48px!important}
+.tight4 .headline{display:none}
+/* number changes slide up (a puff) or down (undo) */
+.slideup-out{animation:sOut .26s cubic-bezier(.4,0,.2,1) forwards}
+.slideup-in{animation:sIn .32s cubic-bezier(.2,.9,.3,1.15) both}
+.slidedn-out{animation:sOutD .26s ease forwards}.slidedn-in{animation:sInD .32s cubic-bezier(.2,.9,.3,1.15) both}
+.cnt .slideup-out,.cnt .slidedn-out{position:absolute;left:0;top:0}
+@keyframes sOut{to{transform:translateY(-70%);opacity:0}}@keyframes sIn{from{transform:translateY(70%);opacity:0}to{transform:none;opacity:1}}
+@keyframes sOutD{to{transform:translateY(70%);opacity:0}}@keyframes sInD{from{transform:translateY(-70%);opacity:0}to{transform:none;opacity:1}}
+/* banner: "Two puffs left" and the like, over the top of the screen for a few seconds */
+.banner{position:fixed;left:16px;right:16px;top:calc(var(--safe-top) + 60px);z-index:25;padding:14px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line-2);font-size:15px;line-height:1.4;transform:translateY(-12px);opacity:0;transition:.3s;pointer-events:none;max-width:var(--content-max);margin:0 auto}
+.banner.show{transform:none;opacity:1}
+/* slide to confirm ("Log 1 cigarette?"): a track with a knob; "Log it" is the tap and screen-reader way */
+.cslide{position:relative;height:60px;border-radius:30px;margin:18px 0 4px;background:#0b0c0e;border:1px solid var(--line-2);overflow:hidden}
+.cslide .slab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:70px;font-weight:600;font-size:19px;color:var(--ink-soft)}
+.cslide .knob{position:absolute;left:4px;top:4px;width:84px;height:50px;border-radius:25px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;touch-action:none;cursor:grab}
+.cslide .knob .skin{z-index:0}.cslide .knob svg.arr{position:relative;z-index:1}
 
 /* ===================================================================== SHARED COMPONENTS */
 .card{background:var(--surface-1);border-radius:var(--r-card);padding:var(--card-pad);margin:12px 0}
@@ -367,28 +481,7 @@ details[open] summary::after{content:"\2212"}
 details .body{padding:0 18px 16px;color:var(--ink-soft)}
 details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 
-/* ===================================================================== SESSION SCREEN */
-.hero{display:grid;place-items:center;padding:18px 0 8px;position:relative}
-/* The breathing ring sits 22px outside the start button and scales up to 1.03, so it reaches about 27px past the button edge.
-   The start hero reserves that much room on every side, so the ring never covers the buttons below it. */
-.hero.start{padding:30px 0}
-.startbtn{width:min(72vw,260px,calc(100% - 60px));aspect-ratio:1;border-radius:50%;background:var(--grad-start);box-shadow:var(--shadow-start);display:grid;place-items:center;text-align:center;position:relative}
-.startbtn b{font-family:var(--font-display);font-size:30px;font-weight:var(--fw-display);display:block}
-.startbtn span{color:var(--ink-muted);font-size:14px}
-.startbtn::after{content:"";position:absolute;inset:-22px;pointer-events:none;border-radius:50%;border:1.5px solid var(--calm-deep);animation:breathe var(--breathe) ease-in-out infinite}
-@keyframes breathe{0%,100%{transform:scale(.94);opacity:.25}50%{transform:scale(1.03);opacity:.9}}
-.ringwrap{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:0 auto}
-.ringwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring-track{stroke:var(--ring-track)}
-.ring-progress{stroke:var(--calm);transition:stroke-dashoffset .4s,stroke .4s}
-.ring-progress[data-level=near]{stroke:var(--accent)}.ring-progress[data-level=over]{stroke:var(--alert)}
-.ringc{position:absolute;inset:0;display:grid;place-items:center;text-align:center;align-content:center;gap:2px}
-.ringc .big{font-family:var(--font-display);font-size:clamp(56px,20vw,84px);font-weight:var(--fw-light);line-height:1}
-.ringc .t{font-family:var(--font-display);font-size:22px;color:var(--ink-muted)}
-.pad{width:100%;min-height:150px;border-radius:var(--r-3xl);background:var(--grad-pad);border:1.5px solid var(--pad-border);display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;margin-top:14px;transition:transform .12s,background .2s}
-.pad b{font-family:var(--font-display);font-size:26px;font-weight:var(--fw-display);display:block}
-.pad span{color:var(--ink-muted);font-size:14px}
-.pad.hold{background:var(--grad-pad-hold);border-color:var(--calm);transform:scale(.985)}
+/* ===================================================================== PROGRESS: trend chart */
 .chart{position:relative;height:170px;display:flex;align-items:flex-end;gap:4px;padding-top:10px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
 .bar{width:100%;max-width:34px;border-radius:var(--r-xs) var(--r-xs) 4px 4px;background:var(--calm);min-height:3px}
@@ -399,7 +492,7 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .ref.cig{border-color:var(--alert-line)}.ref.cig span{color:var(--alert-soft)}
 .ref.target{border-color:var(--accent-line)}.ref.target span{color:var(--accent)}
 
-/* ===================================================================== SMOKE-FREE SCREEN */
+/* ===================================================================== PROGRESS: smoke-free counter, money, milestones */
 .counter{text-align:center;padding:26px 10px 18px}
 .counter .big{font-family:var(--font-display);font-weight:var(--fw-light);font-size:clamp(84px,30vw,128px);line-height:.95}
 .counter .lbl{font-size:17px;color:var(--ink-muted)}
@@ -421,7 +514,7 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .mg{font-family:var(--font-display);font-weight:var(--fw-display);font-size:15px;background:var(--surface-2);border-radius:var(--r-xs);padding:2px 8px;white-space:nowrap}
 .cd{font-family:var(--font-display);font-weight:var(--fw-light);font-size:clamp(40px,13vw,58px);line-height:1;white-space:nowrap}
 
-/* ===================================================================== MY KIT SCREEN */
+/* ===================================================================== KIT SCREEN */
 .pcard{background:var(--surface-2);border-radius:var(--r-lg);padding:14px;margin-top:10px}
 .pcard h3{margin:8px 0 2px}
 .pcard-tags{gap:6px}
@@ -467,27 +560,29 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 .gap-2{gap:var(--sp-2)}
 
 /* Reduced motion: data-motion="reduce" is set from the phone setting, the Android animation scale or the app's own setting. */
-:root[data-motion="reduce"] .startbtn::after{animation:none}:root[data-motion="reduce"] .breath{transition:none}
+:root[data-motion="reduce"] *,:root[data-motion="reduce"] *::before,:root[data-motion="reduce"] *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
 <svg id="theme-defs" aria-hidden="true" focusable="false"></svg>
-<header class="top">
-  <div class="brand"><i></i>Exhale</div>
-  <div class="row gap-2">
-    <span class="sync" id="sync"><span class="dot"></span><span>On this phone</span></span>
-    <button class="iconbtn" data-act="settings" aria-label="Settings and backup"><svg class="i" width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-  </div>
+<div id="app">
+<header class="hdr">
+  <div class="word" id="word">Exhale</div>
+  <button class="bkchip" id="bkChip" data-act="backup" aria-label="Backup"><span id="bkT">No backup yet</span></button>
+  <button class="ib" data-act="help" aria-label="Help"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
+  <button class="ib" data-act="settings" aria-label="Settings and look"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6V11L3.9 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </header>
 <main id="main"></main>
-<nav id="nav">
-  <button data-tab="session"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Session</button>
-  <button data-tab="free"><svg class="i" viewBox="0 0 24 24"><path d="M3 15h13v3H3zM18 15h3v3h-3"/><path d="M18 12c0-2 2-2 2-4s-2-2-2-4"/><path d="M3 21 21 3"/></svg>Smoke-free</button>
-  <button data-tab="plan"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4v-5h4v-5h4V5h4"/></svg>Plan</button>
-  <button data-tab="prods"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="19" rx="3"/><path d="M8 8h8M11 5h2"/></svg>My kit</button>
-  <button data-tab="guide"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg>Guide</button>
+<nav class="tabs" id="nav" aria-label="Tabs">
+  <div class="glass"></div><div class="skin" data-skin="dock"></div>
+  <button class="tab lay" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Today</button>
+  <button class="tab lay" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></svg>Progress</button>
+  <button class="tab lay" data-tab="plan"><svg viewBox="0 0 24 24"><path d="M4 19h4v-4h4v-4h4V7h4"/></svg>Plan</button>
+  <button class="tab lay" data-tab="kit"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="3"/><path d="M8 9h8"/></svg>Kit</button>
 </nav>
+</div>
+<div class="banner" id="banner" role="status"></div>
 <div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="full" id="sos" role="dialog" aria-modal="true">
   <div class="breath" id="breath"></div>
@@ -532,8 +627,8 @@ const STRENGTH_PRESETS=[20,12,10,6,3,0];
 const SOS_OUTCOMES=['passed','eased','session','closed'];
 const SOS_KINDS=['smoke','vape'];
 /* German poison centres (Giftinformationszentren, list at bfr.bund.de). The Guide's Urgent help names the one
-   chosen in Settings (set.poison). "areas" only where the source names them. */
-const POISON_CENTRES=[{id:'berlin',name:'Berlin',tel:'030 19240'},{id:'bonn',name:'Bonn',areas:'Nordrhein-Westfalen',tel:'0228 19240'},
+   chosen in Settings (set.poison). "areas" only where the source names them; h24 only where 24-hour service is confirmed. */
+const POISON_CENTRES=[{id:'berlin',name:'Berlin',tel:'030 19240'},{id:'bonn',name:'Bonn',areas:'Nordrhein-Westfalen',tel:'0228 19240',h24:true},
  {id:'erfurt',name:'Erfurt',areas:'Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt, Thüringen',tel:'0361 730730'},{id:'freiburg',name:'Freiburg',tel:'0761 19240'},
  {id:'goettingen',name:'Göttingen (GIZ-Nord)',areas:'Bremen, Hamburg, Niedersachsen, Schleswig-Holstein',tel:'0551 19240'},
  {id:'mainz',name:'Mainz',areas:'Rheinland-Pfalz, Hessen, Saarland',tel:'06131 19240'},{id:'muenchen',name:'München',tel:'089 19240'}];
@@ -923,9 +1018,9 @@ function clock(ms){const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/6
 function span(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
 /* Themes the app offers. Each id other than "main" has a :root[data-theme=ID] token block in the stylesheet,
    and may list extras in themes/ID/ (loaded only while it is on, see THEME ENGINE):
-   css: theme.css (component skins, scene styles), defs: defs.svg (SVG gradients and filters), scene: scene.js.
+   css: theme.css (component styles), defs: defs.svg (shared SVG gradients and filters), js: theme.js (scene and skins).
    The ids are repeated in the first <script> in <head>. */
-const THEMES=[{id:'main',name:'Dark'},{id:'candy',name:'Candy Gloss',css:1,defs:1,scene:1},{id:'aero',name:'Frutiger Aero',css:1,defs:1,scene:1}];
+const THEMES=[{id:'main',name:'Dark'},{id:'candy',name:'Candy Gloss',css:1,js:1},{id:'aero',name:'Frutiger Aero',css:1,js:1}];
 const themeId=v=>THEMES.some(t=>t.id===v)?v:'main';
 const ICON_STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
@@ -953,10 +1048,11 @@ if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()
 
 /* ---------- cloud sync (Claude account, private to you) ---------- */
 const cloud={col:null,state:'local',timer:null,busy:false,known:new Set()};
-function setSync(x){if(x)cloud.state=x;const el=$('#sync');if(!el)return;
- const lb=st().lastBackup,age=lb?Math.floor((Date.now()-lb)/DAY):null;const m=age!=null&&age<7?['ok',age?'Backup '+age+' d ago':'Backed up today']:['warn',age==null?'No backup yet':'Backup '+age+' d ago'];
- const pending=cloud.col&&dirty.size&&cloud.state==='ok';
- el.innerHTML='<span class="dot '+(pending?'warn':m[0])+'"></span><span>'+(pending?'Syncing…':m[1])+'</span>'}
+/* The header chip: backup age (amber from 7 days or with no backup yet), "Syncing" while a synced copy is behind. */
+function setSync(x){if(x)cloud.state=x;const el=$('#bkT');if(!el)return;
+ const lb=st().lastBackup,age=lb?Math.floor((Date.now()-lb)/DAY):null,pending=cloud.col&&dirty.size&&cloud.state==='ok';
+ el.textContent=pending?'Syncing':age==null?'No backup yet':age?'Saved '+age+' d':'Saved today';
+ $('#bkChip').classList.toggle('due',!pending&&(age==null||age>=7));$('#bkChip').setAttribute('aria-label','Backup: '+(age==null?'none yet':age?'saved '+age+(age===1?' day':' days')+' ago':'saved today'))}
 function mergeMonth(a,b){const del=new Set([...(a.del||[]),...(b.del||[])]);const out={u:Math.max(a.u||0,b.u||0),del:[...del]};
  for(const t of C.LISTS){const map=new Map();for(const i of [...(a[t]||[]),...(b[t]||[])])if(!del.has(i.id))map.set(i.id,i);out[t]=[...map.values()].sort((p,q)=>p.t-q.t)}return out}
 function queueFlush(){if(!cloud.col)return;clearTimeout(cloud.timer);cloud.timer=setTimeout(flush,1500)}
@@ -1025,37 +1121,96 @@ const KIND=['You are still doing the hard part. A pause is not a failure.','Movi
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- tabs ---------- */
-let tab='session';try{tab=localStorage.getItem('exhale.tab')||'session'}catch(e){}
+/* Saved tab names from before the four-tab layout map onto the new tabs (Guide now lives in Help). */
+const TAB_OLD={session:'today',free:'progress',prods:'kit',guide:'today'};
+let tab='today';try{const t=localStorage.getItem('exhale.tab')||'today';tab=TAB_OLD[t]||t}catch(e){}
 let chartMetric='n',chartRange=7,editingPhases=false;
-function setTab(t){tab=t;try{localStorage.setItem('exhale.tab',t)}catch(e){}render();window.scrollTo(0,0)}
-const SCREENS={session:rSession,free:rFree,plan:rPlan,prods:rProds,guide:rGuide};
+function setTab(t){tab=TAB_OLD[t]||t;try{localStorage.setItem('exhale.tab',tab)}catch(e){}render();$('#main').scrollTop=0}
+const SCREENS={today:rToday,progress:rProgress,plan:rPlan,kit:rProds};
 function render(){
- for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.tab===tab);
- if(!SCREENS[tab])tab='session';const R=SCREENS[tab];
- $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+R()+'</section>';if(tab==='session')drawChart();tick();setSync()}
+ if(!SCREENS[tab])tab='today';
+ for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ $('#app').classList.toggle('on',!!A&&tab==='today');
+ $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
+ if(tab==='progress')drawChart();tick();setSync();renderSkins();fit()}
 
-/* ---------- session tab ---------- */
-function rSession(){
- const ph=curPhase(),today=dayStats(dk(Date.now()));
- const liq=liquids();const cur=prod(A?A.prod:st().cur)||liq[0];
- const prodChips=liq.map(p=>'<button class="chip" data-act="pickProd" data-id="'+esc(p.id)+'" aria-pressed="'+(cur&&cur.id===p.id)+'">'+esc(p.name)+(p.mg!=null?' · '+esc(p.mg)+' mg':'')+'</button>').join('');
- if(A){return '<div class="hero"><div class="ringwrap"><svg viewBox="0 0 240 240"><circle class="ring-track" cx="120" cy="120" r="108" fill="none" stroke-width="14"/><circle id="ring" class="ring-progress" cx="120" cy="120" r="108" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="678.6"/></svg><div class="ringc"><div class="big num" id="aP">0</div><div class="xs mut">puffs of '+st().limP+'</div><div class="t num" id="aT">0:00</div></div></div></div>'+
-  '<button class="pad" id="pad" aria-label="Puff pad: tap to count a puff, or press and hold while you draw"><div><b id="padB">Hold while you draw</b><span id="padS">or just tap to count a puff</span></div></button>'+
-  '<div class="grid3 mt-3"><div class="stat"><b class="num" id="aD">0s</b><span>draw time</span></div><div class="stat"><b class="num" id="aL">–</b><span>last puff</span></div><div class="stat"><b class="num" id="aM">'+st().limM+'</b><span>min limit</span></div></div>'+
-  '<div class="two mt-3"><button class="btn" data-act="undoPuff">Undo puff</button><button class="btn pri" data-act="endSession">End session</button></div>'+
-  (canFloat()||canNotif()?'<button class="btn calm wide mt-3" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button><p class="note inset">'+(A.pop==='float'?'Floating circle on. Tap it, then tap the button in the middle to count a puff. ⏮ undoes one.':A.pop==='notif'?'Counter is in your notifications: tap +1 puff, even with the app closed.':'Keeps a puff button on screen while you use other apps.')+'</p>':'')+
-  (NATIVE?'<p class="note inset">Leave the app and the puff bubble follows you. Tap it for a puff, hold it while you draw, drag it to ✕ to hide it.</p>':'')+
-  '<div class="card"><h3>Using</h3><div class="chips">'+prodChips+'</div></div>'}
- const tgt=ph.target,left=Math.max(0,tgt-today.n);
- const lbA=st().lastBackup,nudge=all('s').length>=5&&(!lbA||Date.now()-lbA>7*DAY);
- return (nudge?'<button class="card row sp nudge" data-act="settings"><span class="sm"><b>Time for a backup.</b> Your data lives only on this phone.</span><span class="sm nudge-cta">Back up</span></button>':'')+'<div class="hero start"><button class="startbtn" data-act="start"><div><b>Start session</b><span>'+(tgt?(today.n<tgt?left+' of '+tgt+' left today':'Over today\'s '+tgt+', go easy'):'Vape-free phase')+'</span></div></button></div>'+
- '<div class="two"><button class="btn calm" data-act="sos">Craving SOS</button><button class="btn ghost" data-act="tab" data-t="free">I smoked one</button></div>'+
+/* ---------- today ---------- */
+const eur0=n=>'€'+Math.max(0,Math.floor(n||0));
+/* Label for a liquid on the pod toggle: "0.6 Citrus" when its pod has a resistance, else its name. */
+function podLabel(l){const o=C.parseOhm(l.pod);return o!=null?esc(String(o))+' <small>'+esc(l.name)+'</small>':esc(l.name)}
+const ICON_PLAY='<svg class="lay play" width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const ICON_WAVES='<svg class="ic lay" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10c3-3 6-3 9 0s6 3 9 0M3 16c3-3 6-3 9 0s6 3 9 0M3 22c3-3 6-3 9 0"/></svg>';
+const ICON_CHEV='<svg class="chev lay" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+function rToday(){
+ const s=st(),now=Date.now(),f=C.smokeFreeSummary(S,now),liq=liquids(),cur=prod(A?A.prod:s.cur)||liq[0],td=dayStats(dk(now));
+ const last=td.list.reduce((m,x)=>Math.max(m,x.t),0),lc=f.lastCigaretteDaysAgo,d=f.days;
+ const sub='<span class="s1">Day <b>'+(f.sinceQuit+1)+'</b> since you quit</span><span class="sep">·</span><span class="s2"><b>'+eur0(f.money.net)+'</b> saved</span><br>'+
+  '<span class="s3">'+(lc==null?'No cigarettes since you quit':lc===0?'Last cigarette <b>today</b>':'Last cigarette <b>'+lc+(lc===1?' day':' days')+'</b> ago')+'</span>'+
+  (f.paused?'<br><span class="s4">'+f.paused+(f.paused===1?' day':' days')+' paused until you answer</span>':'');
+ const pods=liq.length?'<div class="pods idle" role="radiogroup" aria-label="Liquid"><div class="skin" data-skin="podtrack"></div>'+liq.slice(0,3).map(l=>'<button class="pod lay" role="radio" aria-checked="'+(cur&&cur.id===l.id)+'" data-act="pickProd" data-id="'+esc(l.id)+'"><div class="skin" data-skin="pod"></div><span class="lay">'+podLabel(l)+'</span></button>').join('')+'</div>':'';
+ const sess=A?'<section class="sess lay" id="sess" aria-live="polite"><div class="skin" data-skin="sess"></div><div class="lay">'+
+  '<div class="sess-top"><b>Session on</b><span>'+(prod(A.prod)?esc(prod(A.prod).name):'')+'</span><span class="sep">·</span><span id="aMin">'+span(now-A.t)+'</span></div>'+
+  '<button class="pad" id="pad" aria-label="Tap to count a puff, or press and hold while you draw"><div class="cnt" id="cntBox"><span class="n"></span></div><div class="of" id="of"></div></button>'+
+  '<div class="ticks" id="ticks"></div><button class="undo" data-act="undoPuff" id="undoP">Undo puff</button><p class="sess-line" id="sline"></p>'+
+  '<div class="sess-act"><button class="end press" data-act="endSession"><div class="skin" data-skin="end"></div><span class="lay">End session</span></button>'+
+  (canFloat()||canNotif()?'<button class="popout" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button>':'')+'</div></div></section>':'';
+ return '<section class="headline" aria-label="'+d+' smoke-free '+(d===1?'day':'days')+'"><div class="orb"><div class="skin" data-skin="orb"></div><div class="big lay"><span class="n" id="days">'+d+'</span></div></div>'+
+  '<div class="lblwrap"><div class="lbl">smoke-free <br>'+(d===1?'day':'days')+'</div><p class="sub">'+sub+'</p></div></section>'+
+  '<button class="strip" data-act="tab" data-t="progress"><span>'+(td.n?'<b>'+td.n+(td.n===1?' session':' sessions')+'</b> today<span class="sep">·</span>last '+hm(last):'No sessions yet today')+'</span>'+ICON_CHEV+'</button>'+
+  '<div class="console" id="console"><div class="glass"></div><div class="skin" data-skin="console"></div>'+pods+
+  (A?'':'<button class="start press idle lay" data-act="start"><div class="skin" data-skin="start"></div><span class="go lay"><div class="skin" data-skin="go"></div>'+ICON_PLAY+'</span><span class="t lay">Start session</span><span class="s lay">Guide: about '+s.limP+' puffs</span></button>')+
+  sess+
+  '<button class="sos press lay" data-act="sos"><div class="skin" data-skin="sos"></div>'+ICON_WAVES+'<span class="lay">Craving SOS</span>'+ICON_CHEV+'</button>'+
+  '<div class="row3 lay"><button class="sec press" data-act="saidNo"><div class="skin" data-skin="sec"></div><span class="lay">Said no to one</span></button>'+
+  '<button class="sec press" data-act="refill"><div class="skin" data-skin="sec"></div><span class="lay">Refilled</span></button>'+
+  '<button class="sec slip press" data-act="slipAsk"><div class="skin" data-skin="sec"></div><span class="lay">I smoked one</span></button>'+
+  '<button class="sec more press" data-act="more"><div class="skin" data-skin="sec"></div><span class="lay">More: I smoked one, said no, refilled</span></button></div></div>'}
+
+/* Live session panel: count left against the guide, ticks, undo and the session line. anim: slide the number
+   (dir 1 after a puff, -1 after an undo). Called from tick(), so it runs every 250 ms during a session. */
+let holdShown='';
+function updSession(anim,dir){if(!A||!$('#cntBox'))return;const g=st().limP,n=A.puffs.length,left=g-n;
+ swapNum($('#cntBox'),left>=0?String(left):'+'+(-left),anim,dir);$('#pad').dataset.puffs=n;
+ const of=(left>0?'left of about '+g:left===0?'that is the guide':'over the guide of '+g)+'<span>'+(holdShown||(NATIVE?'Tap here or the bubble for a puff':'Tap here, or hold while you draw'))+'</span>';
+ if($('#of').innerHTML!==of)$('#of').innerHTML=of;
+ const tk=$('#ticks'),want=Math.max(g,n);if(tk.children.length!==want||tk.dataset.n!=n){tk.dataset.n=n;let h='';for(let i=want-1;i>=0;i--)h+='<i'+(i<n?' class="'+(i>=g?'over':'used')+'"':'')+'></i>';tk.innerHTML=h}
+ const u=$('#undoP');u.disabled=!n;u.textContent=n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff';
+ $('#sline').textContent=left===2?'Two puffs left in this session.':left<=0?"That's your session. Put it somewhere out of reach.":'Session on. Take what you need, then put it away.';
+ $('#aMin').textContent=span(Date.now()-A.t)}
+/* Swap the number in host for val; with anim, the old one slides out and the new one in. */
+function swapNum(host,val,anim,dir){const old=host.querySelector('.n:not(.out)');if(old&&old.textContent===val)return;
+ const n=document.createElement('span');n.className='n';n.textContent=val;
+ if(!anim||!old||old.textContent===''||document.documentElement.dataset.motion==='reduce'){host.replaceChildren(n);return}
+ old.classList.add('out',dir<0?'slidedn-out':'slideup-out');setTimeout(()=>old.remove(),320);n.classList.add(dir<0?'slidedn-in':'slideup-in');host.appendChild(n);themeHook('count',n)}
+let bannerT=0;
+function banner(t){const b=$('#banner');b.textContent=t;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),3600)}
+
+/* Large text or a short screen: make room so Start, SOS and the small buttons stay above the tabs, step by step.
+   Tested by measured layout (line boxes, overflow), not by a font-scale number. */
+function fit(){const app=$('#app');app.classList.remove('tightL','tight1','tight2','tight3','tight4');if(tab!=='today')return;
+ app.classList.add('measuring');void app.offsetHeight;
+ const lines=x=>{if(!x||!x.offsetParent)return 0;const r=document.createRange();r.selectNodeContents(x);return new Set([...r.getClientRects()].filter(q=>q.width>0).map(q=>Math.round(q.top/4))).size};
+ const over=x=>x&&x.offsetParent&&x.scrollWidth>x.clientWidth+1;
+ const labelBad=()=>over($('.lbl'))||lines($('.lbl'))>2;
+ const rowBad=()=>[...document.querySelectorAll('.row3 .sec:not(.more)')].some(x=>{const sp=x.querySelector('span');return over(x)||lines(sp)>1||sp.getBoundingClientRect().width>x.clientWidth-20});
+ const spaceOk=()=>{void app.offsetHeight;const t=$('#nav').getBoundingClientRect().top,r=$('.row3').getBoundingClientRect(),m=$('#main');
+  const wraps=[...document.querySelectorAll('.start .t,.sos>span,.end>span')].some(x=>lines(x)>1);
+  return !wraps&&r.bottom<=t-8&&m.scrollHeight<=m.clientHeight+1};
+ if(labelBad())app.classList.add('tightL');
+ if(rowBad())app.classList.add('tight2');
+ for(const c of ['tight1','tight2','tight3','tight4']){if(spaceOk())break;app.classList.add(c)}
+ app.classList.remove('measuring')}
+addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,120)});
+
+/* ---------- progress tab: smoke-free days, money, trend, today's sessions, milestones, slips ---------- */
+function rProgress(){const today=dayStats(dk(Date.now()));
+ return '<h2 class="screen-title">Progress</h2>'+rFree()+
  '<div class="card"><div class="row sp"><h2>Today</h2><span class="xs mut">'+dLong(Date.now())+'</span></div><div class="grid3"><div class="stat"><b class="num">'+today.n+'</b><span>sessions</span></div><div class="stat"><b class="num">'+today.p+'</b><span>puffs</span></div><div class="stat"><b class="num">'+dur(today.d)+'</b><span>draw time</span></div></div>'+
- '<p class="sm mut m-0 mt-3">Old habit: '+st().cpd+' cigarettes a day. Phase target: '+(tgt||0)+' sessions. Using '+(cur?esc(cur.name):'no liquid set')+'.</p></div>'+
+ (today.list.length?'<div class="list mt-3">'+today.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw · '+dur(s.e-s.t)+'</span>'+(s.tag?'<div class="xs mut">'+esc(s.tag)+(prod(s.prod)?' · '+esc(prod(s.prod).name):'')+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>').join('')+'</div>':'<p class="mut sm m-0 mt-3">Nothing logged yet today. Tap Start session on Today each time you pick it up.</p>')+'</div>'+
  '<div class="card"><div class="row sp"><h2>Trend</h2><div class="seg" role="group" aria-label="Range"><button data-act="range" data-v="7" aria-pressed="'+(chartRange===7)+'">7 days</button><button data-act="range" data-v="28" aria-pressed="'+(chartRange===28)+'">28 days</button></div></div>'+
  '<div class="seg mt-3" role="group" aria-label="Metric"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div>'+
- '<div class="chart" id="chart"></div><p class="sm m-0 mt-3" id="trend"></p></div>'+
- '<div class="card"><h2>Today\'s sessions</h2>'+(today.list.length?'<div class="list">'+today.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw · '+dur(s.e-s.t)+'</span>'+(s.tag?'<div class="xs mut">'+esc(s.tag)+(prod(s.prod)?' · '+esc(prod(s.prod).name):'')+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>').join('')+'</div>':'<p class="mut sm">Nothing logged yet today. Tap Start session each time you pick it up.</p>')+'</div>'}
+ '<div class="chart" id="chart"></div><p class="sm m-0 mt-3" id="trend"></p></div>'}
+
 function drawChart(){
  const el=$('#chart');if(!el)return;const n=chartRange,days=[];
  for(let i=n-1;i>=0;i--){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-i);const k=dk(d);days.push({k,d,v:dayStats(k)})}
@@ -1078,10 +1233,10 @@ function drawChart(){
 function startSession(){audio();A={t:Date.now(),puffs:[],prod:st().cur,warned:false,snooze:0,alerted:false};persistA();buzz(30);render();
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{A&&(A._wl=1);wl=l}).catch(()=>{})}catch(e){}}
 let wl=null;
-function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();tick();checkLimit();if(A&&A.pop==='notif')bridgeSync()}
+function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();updSession(true,1);themeHook('puff',$('#pad'));tick();checkLimit();if(A&&A.pop==='notif')bridgeSync()}
 function sessionProgress(){if(!A)return 0;const s=st();return Math.max(A.puffs.length/s.limP,(Date.now()-A.t)/(s.limM*6e4))}
 function checkLimit(){if(!A)return;const p=sessionProgress();
- if(p>=.8&&!A.warned){A.warned=true;persistA();tone([660],.3);buzz(80);toast('Nearly there. A couple more and put it down.')}
+ if(p>=.8&&!A.warned){A.warned=true;persistA();tone([660],.3);buzz(80);banner('Nearly there. A couple more and put it down.')}
  if(p>=1&&!A.alerted&&(A.snooze===0||A.puffs.length>=A.snooze||Date.now()>=A.snoozeT)){A.alerted=true;persistA();showLimit()}}
 function showLimit(){const n=A.puffs.length,m=Math.floor((Date.now()-A.t)/6e4);$('#limitP').textContent=n+' puffs over '+m+' min. Put it down somewhere out of reach and get back to your day.';$('#limit').classList.add('open');tone([523,659,784],.5);buzz([200,120,200,120,400])}
 /* ---------- Android app: the floating bubble lives in native code ---------- */
@@ -1095,11 +1250,11 @@ function nativeSync(){if(!NATIVE)return;let ops=[];try{ops=JSON.parse(ExhaleNati
    else if(o.op==='undo')A.puffs.pop();
    else if(o.op==='end')end=+o.t||Date.now()}
   persistA();if(end){endSession(end);return}
-  if(tab==='session'&&!$('#sheetbg').classList.contains('open'))render();else tick()}
+  if(tab==='today'&&!$('#sheetbg').classList.contains('open'))render();else tick()}
  else nativePush()}
 window.exhaleNativeSync=nativeSync;
 /* Launcher shortcuts (Android app shortcuts, and the web manifest's ?go=...): 'sos' opens Craving SOS, 'start' starts a session. */
-window.exhaleShortcut=a=>{closeSheet();if(a==='sos'){if(tab!=='session')setTab('session');sosOpen()}else if(a==='start'){if(tab!=='session')setTab('session');if(!A)startSession()}};
+window.exhaleShortcut=a=>{closeSheet();if(a==='sos'){if(tab!=='today')setTab('today');sosOpen()}else if(a==='start'){if(tab!=='today')setTab('today');if(!A)startSession()}};
 /* System bar sizes from the app (CSS px). The app draws under the status and navigation bars and calls this on every change. */
 window.exhaleInsets=o=>{if(!o)return;const r=document.documentElement.style;for(const [k,n] of [['t','top'],['r','right'],['b','bottom'],['l','left']])if(isFinite(o[k]))r.setProperty('--safe-'+n,Math.max(0,+o[k])+'px')};
 if(NATIVE){try{window.exhaleInsets(JSON.parse(ExhaleNative.insets()))}catch(e){}}
@@ -1126,16 +1281,19 @@ function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(t
 /* ---------- THEME ENGINE ----------
    One markup for every theme. A theme changes looks in up to four layers, all optional:
    1. tokens: the :root[data-theme=ID] block inline in the stylesheet (colours, gradients, fonts, radii);
-   2. skins: themes/ID/theme.css, every rule scoped to :root[data-theme="ID"], restyles components by their
-      usual classes (.btn, .card, .startbtn ...). Loaded before the first paint when the theme is saved;
+   2. styles: themes/ID/theme.css, every rule scoped to :root[data-theme="ID"], restyles components by their
+      usual classes (.start, .sos, .card ...). Loaded before the first paint when the theme is saved;
       on a switch the new file loads first, then the theme flips, so nothing shows half styled;
-   3. SVG defs: themes/ID/defs.svg, its <defs> copied into #theme-defs, so skins can use url(#id);
-   4. scene: themes/ID/scene.js, which registers window.ExhaleScenes.ID = {start(el, env), stop()}. start draws
-      into #scene (fixed, behind everything). env.reduced: draw one still frame, no loop. The engine calls
-      stop() when the page is hidden, the theme changes or the motion level changes, and start() again after.
+   3. SVG defs: themes/ID/defs.svg, its <defs> copied into #theme-defs, so styles can use url(#id);
+   4. script: themes/ID/theme.js registers window.ExhaleThemes.ID = {start(el, env), stop(), skins, count}.
+      start/stop: a background scene in #scene (fixed, behind everything). env.reduced: one still frame, no loop.
+      The engine calls stop() when the page is hidden, the theme changes or the motion level changes.
+      skins: {name(w, h, el) => SVG string} fills every <div class="skin" data-skin="name"> at its parent's size
+      (redrawn when the parent resizes). count(el): extra animation for a changing number.
    Files of other themes are removed on a switch, so the dark theme stays as light as before. */
 const TH={seq:0,defs:'',scene:null};
 const themeDef=id=>THEMES.find(t=>t.id===id)||THEMES[0];
+const themeMod=()=>{const id=document.documentElement.dataset.theme;return (window.ExhaleThemes||{})[id]||null};
 /* data-motion on <html>: "reduce" from the app setting, the phone's reduce-motion setting, or Android's animations off. */
 function reducedMotion(){if(st().motion==='reduce')return true;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return true}catch(e){}
  try{return NATIVE&&typeof ExhaleNative.reducedMotion==='function'&&!!ExhaleNative.reducedMotion()}catch(e){return false}}
@@ -1146,23 +1304,29 @@ function themeCss(id){if(!themeDef(id).css)return Promise.resolve();
 function themeDefs(id){const box=$('#theme-defs');if(!box||TH.defs===id)return;TH.defs=id;box.replaceChildren();if(!themeDef(id).defs)return;
  fetch('themes/'+id+'/defs.svg').then(r=>r.ok?r.text():'').then(t=>{if(TH.defs!==id||!t)return;
   const doc=new DOMParser().parseFromString(t,'image/svg+xml'),d=doc.querySelector('defs');if(d)box.appendChild(document.importNode(d,true))}).catch(()=>{})}
-function sceneScript(id){window.ExhaleScenes=window.ExhaleScenes||{};if(ExhaleScenes[id])return Promise.resolve(ExhaleScenes[id]);
- return new Promise(r=>{const sc=document.createElement('script');sc.src='themes/'+id+'/scene.js';sc.dataset.themeJs=id;
-  sc.onload=()=>r(ExhaleScenes[id]||null);sc.onerror=()=>r(null);document.head.appendChild(sc)})}
-function sceneStop(){const s=TH.scene;TH.scene=null;if(s&&s.api){try{s.api.stop()}catch(e){}}const el=$('#scene');if(el)el.replaceChildren()}
+function themeScript(id){window.ExhaleThemes=window.ExhaleThemes||{};if(!themeDef(id).js)return Promise.resolve(null);if(ExhaleThemes[id])return Promise.resolve(ExhaleThemes[id]);
+ return themeScript[id]||(themeScript[id]=new Promise(r=>{const sc=document.createElement('script');sc.src='themes/'+id+'/theme.js';sc.dataset.themeJs=id;
+  sc.onload=()=>r(ExhaleThemes[id]||null);sc.onerror=()=>{delete themeScript[id];r(null)};document.head.appendChild(sc)}))}
+function sceneStop(){const s=TH.scene;TH.scene=null;if(s&&s.api&&s.api.stop){try{s.api.stop()}catch(e){}}const el=$('#scene');if(el)el.replaceChildren()}
 /* (Re)start the active theme's scene; also called on visibility and motion changes. */
 function sceneRun(){const id=document.documentElement.dataset.theme,el=$('#scene');
- if(TH.scene&&TH.scene.id===id&&TH.scene.on)return;sceneStop();if(!el||!themeDef(id).scene||document.hidden)return;
+ if(TH.scene&&TH.scene.id===id&&TH.scene.on)return;sceneStop();if(!el||!themeDef(id).js||document.hidden)return;
  const me={id,on:false,api:null};TH.scene=me;
- sceneScript(id).then(api=>{if(TH.scene!==me||!api)return;me.api=api;me.on=true;
-  try{api.start(el,{reduced:document.documentElement.dataset.motion==='reduce',tok})}catch(e){}})}
+ themeScript(id).then(api=>{if(TH.scene!==me||!api||!api.start)return;me.api=api;me.on=true;
+  try{api.start(el,{reduced:document.documentElement.dataset.motion==='reduce',tok,app:$('#app')})}catch(e){}})}
+/* Fill every .skin layer from the active theme's skins (or empty them for a theme without). */
+function renderSkins(root){const m=themeMod(),sk=m&&m.skins||{};for(const el of (root||document).querySelectorAll('[data-skin]')){const host=el.parentElement;skinRO.observe(host);paintSkin(el,sk)}}
+function paintSkin(el,sk){const f=sk[el.dataset.skin],host=el.parentElement,w=Math.round(host.offsetWidth),h=Math.round(host.offsetHeight);let out='';if(f&&w&&h){try{out=f(w,h,el)}catch(e){}}if(el.dataset.sz!==w+'x'+h+(f?1:0)||!f){el.innerHTML=out;el.dataset.sz=w+'x'+h+(f?1:0)}}
+const skinRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{const m=themeMod(),sk=m&&m.skins||{};for(const e of es){const el=e.target.querySelector(':scope>[data-skin]');if(el){el.dataset.sz='';paintSkin(el,sk)}}}):{observe(){}};
+function themeHook(name,el){const m=themeMod();if(m&&typeof m[name]==='function'){try{m[name](el)}catch(e){}}}
 function applyMotion(){const r=reducedMotion()?'reduce':'full',d=document.documentElement;if(d.dataset.motion===r)return;d.dataset.motion=r;sceneStop();sceneRun()}
 /* Set the theme on <html>, then everything outside CSS that copies its colours: browser bar, pop-out counter,
    Android bars and bubble. Returns a promise (the theme's stylesheet may have to load first). */
 async function applyTheme(){const id=themeId(st().theme),d=document.documentElement,seq=++TH.seq;
  if(d.dataset.theme!==id)await themeCss(id);if(seq!==TH.seq)return;
  for(const n of document.querySelectorAll('[data-theme-css],[data-theme-js]'))if((n.dataset.themeCss||n.dataset.themeJs)!==id)n.remove();
- if(d.dataset.theme!==id)sceneStop();d.dataset.theme=id;FL.pal=null;applyMotion();themeDefs(id);sceneRun();
+ const changed=d.dataset.theme!==id;if(changed)sceneStop();d.dataset.theme=id;FL.pal=null;applyMotion();themeDefs(id);sceneRun();
+ for(const e of document.querySelectorAll('[data-skin]'))e.dataset.sz='';renderSkins();themeScript(id).then(()=>{if(document.documentElement.dataset.theme===id){renderSkins();fit()}});$('#word').innerHTML=id==='aero'?'<b>ex</b>hale':'Exhale';if(changed)fit();
  const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg');
  if(NATIVE){try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}
   try{if(typeof ExhaleNative.theme==='function')ExhaleNative.theme(JSON.stringify(bubblePalette()))}catch(e){}}
@@ -1261,12 +1425,24 @@ function rFree(){
  '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut m-0 mt-1 mb-3">not spent on cigarettes</p>'+
  '<div class="grid3"><div class="stat"><b class="num" id="fCigs">0</b><span>cigarettes not smoked</span></div><div class="stat"><b class="num">'+eur(spent)+'</b><span>spent on vape kit</span></div><div class="stat"><b class="num" id="fNet">€0</b><span>net saved</span></div></div>'+
  '<p class="note">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
- '<button class="btn wide tall my-2" data-act="slip">I smoked one</button>'+
+ '<button class="btn wide tall my-2" data-act="slipAsk">I smoked one</button>'+
  '<div class="card"><h2>Since you stopped smoking</h2>'+C.milestones(S,Date.now()).map(m=>'<div class="ms'+(m.done?' done':'')+'"><i></i><div><div><b>'+esc(m.label)+'</b></div><div>'+esc(m.line)+'</div><div class="xs mut">'+(m.done?'Reached '+dShort(m.at):'In '+span(m.at-Date.now()))+'</div></div></div>').join('')+
  '<p class="note">From the NHS: What could happen when you quit smoking.</p></div>'+
  '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on. A slip costs one day, never the whole run.</p>')+'</div>'+
- '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Find it on the Session tab.</span></p></div>'}
-function slipSheet(){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet('<h2>Thanks for logging it.</h2><p class="mut">One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Notice what led there, and carry on. Your smoke-free days stay.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="slipSave">Log it</button></div>')}
+ '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Craving SOS is on Today.</span></p></div>'}
+/* I smoked one: confirm first (slide, or the Log it button), then it is logged at once and the details are optional. */
+function slipAsk(){openSheet('<h2>Log 1 cigarette?</h2><p class="mut">Nothing is logged until you slide or tap Log it.</p><div class="cslide" id="cslide"></div><div class="stack2 mt-3"><button class="btn pri wide" data-act="slipGo">Log it</button><button class="btn ghost wide" data-act="closeSheet">Cancel</button></div>');buildSlide($('#cslide'),'slide to log one',slipGo)}
+let slipId='';
+function slipGo(){const x=C.logSlip(S,Date.now(),{});slipId=x.id;save([mk(x.t)]);render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x));slipSheet()}
+function slipSheet(){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet('<h2>Thanks for logging it.</h2><p class="mut">One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Notice what led there, and carry on. Your smoke-free days stay.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Skip</button><button class="btn pri" data-act="slipSave">Save</button></div>')}
+/* Slide to confirm: drag the knob to the end. Enter or Space on the knob, or the Log it button, does the same. */
+function buildSlide(sl,label,done){if(!sl)return;sl.innerHTML='<div class="skin" data-skin="slide"></div><div class="slab" aria-hidden="true">'+esc(label)+'</div><div class="knob" role="button" tabindex="0" aria-label="'+esc(label)+'. Or use the Log it button."><div class="skin" data-skin="knob"></div><svg class="arr" width="28" height="28" viewBox="0 0 28 28"><path d="M6 14h15M15 7l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+ renderSkins(sl);const k=sl.querySelector('.knob'),lab=sl.querySelector('.slab');let sx=null,x=0;const max=()=>sl.clientWidth-k.offsetWidth-8;
+ k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();done()}});
+ k.addEventListener('pointerdown',e=>{try{k.setPointerCapture(e.pointerId)}catch(_){}sx=e.clientX-x;k.style.transition='none'});
+ k.addEventListener('pointermove',e=>{if(sx===null)return;x=Math.max(0,Math.min(max(),e.clientX-sx));k.style.transform='translateX('+x+'px)';lab.style.opacity=1-x/max()*1.4});
+ const up=()=>{if(sx===null)return;sx=null;const hit=x>=max()-6;k.style.transition='transform .35s cubic-bezier(.2,1.3,.4,1)';x=0;k.style.transform='';lab.style.opacity=1;if(hit){buzz(20);done()}};
+ k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)}
 
 /* ---------- plan tab ---------- */
 function rPlan(){
@@ -1326,9 +1502,10 @@ const telA=n=>'<a href="tel:'+n.replace(/\s/g,'')+'">'+esc(n)+'</a>';
 function poisonCentre(){return C.POISON_CENTRES.find(c=>c.id===st().poison)||C.POISON_CENTRES.find(c=>c.id===C.POISON_DEFAULT)}
 function urgentHelp(){const g=poisonCentre();return ['Urgent help','<ul><li>Chest pain, trouble breathing or coughing blood: call '+telA('112')+'.</li>'+
  '<li>Need a doctor out of hours, and it can\'t wait? Call '+telA('116 117')+'. Free, day and night. In a life-threatening emergency, call '+telA('112')+'.</li>'+
- '<li>If a child swallows liquid, call '+telA('112')+' now. For advice, call the Giftnotruf: '+esc(g.name)+' '+telA(g.tel)+'. <span class="mut">Change the region in Settings.</span></li>'+
+ '<li>If a child swallows liquid, call '+telA('112')+' now. For advice, call the Giftnotruf: '+esc(g.name)+' '+telA(g.tel)+(g.h24?', 24 hours':'')+'. <span class="mut">Change the region in Settings.</span></li>'+
  '<li>If a pet swallows it, call a vet now.</li></ul>']}
-function rGuide(){return '<h2 class="screen-title">Guide</h2><p class="mut sm screen-lead">Short and practical. Tap a topic.</p>'+[urgentHelp(),...G].map(([t,b])=>'<details><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')}
+/* Help (the ? in the header): Urgent help first, then the guide topics. */
+function helpSheet(){openSheet('<h2>Help</h2><p class="mut sm">Short and practical. Tap a topic.</p>'+[urgentHelp(),...G].map(([t,b],i)=>'<details'+(i?'':' open')+'><summary>'+t+'</summary><div class="body">'+b+'</div></details>').join('')+'<button class="btn wide mt-4" data-act="closeSheet">Close</button>')}
 
 /* ---------- settings & backup ---------- */
 const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -1377,6 +1554,14 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
+ help:()=>helpSheet(),
+ backup:()=>{settingsSheet();const b=$('#bk');if(b)b.scrollIntoView({block:'center'})},
+ saidNo:()=>{const n=C.logSaidNo(S,Date.now());save([mk(n.t)]);toast('Logged: said no to one. Those count most.',0,undoAdd('n',n))},
+ refill:()=>{const l=prod(A?A.prod:st().cur)||liquids()[0];const r=C.logRefill(S,Date.now(),{liquid:l?l.id:'',pod:l?l.podId:''});save([mk(r.t)]);
+  toast('Refilled'+(l?' '+(C.parseOhm(l.pod)!=null?C.parseOhm(l.pod)+' ':'')+l.name:'')+'. '+r.ml+' ml.',0,undoAdd('r',r))},
+ more:()=>openSheet('<h2>More</h2><div class="stack2 mt-3"><button class="btn wide" data-act="saidNo" data-close>Said no to one</button><button class="btn wide" data-act="refill" data-close>Refilled</button><button class="btn wide" data-act="slipAsk">I smoked one</button></div><button class="btn ghost wide mt-3" data-act="closeSheet">Cancel</button>'),
+ slipAsk:()=>slipAsk(),
+ slipGo:()=>slipGo(),
  undo:()=>runUndo(),
  away:()=>awaySheet(),
  awayLater:()=>{try{localStorage.setItem(AWAY_LATER,dk(Date.now()))}catch(e){}closeSheet()},
@@ -1388,7 +1573,7 @@ const ACT={
  settings:()=>settingsSheet(),
  theme:b=>{st().theme=themeId(b.dataset.v);save(['core']);applyTheme();for(const x of document.querySelectorAll('#sTh button'))x.setAttribute('aria-pressed',x===b);render()}, motion:b=>{st().motion=b.dataset.v==='reduce'?'reduce':'auto';save(['core']);applyMotion();for(const x of document.querySelectorAll('#sMo button'))x.setAttribute('aria-pressed',x===b)},closeSheet:()=>closeSheet(),
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
- undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();tick();if(A.pop==='notif')bridgeSync();toast('Last puff removed.')}},
+ undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();updSession(true,-1);tick();if(A.pop==='notif')bridgeSync()}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
  tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;s.trigger=C.LEGACY_TRIGGERS[s.tag]||'';save([mk(s.t)])}closeSheet();render()},
  delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.',0,undoDel('s',s))}},
@@ -1397,9 +1582,9 @@ const ACT={
  sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session'});save([mk(c.t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35)},
  limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
- slip:()=>slipSheet(),
  toggleChip:b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'),
- slipSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent);const x=C.logSlip(S,Date.now(),{note:$('#slipNote').value.trim(),trigger:on.map(t=>C.LEGACY_TRIGGERS[t]).find(Boolean)||'',hadVape:on.includes('Vape empty')?'empty':null});x.tag=on.join(', ');save([mk(x.t)]);closeSheet();render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x))},
+ slipSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent),x=all('x').find(i=>i.id===slipId);closeSheet();if(!x)return;
+  x.note=$('#slipNote').value.trim().slice(0,140);x.trigger=on.map(t=>C.LEGACY_TRIGGERS[t]).find(Boolean)||'';x.hadVape=on.includes('Vape empty')?'empty':null;x.tag=on.join(', ');save([mk(x.t)]);render()},
  delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();toast('Cigarette removed.',0,undoDel('x',x))}},
  postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
  advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;confirmSheet('Move on now?',(r.ok?'All the readiness checks are green. ':'Not all readiness checks are green yet: '+r.failing.map(f=>esc(f.text)).join(' ')+' ')+'The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step')},
@@ -1443,26 +1628,25 @@ const ACT={
  wipeGo:()=>{replaceAll(C.fresh(Date.now()));closeSheet();toast('Fresh start.')}
 };
 document.addEventListener('change',e=>{if(e.target.id==='rsF'&&e.target.files[0]){e.target.files[0].text().then(t=>{$('#rs').value=t;ACT.restore()})}});
-document.addEventListener('click',e=>{const n=e.target.closest('nav button[data-tab]');if(n){setTab(n.dataset.tab);return}const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b,e)}});
+document.addEventListener('click',e=>{const n=e.target.closest('#nav [data-tab]');if(n){setTab(n.dataset.tab);return}const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();if(b.hasAttribute('data-close'))closeSheet();ACT[b.dataset.act](b,e)}});
 
 /* ---------- puff pad: tap = puff, hold = timed puff ---------- */
 let holdT0=0,holdRaf=0;
-document.addEventListener('pointerdown',e=>{const p=e.target.closest('#pad');if(!p||!A)return;e.preventDefault();audio();try{p.setPointerCapture(e.pointerId)}catch(_){}holdT0=performance.now();p.classList.add('hold');buzz(12);
- const loop=()=>{const d=performance.now()-holdT0;if(d>350){$('#padB').textContent=(d/1000).toFixed(1)+'s';$('#padS').textContent='release when you stop drawing'}holdRaf=requestAnimationFrame(loop)};holdRaf=requestAnimationFrame(loop)});
-function release(e){if(!holdT0)return;const p=$('#pad');const d=performance.now()-holdT0;holdT0=0;cancelAnimationFrame(holdRaf);if(p){p.classList.remove('hold');$('#padB').textContent='Hold while you draw';$('#padS').textContent='or just tap to count a puff'}addPuff(d>350?Math.round(d):0)}
+document.addEventListener('pointerdown',e=>{const p=e.target.closest('#pad');if(!p||!A)return;e.preventDefault();audio();try{p.setPointerCapture(e.pointerId)}catch(_){}holdT0=performance.now();p.classList.add('down');buzz(12);
+ const loop=()=>{const d=performance.now()-holdT0;if(d>350){holdShown='Drawing '+(d/1000).toFixed(1)+' s';updSession(false)}holdRaf=requestAnimationFrame(loop)};holdRaf=requestAnimationFrame(loop)});
+function release(e){if(!holdT0)return;const p=$('#pad');const d=performance.now()-holdT0;holdT0=0;cancelAnimationFrame(holdRaf);holdShown='';if(p)p.classList.remove('down');addPuff(d>350?Math.round(d):0)}
 document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preventDefault()});
 
 /* ---------- live tick ---------- */
 function tick(){const now=Date.now();if(FL.c)drawFloat();
- if(A&&$('#aP')){const n=A.puffs.length,d=A.puffs.reduce((a,x)=>a+x.d,0),last=A.puffs[n-1];$('#aP').textContent=n;$('#aT').textContent=clock(now-A.t);$('#aD').textContent=dur(d);$('#aL').textContent=last?(last.d?dur(last.d):'tap'):'–';
-  const pr=Math.min(1,sessionProgress()),r=$('#ring');r.style.strokeDashoffset=(678.6*(1-pr)).toFixed(1);r.dataset.level=pr>=1?'over':pr>=.8?'near':'ok';checkLimit()}
+ if(A&&$('#cntBox')){updSession(false);checkLimit()}
  if($('#fDays')){const f=C.smokeFreeSummary(S,now),m=f.money;$('#fDays').textContent=f.days;$('#fDaysL').textContent=f.days===1?'day':'days';
   $('#fSub').textContent='Day '+(f.sinceQuit+1)+' since you quit on '+dShort(f.quit)+'.'+(f.lastCigaretteDaysAgo!=null?' Last cigarette '+(f.lastCigaretteDaysAgo?f.lastCigaretteDaysAgo+(f.lastCigaretteDaysAgo===1?' day':' days')+' ago.':'today.'):'')+(f.paused?' '+f.paused+(f.paused===1?' day':' days')+' paused until you answer.':'');
   $('#fMoney').textContent=eur(m.notSpent);$('#fCigs').textContent=Math.floor(m.notSmoked);$('#fNet').textContent=eur(m.net)}
  if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=c.e>now?span(c.e-now):'Due now'}}
 let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(housekeeping())setTimeout(askAway,0);if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='session'||!A)render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(housekeeping())setTimeout(askAway,0);if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='today'||!A)render()}});
 
 if(A&&A.pop==='float'){A.pop=null;persistA()}
 if(canNotif()){if(A&&A.pop==='notif')bridgeSync();else if(!A)notifClose()}
