@@ -315,10 +315,13 @@ body::before{display:none}
 #app{height:100dvh;display:flex;flex-direction:column;padding:0 var(--safe-right) 0 var(--safe-left);position:relative;user-select:none;-webkit-user-select:none}
 .hdr{flex:none;height:56px;margin-top:var(--safe-top);display:flex;align-items:center;gap:2px;padding:0 8px 0 20px;position:relative;z-index:3}
 .word{font:600 19px/1 var(--font-display);letter-spacing:-.01em;margin-right:auto}
-.bkchip{height:48px;display:flex;align-items:center;padding:0 10px}
-.bkchip span{height:28px;display:flex;align-items:center;padding:0 11px;border-radius:14px;font-size:13px;font-weight:500;color:var(--ink-soft);border:1px solid var(--line);white-space:nowrap}
+.bkchip{height:48px;display:flex;align-items:center;padding:0 10px;min-width:0;flex-shrink:1}
+.bkchip span{height:28px;display:block;line-height:26px;padding:0 11px;border-radius:14px;font-size:13px;font-weight:500;color:var(--ink-soft);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bkchip.due span{color:var(--accent);border-color:var(--accent-line)}
-.ib{width:48px;height:48px;display:grid;place-items:center;color:var(--ink-soft);border-radius:50%}
+.ib{width:48px;min-width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;color:var(--ink-soft);border-radius:50%}
+/* the header icon of the screen you're on is hidden there */
+#app[data-sub=help] .hdr [data-act=help],#app[data-sub=settings] .hdr [data-act=settings]{display:none}
+.hdr .htitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ib:active{background:var(--surface-2)}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;position:relative;z-index:2;scrollbar-width:none}
 main::-webkit-scrollbar{display:none}
@@ -696,7 +699,7 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 /* with a sheet or SOS open, the toast moves to the top so it never covers the sheet's controls */
 .sheet-open .toast{bottom:auto;top:calc(var(--safe-top) + 12px);transform:translateY(-16px)}.sheet-open .toast.show{transform:none}
 /* toast with an Undo button, 6 s (see toast() and undoable()) */
-.toast-undo{display:none;min-height:48px;margin-left:auto!important;margin:-10px -6px -10px 10px;padding:0 10px;color:var(--accent);font-weight:var(--fw-bold)}
+.toast-undo{display:none;min-height:48px;min-width:48px;justify-content:center;margin-left:auto!important;margin:-10px -6px -10px 10px;padding:0 10px;color:var(--accent);font-weight:var(--fw-bold)}
 .toast.undo{display:flex;align-items:center;gap:4px;text-align:left}.toast.undo .toast-undo{display:inline-flex;align-items:center}
 .toast.show.undo{pointer-events:auto}
 
@@ -1282,7 +1285,7 @@ let tabBack='today';
 function render(){
  if(!SCREENS[tab])tab='today';
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
- $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('ckin-open',tab==='today'&&!A&&ckDue());$('#app').classList.toggle('sub-screen',!!SUB[tab]);$('#htitle').textContent=SUB[tab]||'';
+ $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('ckin-open',tab==='today'&&!A&&ckDue());$('#app').classList.toggle('sub-screen',!!SUB[tab]);if(SUB[tab])$('#app').dataset.sub=tab;else delete $('#app').dataset.sub;$('#htitle').textContent=SUB[tab]||'';
  $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
  tick();setSync();renderSkins();fit()}
 
@@ -1344,7 +1347,7 @@ function updSession(anim,dir){if(!A||!$('#cntBox'))return;const g=st().limP,n=A.
  swapNum($('#cntBox'),left>=0?String(left):'+'+(-left),anim,dir);const pad=$('#pad');if(pad.dataset.puffs!=n)pad.dataset.puffs=n;
  setHtml($('#of'),(left>0?'left of about '+g:left===0?'that is the guide':'over the guide of '+g)+'<span>'+(holdShown||(NATIVE?'Tap here or the bubble for a puff':'Tap here, or hold while you draw'))+'</span>');
  const tk=$('#ticks'),want=Math.max(g,n);if(tk.children.length!==want||tk.dataset.n!=n){tk.dataset.n=n;let h='';for(let i=want-1;i>=0;i--)h+='<i'+(i<n?' class="'+(i>=g?'over':'used')+'"':'')+'></i>';tk.innerHTML=h}
- const u=$('#undoP');if(u.disabled!==!n)u.disabled=!n;setText(u,n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff');
+ const u=$('#undoP');if(u.disabled!==!n)u.disabled=!n;const vis=n?'':'hidden';if(u.style.visibility!==vis)u.style.visibility=vis;setText(u,n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff');
  setText($('#sline'),left===2?'Two puffs left in this session.':left<=0?"That's your session. Put it somewhere out of reach.":'Session on. Take what you need, then put it away.');
  setText($('#aMin'),span(Date.now()-A.t))}
 /* Swap the number in host for val; with anim, the old one slides out and the new one in. */
@@ -1648,7 +1651,7 @@ function slipGo(){const x=C.logSlip(S,Date.now(),{});slipId=x.id;slipMore=[];sav
 /* After "Log it": four short optional steps, each saved into the cigarette just logged, so leaving early keeps what's there. */
 let slipMore=[];
 function slipSheet(n){const x=all('x').find(i=>i.id===slipId);if(!x){closeSheet();return}n=n||1;const step='<div class="stepn">'+n+' of 4</div>';
- if(n===1){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet(step+'<h2>Thanks for logging it.</h2><p>One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Your smoke-free days stay.</p>'+
+ if(n===1){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet(step+'<h2>Thanks for logging it.</h2><p>'+(d<1?'One cigarette is one cigarette.':'One cigarette after '+d+(d===1?' day':' days')+' is one cigarette.')+' Your smoke-free days stay.</p>'+
   '<div class="yn" style="margin-top:10px"><span>How many</span><div class="stepper"><button data-act="slipCount" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output id="slN">'+(1+slipMore.length)+'</output><button data-act="slipCount" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
   '<div class="yn"><span>When</span><div class="two">'+PILL('Just now','slipWhen',!x.unknownTime,' data-v="now"')+PILL('Earlier','slipWhen',!!x.unknownTime,' data-v="earlier"')+'</div></div>'+
   '<div class="row2">'+BS('Done','closeSheet')+BP('Next','slipNext',' data-n="2"')+'</div>')}

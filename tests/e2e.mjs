@@ -411,6 +411,8 @@ await check('help: urgent row, 112, 116 117 and the chosen poison centre as tel:
   const p = await page();
   await p.click('[data-act=help]');
   assert.equal(await p.textContent('#htitle'), 'Help');
+  assert.ok(!(await p.isVisible('.hdr [data-act=help]')), 'no ? on Help itself');
+  assert.ok(await p.isVisible('.hdr [data-act=settings]'));
   const hrefs = () => p.$$eval('main a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
   assert.deepEqual([...new Set(await hrefs())], ['tel:022819240', 'tel:08008313131', 'tel:112', 'tel:116117']);
   assert.match(await p.textContent('main .urgent-top'), /Swallowed e-liquid\?[\s\S]*Bonn[\s\S]*24 h[\s\S]*0228 19240/);
@@ -469,7 +471,9 @@ await check('round 3 sheets: slip count and steps, plan after a session, SOS kin
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('exhale.v1')); s.core.plans = [{ id: 'pl1', trigger: 'Coffee', text: 'Water first, then outside.', t: Date.now() }]; localStorage.setItem('exhale.v1', JSON.stringify(s)); });
   await p.reload();
   await p.click('[data-act=start]');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('undoP')).visibility), 'hidden', 'no Undo puff before the first puff');
   await p.click('#pad');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('undoP')).visibility), 'visible');
   await p.click('[data-act=endSession]');
   await p.click('[data-act=tagSession][data-tag=Coffee]');
   assert.match(await p.textContent('#sheet .plancard'), /Water first/);
