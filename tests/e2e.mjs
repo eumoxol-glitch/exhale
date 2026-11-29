@@ -554,8 +554,10 @@ await check('kit: pod tiles, stock count, refill log with remove and undo', asyn
 
 await check('check-in card: shown until saved, no urge preselected, cigarettes become slips, Start is a bar meanwhile', async () => {
   const p = await page({ checkin: true });
+  await p.setViewportSize({ width: 412, height: 1000 });
+  await p.reload();
   assert.equal(await p.locator('.ckin').count(), 1);
-  assert.equal(await p.locator('#ckUrge [aria-pressed=true]').count(), 0, 'no urge default');
+  assert.equal(await p.locator('.ckUrge [aria-pressed=true]').count(), 0, 'no urge default');
   assert.ok(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-open')));
   assert.equal(await p.evaluate(() => document.querySelector('.start').getBoundingClientRect().height), 64);
   await p.click('[data-act=ckCig][data-v="1"]');
@@ -569,7 +571,16 @@ await check('check-in card: shown until saved, no urge preselected, cigarettes b
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 'k').length, 0);
   assert.equal(list(await store(p), 'x').length, 0);
-  await p.click('[data-act=ckLater]');
+  // a short screen: the card becomes one row that opens the same questions in a sheet
+  await p.setViewportSize({ width: 412, height: 640 });
+  await p.waitForFunction(() => document.getElementById('app').classList.contains('ckin-row'));
+  await p.click('.ckin [data-act=ckSheet]');
+  await p.click('#sheet [data-act=ckPick][data-v="2"]');
+  await p.click('#sheet [data-act=ckSave]');
+  assert.equal(list(await store(p), 'k')[0].urge, 2);
+  await p.click('#toast [data-act=undo]');
+  await p.setViewportSize({ width: 412, height: 1000 });
+  await p.click('.ckin .ckform [data-act=ckLater]');
   await p.reload();
   assert.equal(await p.locator('.ckin').count(), 0, 'Not now holds for the day');
   assert.deepEqual(p.errs, []);
