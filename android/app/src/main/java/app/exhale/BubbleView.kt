@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.SweepGradient
@@ -16,25 +15,21 @@ import android.os.SystemClock
 import android.view.View
 import java.util.Locale
 import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 
 /**
  * The floating circle: puffs left against the session guide. Each puff: the circle bounces, a ripple
  * spreads out, the number slides to the new value. While held: shows the seconds of the draw.
  *
- * It draws one of three skins, picked by the theme id in the palette the page sends (see BubblePalette):
- * - "main" (Dark): a flat dark disc with a thin accent progress ring and a light outline;
- * - "candy" (Candy Gloss): an orange candy orb inside a chrome ring, the progress as a glossy arc;
- * - "aero" (Frutiger Aero): a glass drop whose liquid level drops one step per puff, under a fixed milky
- *   disc that carries the number (design: design/round2/today.html, liquidBubble()).
+ * The Frutiger Aero liquid bubble (the app's only look): a glass drop whose liquid level drops one step
+ * per puff, under a fixed milky disc that carries the number (design: design/round2/today.html,
+ * liquidBubble()). Colours come from the palette the page sends (see BubblePalette).
  * Only gradients, paths and text: it runs on a hardware layer (about 4x cheaper per frame than the old
  * software layer on the owner's phone). With Android's animations off it snaps instead of animating.
  */
 class BubbleView(ctx: Context) : View(ctx) {
 
-    /** Colours of the active theme. See BubblePalette. */
+    /** Colours of the look. See BubblePalette. */
     private var pal: BubblePalette = BubblePalette.DEFAULT
 
     private val dp = resources.displayMetrics.density
@@ -206,109 +201,8 @@ class BubbleView(ctx: Context) : View(ctx) {
         }
     }
 
-    private fun softShadow(c: Canvas, x: Float, y: Float, rad: Float, color: Int) {
-        val a = Color.alpha(color)
-        fill.shader = RadialGradient(x, y, rad * 1.2f, intArrayOf(color, color, Color.argb(0, Color.red(color), Color.green(color), Color.blue(color))),
-            floatArrayOf(0f, 0.75f, 1f), Shader.TileMode.CLAMP)
-        fill.alpha = 255
-        if (a > 0) c.drawCircle(x, y, rad * 1.2f, fill)
-        fill.shader = null
-    }
-
     override fun onDraw(c: Canvas) {
-        when (pal.theme) {
-            "candy" -> drawCandy(c)
-            "aero" -> drawAero(c)
-            else -> drawMain(c)
-        }
-    }
-
-    // ---------------------------------------------------------------- Dark: flat disc, thin ring
-    private fun drawMain(c: Canvas) {
-        val st = state()
-        val cx = width / 2f
-        val cy = height / 2f
-        val r = circleR
-        ripple(c, st, cx, cy, r, pal.accent)
-        val (sx, sy) = bounce(st)
-        c.save()
-        c.scale(sx, sy, cx, cy)
-        softShadow(c, cx, cy + 3f * dp, r, 0x8C000000.toInt())
-        fill.color = if (st.holding) 0xFF26221E.toInt() else 0xFF16171A.toInt()
-        c.drawCircle(cx, cy, r, fill)
-        val rr = r - 4.5f * dp
-        ring.shader = null
-        ring.strokeWidth = 4f * dp
-        ring.color = 0xFF2C2E33.toInt()
-        c.drawCircle(cx, cy, rr, ring)
-        if (st.frac > 0f) {
-            ring.color = if (st.done) 0xFFA4A6AC.toInt() else pal.accent
-            c.drawArc(cx - rr, cy - rr, cx + rr, cy + rr, -90f, 360f * st.frac, false, ring)
-        }
-        ring.strokeWidth = 1.4f * dp
-        ring.color = 0xBFF3F2EF.toInt()
-        c.drawCircle(cx, cy, r + 0.6f * dp, ring)
-        texts(c, st, cx, cy, r, pal.ink, pal.inkMuted, false, 0)
-        c.restore()
-        if (animating || st.holding) postInvalidateOnAnimation()
-    }
-
-    // ---------------------------------------------------------------- Candy: candy orb in a chrome ring
-    private val chrome = intArrayOf(0xFFFFFFFF.toInt(), 0xFFD9D4CF.toInt(), 0xFFFBFAF8.toInt(), 0xFF9C948D.toInt(), 0xFFE9E5E1.toInt(), 0xFF8A8079.toInt())
-    private val chromeAt = floatArrayOf(0f, .18f, .42f, .55f, .72f, 1f)
-
-    private fun drawCandy(c: Canvas) {
-        val st = state()
-        val cx = width / 2f
-        val cy = height / 2f
-        val r = circleR
-        val u = r / 38f                                   // the design is drawn at R = 38
-        ripple(c, st, cx, cy, r, 0xFFFFB066.toInt())
-        val (sx, sy) = bounce(st)
-        c.save()
-        c.scale(sx, sy, cx, cy + r)                       // squash from the bottom, like a gummy on a table
-        softShadow(c, cx, cy + (if (st.holding) 1f else 4f) * dp, r, 0x805A1800.toInt())
-        // chrome bezel, then the dark groove the progress arc runs in
-        fill.shader = LinearGradient(cx - r * .3f, cy - r, cx + r * .3f, cy + r, chrome, chromeAt, Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, r, fill)
-        fill.shader = null
-        fill.color = 0xFF4A2A1A.toInt()
-        c.drawCircle(cx, cy, r - 3.2f * u, fill)
-        val gr = r - 3.2f * u
-        if (st.frac > 0f) {
-            ring.strokeWidth = 3.4f * u
-            ring.shader = LinearGradient(0f, cy - r, 0f, cy + r, intArrayOf(0xFFFFE0A8.toInt(), 0xFFFF7A0E.toInt(), 0xFFFF4A00.toInt()), null, Shader.TileMode.CLAMP)
-            c.drawArc(cx - gr, cy - gr, cx + gr, cy + gr, -90f, 360f * st.frac, false, ring)
-            ring.shader = null
-        }
-        // the candy body, lit from below, with the bottom caustic and pinstripes
-        val br = r - 6f * u
-        val base = if (st.done) intArrayOf(0xFFFFB0A0.toInt(), 0xFFE8503A.toInt(), 0xFFA02010.toInt()) else intArrayOf(0xFFFFCF7A.toInt(), 0xFFFF7A0E.toInt(), 0xFFC84000.toInt())
-        fill.shader = RadialGradient(cx, cy + br * .24f, br * 1.2f, base, floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP)
-        c.drawCircle(cx, cy, br, fill)
-        c.save()
-        path.reset(); path.addCircle(cx, cy, br, Path.Direction.CW)
-        c.clipPath(path)
-        fill.shader = null
-        fill.color = 0x24FFFFFF
-        var y = cy - br
-        while (y < cy + br) { c.drawRect(cx - br, y, cx + br, y + 1f * dp, fill); y += 2.6f * dp }
-        oval.set(cx - br * .75f, cy + br * .7f - br * .45f, cx + br * .75f, cy + br * .7f + br * .45f)
-        fill.shader = RadialGradient(cx, cy + br * 1.05f, br * .9f, intArrayOf(0xF2FFF2A0.toInt(), 0x00FFF2A0), null, Shader.TileMode.CLAMP)
-        c.drawOval(oval, fill)
-        if (st.holding) { fill.shader = null; fill.color = 0x407A2000; c.drawCircle(cx, cy, br, fill) }
-        c.restore()
-        // top gloss
-        oval.set(cx - r * .62f, cy - r * .42f - r * .34f, cx + r * .62f, cy - r * .42f + r * .34f)
-        fill.shader = LinearGradient(0f, oval.top, 0f, oval.bottom, intArrayOf(if (st.holding) 0x99FFFFFF.toInt() else 0xFAFFFFFF.toInt(), 0x1AFFFFFF), null, Shader.TileMode.CLAMP)
-        c.drawOval(oval, fill)
-        fill.shader = null
-        ring.strokeWidth = 1f * dp
-        ring.color = 0xE6FFFFFF.toInt()
-        c.drawCircle(cx, cy, r + .5f * dp, ring)
-        texts(c, st, cx, cy + r * .04f, r, 0xFFFFFFFF.toInt(), 0xF0FFFFFF.toInt(), true, 0xFFB33A00.toInt())
-        c.restore()
-        if (animating || st.holding) postInvalidateOnAnimation()
+        drawAero(c)
     }
 
     // ---------------------------------------------------------------- Aero: glass drop with a liquid level

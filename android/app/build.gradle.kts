@@ -7,7 +7,7 @@ plugins {
 // so the Android app always ships the same screens as the web version.
 val webRoot = rootDir.parentFile
 val webAssets = layout.buildDirectory.dir("generated/web")
-val copyWeb by tasks.registering(Copy::class) {
+val copyWeb by tasks.registering(Sync::class) {
     from(webRoot) { include("index.html", "icon-192.png", "icon-512.png", "manifest.json", "fonts/*.woff2", "fonts/OFL-*.txt", "themes/**") }
     into(webAssets.map { it.dir("www") })
 }

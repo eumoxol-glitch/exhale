@@ -7,9 +7,9 @@ import org.json.JSONObject
  * Colours of the floating bubble, the drag-to-hide target, the session notification and the
  * window behind the page while it loads. Values are ARGB.
  *
- * The page sends the active theme's colours through ExhaleNative.theme() (see bubblePalette()
- * in index.html), as {"theme":"main","colors":{"calm":"#FF8FD6CF",...}}. Every key is optional:
- * a missing or unreadable colour falls back to DEFAULT, which matches the page's main theme,
+ * The page sends the look's colours through ExhaleNative.theme() (see bubblePalette() in index.html),
+ * as {"theme":"aero","colors":{"calm":"#FF1A9E6E",...}}. Every key is optional: a missing or
+ * unreadable colour falls back to DEFAULT, which matches the page's Frutiger Aero tokens,
  * so the bubble works before the page has ever sent a palette, and with older pages.
  */
 data class BubblePalette(
@@ -35,27 +35,28 @@ data class BubblePalette(
     val bg: Int,         // --bg: window background while the page loads
 ) {
     companion object {
+        /** The Frutiger Aero tokens in index.html (:root). */
         val DEFAULT = BubblePalette(
-            theme = "main",
-            calm = 0xFF8FD6CF.toInt(),
-            accent = 0xFFFF7A1A.toInt(),
-            alert = 0xFFFF6F6F.toInt(),
-            ink = 0xFFF3F2EF.toInt(),
-            inkMuted = 0xFF8E9198.toInt(),
-            alertInk = 0xFFFFB3B3.toInt(),
-            alertSoft = 0xFFFF9D9D.toInt(),
-            onCalm = 0xFFDFF6F3.toInt(),
-            track = 0xFF2A3036.toInt(),
-            body1 = 0xFF2F3A3C.toInt(),
-            body2 = 0xFF1A1F22.toInt(),
-            done1 = 0xFF4A2624.toInt(),
-            done2 = 0xFF2A1716.toInt(),
-            hold1 = 0xFF2C4A47.toInt(),
-            hold2 = 0xFF1D3533.toInt(),
-            shadow = 0x99000000.toInt(),
-            trash = 0xCC1F2327.toInt(),
-            trashHot = 0xEEFF6F6F.toInt(),
-            bg = 0xFF0D0E10.toInt(),
+            theme = "aero",
+            calm = 0xFF1A9E6E.toInt(),
+            accent = 0xFF5FB800.toInt(),
+            alert = 0xFFE0533D.toInt(),
+            ink = 0xFF06343A.toInt(),
+            inkMuted = 0xFF2F5D5C.toInt(),
+            alertInk = 0xFF9E2A18.toInt(),
+            alertSoft = 0xFFC0402C.toInt(),
+            onCalm = 0xFF08341F.toInt(),
+            track = 0xFFB4DCEE.toInt(),
+            body1 = 0xFFE9FFF6.toInt(),
+            body2 = 0xFF5FD47A.toInt(),
+            done1 = 0xFFFDE3DC.toInt(),
+            done2 = 0xFFF3B9AA.toInt(),
+            hold1 = 0xFFEAFFD8.toInt(),
+            hold2 = 0xFF8FDCB4.toInt(),
+            shadow = 0x40003030.toInt(),
+            trash = 0xCC0F4C6E.toInt(),
+            trashHot = 0xEEE0533D.toInt(),
+            bg = 0xFF063A46.toInt(),
         )
 
         /** Never throws: bad JSON gives DEFAULT, a bad colour gives that colour's default. */
@@ -66,6 +67,8 @@ data class BubblePalette(
             } catch (e: Exception) {
                 return DEFAULT
             }
+            // Dark and Candy Gloss were removed: a palette saved by an older version is ignored
+            if (o.optString("theme", "") != "aero") return DEFAULT
             val c = o.optJSONObject("colors") ?: JSONObject()
             fun col(key: String, def: Int): Int {
                 val s = c.optString(key, "")
@@ -78,7 +81,7 @@ data class BubblePalette(
             }
             val d = DEFAULT
             return BubblePalette(
-                theme = o.optString("theme", d.theme).take(32),
+                theme = d.theme,
                 calm = col("calm", d.calm),
                 accent = col("accent", d.accent),
                 alert = col("alert", d.alert),

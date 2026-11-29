@@ -183,7 +183,7 @@ await check('migration on load: v1 storage upgraded once, copy kept, reload chan
   const p = await page({ fn: v => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('exhale.v1', v); sessionStorage.setItem('seeded', '1'); } }, arg: v1 });
   const a = await store(p);
   assert.equal(a.core.v, 2);
-  assert.equal(a.core.set.theme, 'aero');
+  assert.ok(!('theme' in a.core.set), 'old look setting dropped');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'aero');
   assert.equal(await p.evaluate(() => localStorage.getItem('exhale.v1.pre2')), v1);
   await p.reload();
@@ -291,8 +291,7 @@ await check('fonts come from the bundle, not the network', async () => {
   await p.goto(url);
   await p.evaluate(() => document.fonts.ready);
   const loaded = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.unicodeRange.slice(0, 6)));
-  assert.ok(loaded.some(f => /Geist/.test(f)), 'Geist loaded: ' + loaded);
-  assert.ok(!loaded.some(f => /Nunito|Hind/.test(f)), 'other themes\' fonts not loaded on Dark: ' + loaded);
+  assert.ok(loaded.some(f => /Hind/.test(f)), 'Hind loaded: ' + loaded);
   assert.deepEqual(remote, []);
   await ctx.close();
 });
@@ -330,53 +329,25 @@ await check('Android bridge: queued puffs, undo and end from the notification', 
   await p.context().close();
 });
 
-await check('theme switch survives a reload', async () => {
-  const p = await page();
-  await p.click('[data-act=settings]');
-  await p.click('[data-act=theme][data-v=aero]');
-  await p.reload();
-  assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'aero');
-  assert.deepEqual(p.errs, []);
-  await p.context().close();
-});
-
-await check('themes: extras load only for the active theme, and leave again on switching back', async () => {
-  const p = await page();
-  assert.equal(await p.locator('link[data-theme-css]').count(), 0, 'dark loads no theme files');
-  await p.click('[data-act=settings]');
-  await p.click('[data-act=theme][data-v=candy]');
-  await p.waitForFunction(() => document.documentElement.dataset.theme === 'candy');
-  assert.ok(await p.evaluate(() => !!document.querySelector('link[data-theme-css=candy]').sheet), 'stylesheet in before the flip');
-  await p.waitForSelector('#scene .sun', { state: 'attached' });
-  await p.waitForSelector('main .card .skin svg', { state: 'attached' });
-  assert.ok(await p.evaluate(() => !!window.ExhaleThemes.candy.skins.start), 'candy skins loaded');
-  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(226, 76, 0)');
-  await p.click('[data-act=theme][data-v=aero]');
-  await p.waitForSelector('#scene .aur', { state: 'attached' });
-  await p.waitForSelector('main .card .skin svg', { state: 'attached' });
-  assert.equal(await p.locator('link[data-theme-css=candy]').count(), 0);
-  await p.click('[data-act=theme][data-v=main]');
-  await p.waitForFunction(() => document.documentElement.dataset.theme === 'main');
-  assert.equal(await p.locator('link[data-theme-css], script[data-theme-js]').count(), 0);
-  assert.equal(await p.locator('#scene > *').count(), 0);
-  assert.equal(await p.locator('.skin svg').count(), 0, 'Dark has no skins');
-  assert.equal(await p.locator('#theme-defs > *').count(), 0);
-  assert.deepEqual(p.errs, []);
-  await p.context().close();
-});
-
-await check('themes: a saved theme is on before the first paint, with its stylesheet', async () => {
+await check('look: Aero only, before the first paint, whatever look was saved; no look picker', async () => {
   const p = await page({ fn: () => {
+    const s = JSON.parse(localStorage.getItem('exhale.v1') || 'null');
+    if (s && !sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); s.core.set.theme = 'candy'; localStorage.setItem('exhale.v1', JSON.stringify(s)); }
     document.addEventListener('DOMContentLoaded', () => {
-      const l = document.querySelector('link[data-theme-css]');
-      window.__first = { theme: document.documentElement.dataset.theme, sheet: !!(l && l.sheet), bg: getComputedStyle(document.documentElement).backgroundColor };
+      const l = document.querySelector('link[href="themes/aero/theme.css"]');
+      window.__first = { theme: document.documentElement.dataset.theme, sheet: !!(l && l.sheet), bg: getComputedStyle(document.documentElement).backgroundColor,
+        js: !!(window.ExhaleThemes && window.ExhaleThemes.aero) };
     });
   } });
-  await p.click('[data-act=settings]');
-  await p.click('[data-act=theme][data-v=candy]');
-  await p.waitForFunction(() => document.documentElement.dataset.theme === 'candy');
   await p.reload();
-  assert.deepEqual(await p.evaluate(() => window.__first), { theme: 'candy', sheet: true, bg: 'rgb(226, 76, 0)' });
+  assert.deepEqual(await p.evaluate(() => window.__first), { theme: 'aero', sheet: true, bg: 'rgb(6, 58, 70)', js: true });
+  assert.ok(!('theme' in (await store(p)).core.set), 'saved candy dropped');
+  await p.waitForSelector('#scene .aur', { state: 'attached' });
+  await p.waitForSelector('main .skin svg', { state: 'attached' });
+  assert.equal(await p.locator('script[src*="candy"], link[href*="candy"]').count(), 0);
+  await p.click('[data-act=settings]');
+  assert.equal(await p.locator('[data-act=theme], #sTh').count(), 0, 'no look picker');
+  assert.ok(await p.isVisible('[data-act=motionSheet]'), 'Motion stays');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -399,10 +370,10 @@ await check('motion: phone setting, Android animations off and the app setting a
   const q = await page({ fn: () => { window.ExhaleNative = { insets: () => '{"t":0,"r":0,"b":0,"l":0}', barIcons: () => {}, theme: j => { window.__pal = JSON.parse(j); },
     canOverlay: () => true, version: () => 'test', saveFile: () => true, session: () => {}, takeQueue: () => '[]', reducedMotion: () => true }; } });
   assert.equal(await q.evaluate(() => document.documentElement.dataset.motion), 'reduce');
-  await q.click('[data-act=settings]');
-  await q.click('[data-act=theme][data-v=candy]');
-  await q.waitForFunction(() => window.__pal && window.__pal.theme === 'candy');
-  assert.equal(await q.evaluate(() => window.__pal.colors.bg), '#FFE24C00', 'bubble palette follows the theme');
+  await q.waitForFunction(() => !!window.__pal);
+  assert.equal(await q.evaluate(() => window.__pal.theme), 'aero');
+  assert.equal(await q.evaluate(() => window.__pal.colors.bg), '#FF063A46', 'bubble gets the Aero colours');
+  assert.equal(await q.locator('#scene .aur').count() > 0 && await q.evaluate(() => getComputedStyle(document.querySelector('#scene .aur')).animationName), 'none', 'scene still under reduced motion');
   assert.deepEqual(q.errs, []);
   await q.context().close();
 });

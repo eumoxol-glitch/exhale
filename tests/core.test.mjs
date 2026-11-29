@@ -63,7 +63,7 @@ test('migrate main web app backup (v1)', () => {
   const st = C.migrate(raw, D(2026, 11, 29));
   assert.equal(json(raw), before, 'input not mutated');
   assert.equal(st.core.v, 2);
-  assert.equal(st.core.set.theme, 'main');
+  assert.ok(!('theme' in st.core.set), 'no look setting any more');
   assert.equal(st.core.set.motion, 'auto', 'motion setting defaults to the phone');
   assert.equal(st.core.set.poison, 'bonn', 'poison centre defaults to Bonn');
   assert.equal(st.core.set.quit, raw.core.set.quit);
@@ -89,9 +89,15 @@ test('migrate main web app backup (v1)', () => {
   assert.equal(C.items(st, 'p').length, 2);
 });
 
-test('migrate android v1 backup keeps the theme', () => {
+test('an old saved theme (Dark, Candy or Aero) is dropped harmlessly, also on a v2 store', () => {
   const st = C.migrate(JSON.parse(fixture('android-v1-backup.json')), D(2026, 11, 29));
-  assert.equal(st.core.set.theme, 'aero');
+  assert.ok(!('theme' in st.core.set));
+  for (const t of ['main', 'candy', 'aero', 42]) {
+    const v2 = JSON.parse(json(st)); v2.core.set.theme = t;
+    const m = C.migrate(v2, D(2026, 11, 29));
+    assert.ok(!('theme' in m.core.set), String(t));
+    assert.equal(json(C.migrate(m, D(2026, 11, 29))), json(m), 'idempotent');
+  }
 });
 
 test('migrate maps an old mid-plan phase onto the new steps', () => {
@@ -539,4 +545,21 @@ test('poison centre setting: unknown ids fall back to the default, known ones ar
   raw.core.set.poison = 'mainz';
   assert.equal(C.migrate(raw, D(2026, 11, 29)).core.set.poison, 'mainz');
   for (const c of C.POISON_CENTRES) assert.match(c.tel, /^0\d{2,4} \d{5,6}$/, c.id);
+});
+
+test('triggers saved with chip whitespace (Aero 1.0.8 to 1.0.18) are trimmed, and recovered from the tags', () => {
+  const st = state();
+  const t = D(2026, 11, 28, 12), mk = '2026-11';
+  const pad = '\n   \n   \n   \n   \n    \n    \n   ';
+  st.months[mk] = { s: [{ id: 's1', t, e: t + 60000, p: 3, d: 0, trigger: pad + 'Coffee' }],
+    x: [{ id: 'x1', t, tag: pad + 'Alcohol,' + pad + 'Stress', trigger: pad.slice(0, 40) }],
+    n: [{ id: 'n1', t, trigger: ' Stress ' }] };
+  st.core.plans = [{ id: 'p1', trigger: pad + 'Coffee', text: 'Water first', t }];
+  const m = C.migrate(JSON.parse(json(st)), D(2026, 11, 29));
+  assert.equal(m.months[mk].s[0].trigger, 'Coffee');
+  assert.equal(m.months[mk].x[0].tag, 'Alcohol, Stress');
+  assert.equal(m.months[mk].x[0].trigger, 'Alcohol', 'lost trigger comes back from the tags');
+  assert.equal(m.months[mk].n[0].trigger, 'Stress');
+  assert.equal(m.core.plans[0].trigger, 'Coffee');
+  assert.equal(json(C.migrate(m, D(2026, 11, 29))), json(m), 'idempotent');
 });

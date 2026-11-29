@@ -19,6 +19,7 @@ On every load the app runs `ExhaleCore.migrate(stored, now)`:
 1. `core.v` missing or 1: convert from v1 (see below), then normalise.
 2. `core.v` 2: normalise only. Normalise fills missing fields with defaults, coerces types, drops items without a
    valid time and month keys that aren't `YYYY-MM`.
+   It also drops `set.theme` (the old look picker: Frutiger Aero is now the only look), so old data and backups load as Aero.
 3. `core.v` above 2: refused (`newer`). Restore shows "That backup is from a newer version of Exhale".
 
 Migration is idempotent: `migrate(migrate(x))` deep-equals `migrate(x)`, also after a JSON round trip. Before the
@@ -65,7 +66,6 @@ shape: `core.set`, `core.plan.phases` (week-based), `core.prods` and month lists
 | `limP`, `limM` | 12, 10 | session soft guide: puffs, minutes (advisory, never a cap) |
 | `vib`, `snd`, `sosHaptics` | true | feedback |
 | `popMode` | `auto` | web pop-out counter style |
-| `theme` | `main` | theme id: `main` (Dark), `candy` (Candy Gloss), `aero` (Frutiger Aero). See themes/README.md |
 | `motion` | `auto` | `auto` follows the phone; `reduce` = the app's "Less motion" |
 | `poison` | `bonn` | poison centre shown in Guide > Urgent help (ids in `POISON_CENTRES`) |
 | `cur` | first liquid | liquid in use |

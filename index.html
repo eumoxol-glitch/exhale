@@ -1,22 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="main" data-motion="full">
+<html lang="en" data-theme="aero" data-motion="full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1113">
+<meta name="theme-color" content="#063a46">
 <title>Exhale</title>
-<script>/* Before the first paint: set the saved theme and the motion level on <html>, and load that theme's
-   stylesheet with document.write so it blocks rendering (no flash of the wrong look). The main (dark) theme
-   needs no file. Ids here must match THEMES in the main script (THEME ENGINE). */
+<script>/* Before the first paint: set the motion level on <html> (the look is fixed: data-theme="aero"). */
 (function(){var d=document.documentElement,s={},r=false;try{s=(JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{}}catch(e){}
-var t=s.theme;if(t==='candy'||t==='aero'){d.dataset.theme=t;document.write('<link rel="stylesheet" href="themes/'+t+'/theme.css" data-theme-css="'+t+'">')}
 try{r=s.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches||!!(window.ExhaleNative&&ExhaleNative.reducedMotion&&ExhaleNative.reducedMotion())}catch(e){}
 d.dataset.motion=r?'reduce':'full'})()</script>
+<!-- the look's component styles; render-blocking, so the first paint is already Aero -->
+<link rel="stylesheet" href="themes/aero/theme.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hind-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* =====================================================================
    FONTS: bundled in fonts/ (see fonts/README.md), never loaded from the network,
@@ -25,8 +24,6 @@ d.dataset.motion=r?'reduce':'full'})()</script>
    To change fonts: put the .woff2 files in fonts/, edit these blocks, then point
    --font-display and --font-body below at the new family names.
    ===================================================================== */
-@font-face{font-family:Geist;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist.woff2) format('woff2')}
-@font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(fonts/nunito.woff2) format('woff2')}
 @font-face{font-family:Hind;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hind-Regular.woff2) format('woff2')}
 @font-face{font-family:Hind;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hind-SemiBold.woff2) format('woff2')}
 @font-face{font-family:Hind;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hind-Bold.woff2) format('woff2')}
@@ -34,7 +31,7 @@ d.dataset.motion=r?'reduce':'full'})()</script>
 /* VOICE: calm, warm, never preachy; a friend with a stopwatch.
    IDEA: a breath gauge; each session is one long exhale drawn as a ring.
    PICTURE: the session ring and the hold-to-draw pad, large, first screen.
-   COLOUR and TYPE (Dark, the main theme): flat near-black, one hot orange accent, warm red only for SOS and the limit; Geist throughout.
+   COLOUR and TYPE (Frutiger Aero, the only look): dark teal sky, milky glass surfaces, lime accent, Hind throughout.
    LAYOUT: one column, thumb zone at the bottom, tab bar pinned. */
 
 /* =====================================================================
@@ -42,100 +39,94 @@ d.dataset.motion=r?'reduce':'full'})()</script>
    Every colour, font, radius, shadow and the main spacing live here.
    Rules below only use var(--...). To restyle the app, change these.
 
-   THEMES: <html data-theme="..."> picks one. :root below is the main theme
-   ("main") and holds every token. Each other theme is a :root[data-theme=ID]
-   block further down that overrides tokens (any token it leaves out falls
-   back to the main value). The list of themes the app offers is THEMES in
-   the script; the choice is saved in settings (set.theme).
-   Tokens stay here, inline, so the first paint is right. Anything heavier a
-   theme adds (component skins, a background scene, SVG filters, images)
-   lives in themes/ID/ and loads only while that theme is on: see THEME
+   THE LOOK: Frutiger Aero is the only look. Its tokens are this :root block.
+   Its component styles (themes/aero/theme.css, every rule scoped to
+   :root[data-theme="aero"], which <html> always carries) and its skins and
+   background scene (themes/aero/theme.js) are separate files: see LOOK
    ENGINE in the script and themes/README.md.
-   A light theme sets color-scheme:light and --bar-icons:dark so Android draws
-   dark status bar icons.
 
    The Android bubble draws natively. The page reads the --bubble-* tokens and
    a few role tokens (see bubblePalette() in the script) and sends them to the
-   app on every theme change, so the bubble follows the theme. The app keeps
-   built-in defaults equal to the main theme, used until the page sends one
+   app at startup. The app keeps built-in defaults equal to these tokens,
+   used until the page sends them
    (android/app/src/main/java/app/exhale/BubbleView.kt, BubblePalette).
    ===================================================================== */
 :root{
- color-scheme:dark;
+ color-scheme:light;
  --bar-icons:light; /* Android status and navigation bar icons: light (for a dark page) or dark */
 
  /* surfaces, darkest to lightest */
- --bg:#0d0e10;            /* page */
- --surface-1:#16171a;     /* cards, icon buttons, current tab */
- --surface-2:#1e2024;     /* stats, inputs, chips, cards inside cards */
- --surface-3:#2a2f34;     /* default buttons, tags, tracks */
- --surface-sheet:#16171a; /* bottom sheet */
- --surface-toast:#262b30;
- --nav-bg:#0d0e10;
- --line:#2a2c31;          /* list dividers, outlines */
- --line-2:#3a3d43;        /* stronger outline: selected segment, End, sheets */
- --line-nav:#2a2c31;      /* tab bar top border */
- --backdrop:rgba(0,0,0,.6);
+ --bg:#063a46;            /* page */
+ --surface-1:rgba(255,255,255,.78);     /* cards, icon buttons, current tab */
+ --surface-2:rgba(255,255,255,.75);     /* stats, inputs, chips, cards inside cards */
+ --surface-3:rgba(255,255,255,.9);     /* default buttons, tags, tracks */
+ --surface-sheet:rgba(240,255,250,.96); /* bottom sheet */
+ --surface-toast:rgba(240,255,250,.96);
+ --nav-bg:#03343c;
+ --line:rgba(255,255,255,.8);          /* list dividers, outlines */
+ --line-2:rgba(255,255,255,.95);        /* stronger outline: selected segment, End, sheets */
+ --line-nav:rgba(255,255,255,.5);      /* tab bar top border */
+ --backdrop:rgba(2,30,36,.5);
 
  /* text */
- --ink:#f3f2ef;           /* main text */
- --ink-soft:#abaeb4;      /* secondary text: sub lines, inactive labels */
- --ink-muted:#8e9198;     /* tertiary text, inactive tabs */
- --ink-off:#3d444a;       /* unset stars */
+ --ink:#06343a;           /* main text */
+ --ink-soft:#244f4e;      /* secondary text: sub lines, inactive labels */
+ --ink-muted:#2f5d5c;     /* tertiary text, inactive tabs */
+ --ink-off:#9cc4c8;       /* unset stars */
 
  /* roles */
- --calm:#8fd6cf;          /* progress, done, focus ring */
- --calm-deep:#2d4f4c;     /* calm buttons, selected chips */
- --on-calm:#dff6f3;       /* text on --calm-deep */
- --on-calm-strong:#10302d;/* tick mark on --calm */
- --accent:#ff7a1a;        /* Start, puff count, current tab, primary buttons */
- --accent-deep:#4a3428;   /* backup nudge */
- --on-accent:#1b0c00;     /* text on --accent */
- --sos:#ff6a55;           /* Craving SOS icon */
- --ok:#6fd49a;--wait:#f0c060;--no:#ff8a78; /* readiness rules: Ready, Too early to tell, Not yet */
- --sos-bg:#24130f;--sos-line:rgba(255,106,85,.6);--sos-ink:#ff9282;
- --accent-line:#ff7a1a88; /* chart target line */
- --alert:#ff6f6f;         /* at the session limit */
- --alert-soft:#ff9d9d;    /* chart cigarette label */
- --alert-line:#ff8f8f88;  /* chart cigarette line */
- --alert-ink:#ffb3b3;     /* numbers once over the limit (pop-out counter) */
- --danger-bg:#3a2224;     /* destructive buttons */
- --on-danger:#ffc9c9;
+ --calm:#1a9e6e;          /* progress, done, focus ring */
+ --calm-deep:#c9f5dc;     /* calm buttons, selected chips */
+ --on-calm:#08341f;       /* text on --calm-deep */
+ --on-calm-strong:#ffffff;/* tick mark on --calm */
+ --accent:#5fb800;        /* Start, puff count, current tab, primary buttons */
+ --accent-deep:#e4ffc0;   /* backup nudge */
+ --on-accent:#123800;     /* text on --accent */
+ --sos:#0a8f9a;           /* Craving SOS icon */
+ --ok:#07522a;--wait:#5e3f00;--no:#8f1f14; /* readiness rules: Ready, Too early to tell, Not yet */
+ --sos-bg:rgba(255,255,255,.8);--sos-line:#ffffff;--sos-ink:#03363e;
+ --accent-line:#5fb80088; /* chart target line */
+ --alert:#e0533d;         /* at the session limit */
+ --alert-soft:#c0402c;    /* chart cigarette label */
+ --alert-line:#e0533d88;  /* chart cigarette line */
+ --alert-ink:#9e2a18;     /* numbers once over the limit (pop-out counter) */
+ --danger-bg:#f6c9bf;     /* destructive buttons */
+ --on-danger:#7a1f10;
 
  /* session gauge */
- --ring-track:#1f2427;    /* session ring background */
- --gauge-track:#252b30;   /* pop-out counter rim background */
- --gauge-body-1:#2f3a3c;  /* pop-out counter body, centre */
- --gauge-body-2:#1a1f22;  /* pop-out counter body, edge */
- --gauge-done-1:#4a2624;  /* same, once the limit is reached */
- --gauge-done-2:#2a1716;
+ --ring-track:rgba(255,255,255,.5);    /* session ring background */
+ --gauge-track:#b4dcee;   /* pop-out counter rim background */
+ --gauge-body-1:#e9fff6;  /* pop-out counter body, centre */
+ --gauge-body-2:#5fd47a;  /* pop-out counter body, edge */
+ --gauge-done-1:#fde3dc;  /* same, once the limit is reached */
+ --gauge-done-2:#f3b9aa;
 
  /* Android puff bubble (drawn natively; sent to the app, see bubblePalette()).
     It also uses --calm, --accent, --alert, --ink, --ink-muted, --alert-ink,
     --alert-soft, --on-calm, --gauge-body-*, --gauge-done-* and --bg. */
- --bubble-track:#2a3036;     /* rim background */
- --bubble-hold-1:#2c4a47;    /* body while holding, centre */
- --bubble-hold-2:#1d3533;    /* body while holding, edge */
- --bubble-shadow:#00000099;  /* soft shadow under the bubble */
- --bubble-trash:#1f2327cc;   /* drag-to-hide target at rest */
- --bubble-trash-hot:#ff6f6fee;/* drag-to-hide target with the bubble over it */
+ --bubble-track:#b4dcee;     /* rim background */
+ --bubble-hold-1:#eaffd8;    /* body while holding, centre */
+ --bubble-hold-2:#8fdcb4;    /* body while holding, edge */
+ --bubble-shadow:#00303040;  /* soft shadow under the bubble */
+ --bubble-trash:#0f4c6ecc;   /* drag-to-hide target at rest */
+ --bubble-trash-hot:#e0533dee;/* drag-to-hide target with the bubble over it */
 
  /* gradients */
- --grad-brand:radial-gradient(circle at 35% 35%,#ffe2cf,var(--accent) 60%,#c96d45);
+ --grad-brand:radial-gradient(circle at 35% 35%,#ffffff,#9be532 55%,#2f8a10);
  --grad-start:radial-gradient(circle at 50% 38%,var(--gauge-body-1),var(--gauge-body-2) 70%);
  --grad-pad:linear-gradient(180deg,#23292d,#1a1e21);
  --pad-border:#2c3338;
  --grad-pad-hold:linear-gradient(180deg,#2c4a47,#1d3533);
- --grad-sos:radial-gradient(circle at 50% 40%,#1b2d2c,#0d0f10 70%);
- --grad-limit:radial-gradient(circle at 50% 40%,#3a2320,#0d0f10 70%);
- --grad-breath:radial-gradient(circle,#8fd6cf55,#8fd6cf11 70%);
+ --grad-sos:radial-gradient(circle at 50% 40%,#0a3a40,#02171c 70%);
+ --grad-limit:radial-gradient(circle at 50% 40%,#0a3a40,#02171c 70%);
+ --grad-breath:radial-gradient(circle,#5fb80055,#5fb80011 70%);
 
  /* shadows */
  --shadow-start:0 0 0 10px #14181b,0 0 0 11px #252b30,0 30px 60px -20px #000;
 
  /* type */
- --font-display:Geist,system-ui,sans-serif; /* headings and numbers */
- --font-body:Geist,system-ui,sans-serif;
+ --font-display:Hind,system-ui,sans-serif; /* headings and numbers */
+ --font-body:Hind,"Segoe UI",system-ui,sans-serif;
  --font-mono:ui-monospace,monospace;
  --fw-light:300;--fw-display:500;--fw-bold:700;--fw-semi:600;
 
@@ -159,144 +150,17 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  /* Room taken by the status bar, navigation bar and cutouts. Browsers fill these from env(); the Android app sets them from native insets (see exhaleInsets). */
  --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
 
-/* ===================================================================== THEME: Frutiger Aero
-   Approved round 2 palette: dark teal sky, milky glass surfaces, lime accent, Hind. The scene (aurora,
-   grass, water) and the glass skins are in themes/aero/ (see THEME ENGINE). */
-:root[data-theme="aero"]{
- color-scheme:light;
- --bar-icons:light;       /* white status bar icons on the dark sky */
 
- --font-display:Hind,system-ui,sans-serif;
- --font-body:Hind,"Segoe UI",system-ui,sans-serif;
-
- --bg:#063a46;
- --surface-1:rgba(255,255,255,.78);
- --surface-2:rgba(255,255,255,.75);
- --surface-3:rgba(255,255,255,.9);
- --surface-sheet:rgba(240,255,250,.96);
- --surface-toast:rgba(240,255,250,.96);
- --nav-bg:#03343c;
- --line:rgba(255,255,255,.8);
- --line-2:rgba(255,255,255,.95);
- --line-nav:rgba(255,255,255,.5);
- --backdrop:rgba(2,30,36,.5);
-
- --ink:#06343a;
- --ink-soft:#244f4e;
- --ink-muted:#2f5d5c;
- --ink-off:#9cc4c8;
-
- --calm:#1a9e6e;
- --calm-deep:#c9f5dc;
- --on-calm:#08341f;
- --on-calm-strong:#ffffff;
- --accent:#5fb800;
- --accent-deep:#e4ffc0;
- --on-accent:#123800;
- --accent-line:#5fb80088;
- --ok:#07522a;--wait:#5e3f00;--no:#8f1f14;
- --sos:#0a8f9a;--sos-bg:rgba(255,255,255,.8);--sos-line:#ffffff;--sos-ink:#03363e;
- --alert:#e0533d;
- --alert-soft:#c0402c;
- --alert-line:#e0533d88;
- --alert-ink:#9e2a18;
- --danger-bg:#f6c9bf;
- --on-danger:#7a1f10;
-
- --ring-track:rgba(255,255,255,.5);
- --gauge-track:#b4dcee;
- --gauge-body-1:#e9fff6;
- --gauge-body-2:#5fd47a;
- --gauge-done-1:#fde3dc;
- --gauge-done-2:#f3b9aa;
-
- --bubble-track:#b4dcee;
- --bubble-hold-1:#eaffd8;
- --bubble-hold-2:#8fdcb4;
- --bubble-shadow:#00303040;
- --bubble-trash:#0f4c6ecc;
- --bubble-trash-hot:#e0533dee;
-
- --grad-brand:radial-gradient(circle at 35% 35%,#ffffff,#9be532 55%,#2f8a10);
- --grad-breath:radial-gradient(circle,#5fb80055,#5fb80011 70%);
- --grad-sos:radial-gradient(circle at 50% 40%,#0a3a40,#02171c 70%);
- --grad-limit:radial-gradient(circle at 50% 40%,#0a3a40,#02171c 70%);
-}
-
-/* ===================================================================== THEME: Candy Gloss
-   Approved round 2 palette: hot orange page, white candy surfaces, Nunito. Gloss, chrome and the colour
-   wave are in themes/candy/ (see THEME ENGINE). */
-:root[data-theme="candy"]{
- color-scheme:light;
- --bar-icons:light;       /* white status bar icons on the orange */
-
- --font-display:Nunito,system-ui,sans-serif;
- --font-body:Nunito,system-ui,sans-serif;
-
- --bg:#e24c00;
- --surface-1:#ffffff;
- --surface-2:#fff5ec;
- --surface-3:#ffe6d2;
- --surface-sheet:#fffaf5;
- --surface-toast:#fff8f2;
- --nav-bg:#fffaf6;
- --line:#f0d9c8;
- --line-2:#e7c2a8;
- --line-nav:#ecd3c0;
- --backdrop:rgba(70,20,10,.45);
-
- --ink:#3a1606;
- --ink-soft:#7c4a33;
- --ink-muted:#a07560;
- --ink-off:#e9c3a8;
-
- --calm:#d24e00;
- --calm-deep:#ffd2b5;
- --on-calm:#5a1e0a;
- --on-calm-strong:#ffffff;
- --accent:#ff6a00;
- --accent-deep:#ffd9c2;
- --on-accent:#ffffff;
- --accent-line:#ff6a0088;
- --ok:#167a3a;--wait:#8a5a00;--no:#b0281a;
- --sos:#ffffff;--sos-bg:#d01640;--sos-line:#9a0026;--sos-ink:#ffffff;
- --alert:#c8321e;
- --alert-soft:#b0291a;
- --alert-line:#c8321e88;
- --alert-ink:#8e1c0e;
- --danger-bg:#f9c6bc;
- --on-danger:#7a160b;
-
- --ring-track:#ffd9bb;
- --gauge-track:#ffcfae;
- --gauge-body-1:#ffcf7a;
- --gauge-body-2:#c84000;
- --gauge-done-1:#ffd6cf;
- --gauge-done-2:#f08a78;
-
- --bubble-track:#4a2a1a;
- --bubble-hold-1:#ffe1c9;
- --bubble-hold-2:#ff9a5c;
- --bubble-shadow:#5a180080;
- --bubble-trash:#5a1e12cc;
- --bubble-trash-hot:#c8321eee;
-
- --grad-brand:radial-gradient(circle at 35% 30%,#ffffff,#ff9a4d 50%,#d9420f);
- --grad-breath:radial-gradient(circle,#ff6a1355,#ff6a1311 70%);
- --grad-sos:radial-gradient(circle at 50% 40%,#3a1a10,#1a0a06 70%);
- --grad-limit:radial-gradient(circle at 50% 40%,#3a1a10,#1a0a06 70%);
-}
 
 /* ===================================================================== BASE */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;color:var(--ink)}
 html{background:var(--bg)}
 body{background:transparent} /* transparent so a theme's #scene (behind everything) shows; the page colour is on <html> */
-/* Theme layers (see THEME ENGINE in the script). #scene is a fixed background a theme can fill (image, canvas,
-   gradient). #theme-defs holds the active theme's SVG <defs>, so its CSS can use fill/filter:url(#...). */
+/* Look layers (see LOOK ENGINE in the script). #scene is a fixed background a theme can fill (image, canvas,
+   gradient). */
 #scene{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict}
 #scene:empty{display:none}
-#theme-defs{position:absolute;width:0;height:0;overflow:hidden}
 body{font:16px/1.5 var(--font-body);overflow-x:clip;padding:var(--safe-top) var(--safe-right) 0 var(--safe-left);min-height:100vh}
 /* Keeps scrolled content from showing through the status bar. */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--safe-top);background:var(--bg);z-index:6;pointer-events:none}
@@ -355,8 +219,6 @@ main::-webkit-scrollbar{display:none}
 .sub b{font-weight:500;color:var(--ink)}
 .sep{padding:0 6px;color:var(--ink-muted)}
 .orb,.lblwrap{display:contents}
-:root[data-theme="main"] #app:not(.on) .big{font-size:min(184px,20dvh)}
-:root[data-theme="main"] #app:not(.on) .lbl{font-size:23px;padding-bottom:10px}
 .strip{margin-top:auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 4px;font-size:15px;color:var(--ink-soft);border-top:1px solid var(--line);text-align:left;width:100%}
 .strip b{font-weight:500;color:var(--ink)}
 .on .strip{display:none}
@@ -417,7 +279,6 @@ main::-webkit-scrollbar{display:none}
  .cnt{font-size:92px}
  .sess{padding-top:12px}
  .screen-today{gap:10px}
- :root[data-theme="main"] #app:not(.on) .big{font-size:min(150px,18dvh)}
  .on .sess-line{display:none}
  .on .headline{padding-bottom:4px}
 }
@@ -506,7 +367,7 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 /* ===================================================================== SCREENS (round 3)
    Ported from design/round3/index.html by tools/port_r3.py, adapted: screens render into <main> as
    <section class="screen scr scr-NAME">; the SOS view is .sosv.open; Settings and Help are sub-screens with a
-   back button (#app.sub-screen). Per-theme rules are in themes/ID/theme.css. */
+   back button (#app.sub-screen). The look's own rules are in themes/aero/theme.css. */
 .scr{display:flex;flex-direction:column;gap:12px;padding:2px 16px 24px}
 .scr .card{margin:0}
 .sosv.open{display:flex}
@@ -611,7 +472,6 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .ckin .head small{font-size:14px;color:var(--ink-soft)}
 .ckin .acts{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
 .ckin .acts .btns{width:auto;padding:0 18px}
-.looks3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
 .foot{font-size:14px;color:var(--ink-soft);text-align:center;padding:8px 0 4px}
 .tel{font:600 22px/1.2 var(--font-display);letter-spacing:.01em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .callrow{display:grid;grid-template-columns:1fr auto 48px;align-items:center;gap:10px;min-height:60px;border-top:1px solid var(--line);color:inherit;text-decoration:none;padding:4px 0}
@@ -627,9 +487,6 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .podt svg.pod{width:64px;height:110px;overflow:visible}
 .podt b{font-size:16px;font-weight:600}
 .podt small{font-size:14px;color:var(--ink-soft)}
-:root[data-theme="main"] .podt{border:1px solid var(--line)}
-.looks3 .look{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;min-height:0}
-.looks3 .look[aria-checked=true] .nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 
 
 /* ===================================================================== PROGRESS: trend chart */
@@ -717,11 +574,10 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
-<svg id="theme-defs" aria-hidden="true" focusable="false"></svg>
 <div id="app">
 <header class="hdr">
   <button class="ib back" data-act="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="htitle" id="htitle"></div>
-  <div class="word" id="word">Exhale</div>
+  <div class="word" id="word"><b>ex</b>hale</div>
   <button class="bkchip" id="bkChip" data-act="backup" aria-label="Backup"><span id="bkT">No backup yet</span></button>
   <button class="ib" data-act="help" aria-label="Help"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
   <button class="ib" data-act="settings" aria-label="Settings and look"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6V11L3.9 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -809,6 +665,11 @@ const isKey=k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k);
 const isObj=o=>o!=null&&typeof o==='object'&&!Array.isArray(o);
 const num=(v,def)=>{if(v==null||v===''||typeof v==='boolean')return def;const n=Number(v);return Number.isFinite(n)?n:def};
 const str=(v,max)=>v==null?'':String(v).slice(0,max||500);
+/* A trigger or tag list, trimmed. 1.0.8 to 1.0.18 on Aero read chip labels with their SVG skin, so some were saved
+   with leading whitespace (and, cut at 40 characters, sometimes nothing else). */
+const trig=v=>str(v==null?'':String(v).trim(),40);
+const tagList=v=>str(v,500).split(',').map(t=>t.trim()).filter(Boolean).join(', ').slice(0,200);
+const tagTrigger=tag=>tag.split(', ').map(t=>TRIGGERS.includes(t)?t:LEGACY_TRIGGERS[t]).find(Boolean)||'';
 const bool=(v,def)=>typeof v==='boolean'?v:def;
 const oneOf=(v,list,def)=>list.includes(v)?v:def;
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -825,7 +686,7 @@ function defaultSteps(){return [
  {id:'step3',name:'Step 3',mg:3,options:[3],minDays:14,target:7,skippable:true,note:'3 mg. You can skip this one and go straight to 0 mg.'},
  {id:'step4',name:'Step 4',mg:0,options:[0],minDays:14,target:5,note:'0 mg. You keep the ritual while the nicotine is gone.'},
  {id:'stop',name:'Stop the vape',mg:0,options:[],minDays:0,target:0,final:true,note:'Put the device away. Going back to the vape is fine. Going back to cigarettes is the thing to prevent.'}]}
-function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',theme:'main',motion:'auto',poison:POISON_DEFAULT,cur:'',
+function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',motion:'auto',poison:POISON_DEFAULT,cur:'',
  lastBackup:0,restored:0,lastOpen:0,safetySeen:0,whatsNew:0,reason:'',remind:false,checkinHour:4,sosHaptics:true}}
 function startEntry(step,mg,start){return {id:'h-'+step+'-'+start,step,mg,pod:'',start,end:0,by:'start',postpones:[],dismissed:[]}}
 function emptyMonth(){const m={u:0,del:[]};for(const t of LISTS)m[t]=[];return m}
@@ -899,14 +760,14 @@ function fromV1(st,now){const c=st.core,set=c.set,quit=num(set.quit,now);
   for(const o of Array.isArray(m.c)?m.c:[]){if(!isObj(o))continue;if(o.outcome==null)o.outcome=o.ok?'passed':'session'}}
  c.v=SCHEMA}
 function normItem(t,i,k,idx){if(!isObj(i))return null;const ts=num(i.t,null);if(ts==null)return null;i.t=ts;if(typeof i.id!=='string'||!i.id)i.id='m'+t+'-'+k+'-'+ts+'-'+idx;
- if(t==='s'){i.e=num(i.e,ts);i.p=Math.max(0,num(i.p,0));i.d=Math.max(0,num(i.d,0));i.prod=str(i.prod,80);i.pod=str(i.pod,80);i.mg=num(i.mg,null);i.tag=str(i.tag,80);i.trigger=str(i.trigger,40)}
- else if(t==='x'){i.tag=str(i.tag,200);i.note=str(i.note,140);i.trigger=str(i.trigger,40);i.hadVape=oneOf(i.hadVape,HAD_VAPE,null);i.next=str(i.next,140);if(i.unknownTime!==true)delete i.unknownTime}
+ if(t==='s'){i.e=num(i.e,ts);i.p=Math.max(0,num(i.p,0));i.d=Math.max(0,num(i.d,0));i.prod=str(i.prod,80);i.pod=str(i.pod,80);i.mg=num(i.mg,null);i.tag=str(i.tag,80).trim();i.trigger=trig(i.trigger)}
+ else if(t==='x'){i.tag=tagList(i.tag);i.note=str(i.note,140);i.trigger=trig(i.trigger)||tagTrigger(i.tag);i.hadVape=oneOf(i.hadVape,HAD_VAPE,null);i.next=str(i.next,140);if(i.unknownTime!==true)delete i.unknownTime}
  else if(t==='c'){i.outcome=oneOf(i.outcome,SOS_OUTCOMES,i.ok?'passed':'closed');i.kind=oneOf(i.kind,SOS_KINDS,null);i.ok=i.outcome==='passed'||i.outcome==='eased'}
  else if(t==='b'){i.price=num(i.price,0);i.qty=Math.max(1,Math.round(num(i.qty,1)));i.pid=str(i.pid,80);i.name=str(i.name,80)}
  else if(t==='k'){i.day=isKey(i.day)?i.day:dk(addDays(ts,-1));i.cigs=num(i.cigs,null);const u=num(i.urge,null);i.urge=u==null?null:Math.max(0,Math.min(5,Math.round(u)));
   i.stress=bool(i.stress,null);i.close=bool(i.close,null);i.closeNote=str(i.closeNote,140);i.alcohol=bool(i.alcohol,null);const cf=num(i.conf,null);i.conf=cf==null?null:Math.max(0,Math.min(10,Math.round(cf)));i.confT=i.conf==null?null:num(i.confT,ts)}
  else if(t==='r'){i.ml=Math.max(0,num(i.ml,0));i.mg=num(i.mg,null);i.pod=str(i.pod,80);i.liquid=str(i.liquid,80)}
- else if(t==='n'){i.trigger=str(i.trigger,40)}
+ else if(t==='n'){i.trigger=trig(i.trigger)}
  else if(t==='p'){i.pod=str(i.pod,80)}
  return i}
 function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
@@ -914,7 +775,7 @@ function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
  set.quit=num(set.quit,now);for(const k of ['cpd','pack','per','limP','limM','lastBackup','restored','lastOpen','safetySeen','whatsNew','checkinHour']){const d=defaultSet(now)[k];set[k]=num(set[k],d)}
  set.cpd=Math.max(1,set.cpd);set.per=Math.max(1,set.per);set.pack=Math.max(0,set.pack);
  for(const k of ['vib','snd','remind','sosHaptics'])set[k]=bool(set[k],defaultSet(now)[k]);
- set.theme=typeof set.theme==='string'&&set.theme?set.theme:'main';set.reason=str(set.reason,200);set.motion=oneOf(set.motion,['auto','reduce'],'auto');set.poison=oneOf(set.poison,POISON_CENTRES.map(c=>c.id),POISON_DEFAULT);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
+ delete set.theme; /* the look picker is gone (Aero only); an old saved theme is dropped */set.reason=str(set.reason,200);set.motion=oneOf(set.motion,['auto','reduce'],'auto');set.poison=oneOf(set.poison,POISON_CENTRES.map(c=>c.id),POISON_DEFAULT);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
  c.prods=(Array.isArray(c.prods)?c.prods:[]).filter(isObj);
  c.prods.forEach((p,i)=>{if(typeof p.id!=='string'||!p.id)p.id='prod-'+i;p.kind=p.kind==='pod'?'pod':'liquid';p.name=str(p.name,60)||(p.kind==='pod'?'Pod':'Liquid');
   p.flav=str(p.flav,40);p.notes=str(p.notes,400);p.pod=str(p.pod,40);p.price=num(p.price,null);p.rate=Math.max(0,Math.min(5,num(p.rate,0)));p.again=!!p.again;
@@ -932,7 +793,7 @@ function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
   if(!pl.steps.some(s=>s.id===e.step))e.step=pl.steps[0].id;
   e.dismissed=(Array.isArray(e.dismissed)?e.dismissed:[]).filter(x=>typeof x==='string');
   e.postpones=(Array.isArray(e.postpones)?e.postpones:[]).filter(p=>isObj(p)&&num(p.until,null)!=null).map(p=>({t:num(p.t,0),until:+p.until,reasons:Array.isArray(p.reasons)?p.reasons.map(String):[],auto:!!p.auto}))}
- c.plans=(Array.isArray(c.plans)?c.plans:[]).filter(p=>isObj(p)&&str(p.text).trim()).slice(0,R.maxPlans).map((p,i)=>({id:typeof p.id==='string'&&p.id?p.id:'plan-'+i,trigger:str(p.trigger,40),text:str(p.text,200),t:num(p.t,0)}));
+ c.plans=(Array.isArray(c.plans)?c.plans:[]).filter(p=>isObj(p)&&str(p.text).trim()).slice(0,R.maxPlans).map((p,i)=>({id:typeof p.id==='string'&&p.id?p.id:'plan-'+i,trigger:trig(p.trigger),text:str(p.text,200),t:num(p.t,0)}));
  c.away=(Array.isArray(c.away)?c.away:[]).filter(a=>isObj(a)&&isKey(a.from)&&isKey(a.to)&&a.from<=a.to).map(a=>({from:a.from,to:a.to,t:num(a.t,0)}));
  if(c.legacy===undefined)c.legacy=null;
  const months=st.months=isObj(st.months)?st.months:{};
@@ -1148,6 +1009,7 @@ return {SCHEMA,LISTS,POISON_CENTRES,POISON_DEFAULT,TRIGGERS,LEGACY_TRIGGERS,URGE
  current,compensation,dueAt,readiness,canStepDown,autoPostpone,applyPostpone,stepBackOffer,dismissStepBack,mostUsedPod,applyStepDown,applyStepBack};
 })();
 </script>
+<script src="themes/aero/theme.js"></script>
 <script>
 {
 const DAY=864e5, LS='exhale.v1', LSA='exhale.active';
@@ -1170,12 +1032,6 @@ const hm=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-d
 function dur(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);if(s<60)return (ms<10000&&ms%1000?(ms/1000).toFixed(1):s)+'s';const m=Math.floor(s/60);if(m<60)return m+':'+pad(s%60);return Math.floor(m/60)+'h '+pad(m%60)+'m'}
 function clock(ms){const s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/60)+':'+pad(s%60)}
 function span(ms){ms=Math.max(0,ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
-/* Themes the app offers. Each id other than "main" has a :root[data-theme=ID] token block in the stylesheet,
-   and may list extras in themes/ID/ (loaded only while it is on, see THEME ENGINE):
-   css: theme.css (component styles), defs: defs.svg (shared SVG gradients and filters), js: theme.js (scene and skins).
-   The ids are repeated in the first <script> in <head>. */
-const THEMES=[{id:'main',name:'Dark'},{id:'candy',name:'Candy Gloss',css:1,js:1},{id:'aero',name:'Frutiger Aero',css:1,js:1}];
-const themeId=v=>THEMES.some(t=>t.id===v)?v:'main';
 const ICON_STAR='<svg viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
 const C=ExhaleCore;
@@ -1392,6 +1248,8 @@ try{document.fonts.ready.then(()=>fit());document.fonts.addEventListener('loadin
 /* ---------- round 3 building blocks ---------- */
 const BP=(t,act,attr)=>'<button class="btnp" data-act="'+act+'"'+(attr||'')+'><div class="skin" data-skin="btnp"></div><span class="lay">'+t+'</span></button>';
 const BS=(t,act,attr)=>'<button class="btns" data-act="'+act+'"'+(attr||'')+'><div class="skin" data-skin="btns"></div><span class="lay">'+t+'</span></button>';
+/* the label of a skinned button (its textContent also holds the skin's SVG) */
+const btnLabel=b=>((b.querySelector('.lay')||b).textContent||'').trim();
 const CHIP=(t,act,on,attr)=>'<button class="chip2" data-act="'+act+'" aria-pressed="'+!!on+'"'+(attr||'')+'><div class="skin" data-skin="chip"></div><span class="lay">'+esc(t)+'</span></button>';
 const PILL=(t,act,on,attr)=>'<button data-act="'+act+'" aria-pressed="'+!!on+'"'+(attr||'')+'><div class="skin" data-skin="pill"></div><span class="lay">'+esc(t)+'</span></button>';
 const ROW=(t,v,act,attr)=>'<button class="rowl"'+(act?' data-act="'+act+'"':'')+(attr||'')+'>'+t+(v!=null&&v!==''?'<span class="v">'+v+'</span>':'')+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>';
@@ -1404,10 +1262,7 @@ function pickOne(b){for(const x of b.parentElement.children){if(x.tagName!=='BUT
 function toggle(b){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');reskin(b)}
 
 /* ---------- progress tab (round 3): smoke-free days, the week, Sunday pattern, money, next milestone, rows ---------- */
-const WEEK_MAIN={free:'<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="8" fill="#ff7a1a"/></svg>',
- slip:'<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="8" fill="none" stroke="#ff8a78" stroke-width="2" stroke-dasharray="5 4"/></svg>',
- today:'<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="8" fill="none" stroke="#ff7a1a" stroke-width="2"/></svg>',none:''};
-function weekHtml(){const now=Date.now(),q=st().quit,m=themeMod(),cell=k=>(m&&m.weekCell?m.weekCell(k):WEEK_MAIN[k])||'';
+function weekHtml(){const now=Date.now(),q=st().quit,m=themeMod(),cell=k=>(m&&m.weekCell&&m.weekCell(k))||'';
  const bySlip={};for(const x of all('x'))bySlip[dk(x.t)]=(bySlip[dk(x.t)]||0)+1;
  return C.lastDays(now,7,0).slice().sort().map(k=>{const t=C.keyTs(k),today=k===dk(now),n=bySlip[k]||0,before=t+DAY<=dayStartTs(q);
   const kind=before?'none':n?'slip':today?'today':'free',lbl=today?'<b style="color:var(--ink);font-weight:700">Today</b>':new Date(t).toLocaleDateString('en-GB',{weekday:'short'});
@@ -1490,7 +1345,7 @@ const canFloat=()=>!NATIVE&&!!(document.pictureInPictureEnabled&&HTMLCanvasEleme
 const canNotif=()=>!NATIVE&&!!('Notification' in window&&'serviceWorker' in navigator&&window.ServiceWorkerRegistration&&'showNotification' in ServiceWorkerRegistration.prototype&&'indexedDB' in window);
 const FL={v:null,c:null,g:null,shown:null,anim:null,loop:0,pal:null};
 function palette(){const n=['calm','accent','alert','bg','gauge-body-1','gauge-body-2','gauge-done-1','gauge-done-2','gauge-track','ink','alert-ink','alert-soft','ink-muted','font-display','font-body'];const o={};for(const k of n)o[k]=tok(k);return o}
-/* ---------- themes ---------- */
+/* ---------- the look's colours for native code ---------- */
 /* Bubble colour keys sent to the Android app, and the token each one reads. Keep in step with BubblePalette in BubbleView.kt. */
 const BUBBLE_TOKENS={calm:'calm',accent:'accent',alert:'alert',ink:'ink',inkMuted:'ink-muted',alertInk:'alert-ink',alertSoft:'alert-soft',onCalm:'on-calm',
  track:'bubble-track',body1:'gauge-body-1',body2:'gauge-body-2',done1:'gauge-done-1',done2:'gauge-done-2',hold1:'bubble-hold-1',hold2:'bubble-hold-2',
@@ -1502,60 +1357,39 @@ function argb(v){if(!v)return null;try{cssCtx=cssCtx||document.createElement('ca
  let r,g,b,al=1;if(a[0]==='#'){r=parseInt(a.slice(1,3),16);g=parseInt(a.slice(3,5),16);b=parseInt(a.slice(5,7),16)}
  else{const m=a.match(/[\d.]+/g);if(!m||m.length<3)return null;[r,g,b]=m.map(Number);if(m[3]!=null)al=+m[3]}
  const h=n=>Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0').toUpperCase();return '#'+h(al*255)+h(r)+h(g)+h(b)}catch(e){return null}}
-function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(tok(BUBBLE_TOKENS[k]));if(v)c[k]=v}return {theme:document.documentElement.dataset.theme||'main',colors:c}}
-/* ---------- THEME ENGINE ----------
-   One markup for every theme. A theme changes looks in up to four layers, all optional:
-   1. tokens: the :root[data-theme=ID] block inline in the stylesheet (colours, gradients, fonts, radii);
-   2. styles: themes/ID/theme.css, every rule scoped to :root[data-theme="ID"], restyles components by their
-      usual classes (.start, .sos, .card ...). Loaded before the first paint when the theme is saved;
-      on a switch the new file loads first, then the theme flips, so nothing shows half styled;
-   3. SVG defs: themes/ID/defs.svg, its <defs> copied into #theme-defs, so styles can use url(#id);
-   4. script: themes/ID/theme.js registers window.ExhaleThemes.ID = {start(el, env), stop(), skins, count}.
-      start/stop: a background scene in #scene (fixed, behind everything). env.reduced: one still frame, no loop.
-      The engine calls stop() when the page is hidden, the theme changes or the motion level changes.
+function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(tok(BUBBLE_TOKENS[k]));if(v)c[k]=v}return {theme:'aero',colors:c}}
+/* ---------- LOOK ENGINE ----------
+   Frutiger Aero is the only look. It has three layers:
+   1. tokens: :root inline in the stylesheet (colours, gradients, fonts, radii);
+   2. styles: themes/aero/theme.css, linked in <head> (render-blocking, so the first paint is right), every rule
+      scoped to :root[data-theme="aero"]; restyles components by their usual classes (.start, .sos, .card ...);
+   3. script: themes/aero/theme.js, loaded just before this script, registers
+      window.ExhaleThemes.aero = {start(el, env), stop(), skins, count, sosOrb, podSVG, weekCell}.
+      start/stop: the background scene in #scene (fixed, behind everything). env.reduced: one still frame, no loop.
+      The engine calls stop() when the page is hidden or the motion level changes.
       skins: {name(w, h, el) => SVG string} fills every <div class="skin" data-skin="name"> at its parent's size
-      (redrawn when the parent resizes). count(el): extra animation for a changing number.
-   Files of other themes are removed on a switch, so the dark theme stays as light as before. */
-const TH={seq:0,defs:'',scene:null};
-const themeDef=id=>THEMES.find(t=>t.id===id)||THEMES[0];
-const themeMod=()=>{const id=document.documentElement.dataset.theme;return (window.ExhaleThemes||{})[id]||null};
+      (redrawn when the parent resizes). count(el): extra animation for a changing number. */
+const TH={scene:null};
+const themeMod=()=>(window.ExhaleThemes||{}).aero||null;
 /* data-motion on <html>: "reduce" from the app setting, the phone's reduce-motion setting, or Android's animations off. */
 function reducedMotion(){if(st().motion==='reduce')return true;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return true}catch(e){}
  try{return NATIVE&&typeof ExhaleNative.reducedMotion==='function'&&!!ExhaleNative.reducedMotion()}catch(e){return false}}
-function themeCss(id){if(!themeDef(id).css)return Promise.resolve();
- let l=document.querySelector('link[data-theme-css="'+id+'"]');if(l&&l.sheet)return Promise.resolve();
- if(!l){l=document.createElement('link');l.rel='stylesheet';l.href='themes/'+id+'/theme.css';l.dataset.themeCss=id;document.head.appendChild(l)}
- return new Promise(r=>{l.addEventListener('load',r,{once:true});l.addEventListener('error',r,{once:true});setTimeout(r,1500)})}
-function themeDefs(id){const box=$('#theme-defs');if(!box||TH.defs===id)return;TH.defs=id;box.replaceChildren();if(!themeDef(id).defs)return;
- fetch('themes/'+id+'/defs.svg').then(r=>r.ok?r.text():'').then(t=>{if(TH.defs!==id||!t)return;
-  const doc=new DOMParser().parseFromString(t,'image/svg+xml'),d=doc.querySelector('defs');if(d)box.appendChild(document.importNode(d,true))}).catch(()=>{})}
-function themeScript(id){window.ExhaleThemes=window.ExhaleThemes||{};if(!themeDef(id).js)return Promise.resolve(null);if(ExhaleThemes[id])return Promise.resolve(ExhaleThemes[id]);
- return themeScript[id]||(themeScript[id]=new Promise(r=>{const sc=document.createElement('script');sc.src='themes/'+id+'/theme.js';sc.dataset.themeJs=id;
-  sc.onload=()=>r(ExhaleThemes[id]||null);sc.onerror=()=>{delete themeScript[id];r(null)};document.head.appendChild(sc)}))}
 function sceneStop(){const s=TH.scene;TH.scene=null;if(s&&s.api&&s.api.stop){try{s.api.stop()}catch(e){}}const el=$('#scene');if(el)el.replaceChildren()}
-/* (Re)start the active theme's scene; also called on visibility and motion changes. */
-function sceneRun(){const id=document.documentElement.dataset.theme,el=$('#scene');
- if(TH.scene&&TH.scene.id===id&&TH.scene.on)return;sceneStop();if(!el||!themeDef(id).js||document.hidden)return;
- const me={id,on:false,api:null};TH.scene=me;
- themeScript(id).then(api=>{if(TH.scene!==me||!api||!api.start)return;me.api=api;me.on=true;
-  try{api.start(el,{reduced:document.documentElement.dataset.motion==='reduce',tok,app:$('#app')})}catch(e){}})}
-/* Fill every .skin layer from the active theme's skins (or empty them for a theme without). */
+/* (Re)start the scene; also called on visibility and motion changes. */
+function sceneRun(){const el=$('#scene'),api=themeMod();if(TH.scene)return;if(!el||!api||!api.start||document.hidden)return;
+ TH.scene={api};try{api.start(el,{reduced:document.documentElement.dataset.motion==='reduce',tok,app:$('#app')})}catch(e){}}
+/* Fill every .skin layer from the look's skins. */
 function renderSkins(root){const m=themeMod(),sk=m&&m.skins||{};for(const el of (root||document).querySelectorAll('[data-skin]')){const host=el.parentElement;skinRO.observe(host);paintSkin(el,sk)}}
 function paintSkin(el,sk){const f=sk[el.dataset.skin],host=el.parentElement,w=Math.round(host.offsetWidth),h=Math.round(host.offsetHeight);let out='';if(f&&w&&h){try{out=f(w,h,el)}catch(e){}}if(el.dataset.sz!==w+'x'+h+(f?1:0)||!f){el.innerHTML=out;el.dataset.sz=w+'x'+h+(f?1:0)}}
 const skinRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{const m=themeMod(),sk=m&&m.skins||{};for(const e of es){const el=e.target.querySelector(':scope>[data-skin]');if(el){el.dataset.sz='';paintSkin(el,sk)}}}):{observe(){}};
 function themeHook(name,el){const m=themeMod();if(m&&typeof m[name]==='function'){try{m[name](el)}catch(e){}}}
 function applyMotion(){const r=reducedMotion()?'reduce':'full',d=document.documentElement;if(d.dataset.motion===r)return;d.dataset.motion=r;sceneStop();sceneRun()}
-/* Set the theme on <html>, then everything outside CSS that copies its colours: browser bar, pop-out counter,
-   Android bars and bubble. Returns a promise (the theme's stylesheet may have to load first). */
-async function applyTheme(){const id=themeId(st().theme),d=document.documentElement,seq=++TH.seq;
- if(d.dataset.theme!==id)await themeCss(id);if(seq!==TH.seq)return;
- for(const n of document.querySelectorAll('[data-theme-css],[data-theme-js]'))if((n.dataset.themeCss||n.dataset.themeJs)!==id)n.remove();
- const changed=d.dataset.theme!==id;if(changed)sceneStop();d.dataset.theme=id;FL.pal=null;applyMotion();themeDefs(id);sceneRun();
- for(const e of document.querySelectorAll('[data-skin]'))e.dataset.sz='';renderSkins();themeScript(id).then(()=>{if(document.documentElement.dataset.theme===id){renderSkins();fit()}});$('#word').innerHTML=id==='aero'?'<b>ex</b>hale':'Exhale';if(changed)fit();
+/* Copy the look's colours to everything outside CSS: browser bar, Android bars and bubble. Once at startup;
+   the scene starts after the first render (it reads positions in the app). */
+function applyLook(){applyMotion();Promise.resolve().then(sceneRun);
  const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg');
  if(NATIVE){try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}
-  try{if(typeof ExhaleNative.theme==='function')ExhaleNative.theme(JSON.stringify(bubblePalette()))}catch(e){}}
- if(FL.c)drawFloat()}
+  try{if(typeof ExhaleNative.theme==='function')ExhaleNative.theme(JSON.stringify(bubblePalette()))}catch(e){}}}
 try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>applyMotion())}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sceneStop();else sceneRun()});
 const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
@@ -1698,10 +1532,7 @@ function phaseSheet(id){const p=S.core.plan.steps.find(x=>x.id===id);if(!p)retur
 /* ---------- products tab ---------- */
 /* ---------- kit tab (round 3) ---------- */
 /* A pod drawn as an object with its fill level (0 to 1, or null when unknown). Themes can replace it (podSVG). */
-let podN=0;
-function podSVG(level){const m=themeMod();if(m&&m.podSVG)return m.podSVG(level==null?0:level);const a='pd'+(++podN),ly=40+58*(1-(level==null?0:level));
- return '<svg class="pod" viewBox="0 0 64 110"><path d="M29,2H35A9,9 0 0 1 44,11V19A9,9 0 0 1 35,28H29A9,9 0 0 1 20,19V11A9,9 0 0 1 29,2Z" fill="#2a2c31"/><rect x="6" y="22" width="52" height="86" rx="16" fill="#1e2024" stroke="#3a3d43"/><clipPath id="'+a+'"><rect x="16" y="40" width="32" height="58" rx="9"/></clipPath><rect x="16" y="40" width="32" height="58" rx="9" fill="#0d0e10"/>'+
-  (level==null?'':'<rect x="0" y="'+ly+'" width="64" height="70" fill="#ff7a1a" clip-path="url(#'+a+')"/>')+'<rect x="16" y="40" width="32" height="58" rx="9" fill="none" stroke="#3a3d43"/></svg>'}
+function podSVG(level){const m=themeMod();return m&&m.podSVG?m.podSVG(level==null?0:level):''}
 /* Estimated fill of a pod: puffs since its last refill against this pod's own puffs per ml (needs 4 ml of history). */
 function podLevel(p){const now=Date.now(),rs=all('r').filter(r=>r.pod===p.id);if(!rs.length)return null;const last=rs[rs.length-1],fill=p.fillMl||last.ml||2;
  const since=all('s').filter(x=>x.pod===p.id&&x.t>=last.t).reduce((a,x)=>a+x.p,0);
@@ -1768,13 +1599,9 @@ function urgentHelp(){const g=poisonCentre();return ['Urgent help','<ul><li>Ches
  '<li>If a child swallows liquid, call '+telA('112')+' now. For advice, call the Giftnotruf: '+esc(g.name)+' '+telA(g.tel)+(g.h24?', 24 hours':'')+'. <span class="mut">Change the region in Settings.</span></li>'+
  '<li>If a pet swallows it, call a vet now.</li></ul>']}
 /* ---------- settings (round 3): a sub-screen of rows, each opens a small sheet ---------- */
-const LOOK_PV={main:'<svg viewBox="0 0 100 120" width="100%" height="100%"><rect width="100" height="120" rx="12" fill="#0d0e10"/><text x="10" y="52" font-family="Geist" font-weight="600" font-size="46" fill="#f3f2ef" letter-spacing="-2">12</text><rect x="10" y="70" width="80" height="26" rx="8" fill="#ff7a1a"/><rect x="10" y="100" width="80" height="12" rx="5" fill="#24130f" stroke="#ff6a55" stroke-opacity=".6"/></svg>',
- candy:'<svg viewBox="0 0 100 120" width="100%" height="100%"><defs><linearGradient id="lpc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset="1" stop-color="#c22a62"/></linearGradient><linearGradient id="lpb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc070"/><stop offset=".5" stop-color="#ff8414"/><stop offset="1" stop-color="#ef5a00"/></linearGradient></defs><rect width="100" height="120" rx="12" fill="url(#lpc)"/><text x="10" y="50" font-family="Nunito" font-weight="900" font-size="44" fill="#fff">12</text><rect x="8" y="64" width="84" height="30" rx="15" fill="url(#lpb)" stroke="#d9d4cf" stroke-width="2"/><rect x="14" y="66" width="72" height="9" rx="4.5" fill="#fff" opacity=".6"/><rect x="8" y="99" width="84" height="15" rx="7.5" fill="#d01640" stroke="#d9d4cf" stroke-width="1.5"/></svg>',
- aero:'<svg viewBox="0 0 100 120" width="100%" height="100%"><defs><linearGradient id="lpa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#022a3a"/><stop offset=".55" stop-color="#0d8a7c"/><stop offset=".6" stop-color="#7fd12a"/><stop offset="1" stop-color="#2f8a10"/></linearGradient><linearGradient id="lpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ffbe"/><stop offset=".5" stop-color="#b6ec3a"/><stop offset=".52" stop-color="#8fd410"/><stop offset="1" stop-color="#58a800"/></linearGradient></defs><rect width="100" height="120" rx="12" fill="url(#lpa)"/><path d="M-10 20 C30 40 60 5 110 30 L110 50 C60 30 30 60 -10 45Z" fill="#c2ff2a" opacity=".4"/><circle cx="30" cy="34" r="22" fill="#e8fff6" fill-opacity=".35" stroke="#fff"/><text x="17" y="43" font-family="Hind" font-weight="700" font-size="24" fill="#04363c">12</text><rect x="8" y="70" width="84" height="26" rx="13" fill="url(#lpg)" stroke="#3f8a10"/><rect x="8" y="100" width="84" height="14" rx="7" fill="#bff3ff" fill-opacity=".8" stroke="#fff"/></svg>'};
 const onOff=v=>v?'on':'off';
-function rSettings(){const s=st(),lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null,cur=themeId(s.theme);
- return CARD(KICK('Look')+'<p class="p m">Changes at once. The bubble follows.</p><div class="looks3" id="sTh">'+THEMES.map(t=>'<button class="look" data-act="theme" data-v="'+t.id+'" aria-checked="'+(cur===t.id)+'" aria-pressed="'+(cur===t.id)+'"><div class="pv">'+LOOK_PV[t.id]+'</div><div class="nm">'+esc(t.name)+'</div></button>').join('')+'</div>'+
-  ROW('Motion',s.motion==='reduce'?'less':'as on phone','motionSheet',' style="margin-top:8px"'))+
+function rSettings(){const s=st(),lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
+ return CARD(ROW('Motion',s.motion==='reduce'?'less':'as on phone','motionSheet'))+
  CARD(KICK('You')+ROW('My reason',s.reason?esc(s.reason.length>24?s.reason.slice(0,22)+'…':s.reason):'not set','fieldSheet',' data-k="reason"')+ROW('Quit date',dShort(s.quit)+' '+new Date(s.quit).getFullYear(),'fieldSheet',' data-k="quit"')+
   ROW('Step-down plan starts',dShort(S.core.plan.start),'fieldSheet',' data-k="planStart"')+ROW('Cigarettes a day before',s.cpd,'fieldSheet',' data-k="cpd"')+ROW('Pack price',eur(s.pack)+' for '+s.per,'fieldSheet',' data-k="pack"'))+
  CARD(KICK('Sessions')+ROW('Puff guide','about '+s.limP,'fieldSheet',' data-k="guide"')+ROW(NATIVE?'Bubble and permissions':'Pop-out counter','','bubbleSheet')+ROW('Vibration',onOff(s.vib),'flip',' data-k="vib"')+ROW('Sound',onOff(s.snd),'flip',' data-k="snd"'))+
@@ -1837,20 +1664,19 @@ function confirmSheet(title,msg,act,label){openSheet('<h2>'+title+'</h2><p class
 let pendingRestore=null;
 
 /* ---------- sheets ---------- */
-/* sheet-open on <html> lets a theme pause its scene while a sheet covers it. */
+/* sheet-open on <html> lets the look pause its scene while a sheet covers it. */
 function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheetbg').classList.add('open');document.documentElement.classList.add('sheet-open');renderSkins($('#sheet'))}
 function closeSheet(){$('#sheetbg').classList.remove('open');document.documentElement.classList.remove('sheet-open')}
 $('#sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 
 /* ---------- SOS ---------- */
 /* Craving SOS: breathing 5 s in, 5 s out (the orb's CSS animation; the cue follows it), a 3 minute count,
-   a calming line every 50 s. The orb is the only thing that moves; the theme scene pauses underneath. */
+   a calming line every 50 s. The orb is the only thing that moves; the scene pauses underneath. */
 const SOS_LINES=["It's at its worst now. It will drop.","Cravings usually pass in a few minutes.","Sip some water. Slowly.","You don't have to do anything about it. Just let it pass.","When did you last eat? If it's been a while, eat something small."];
 let sosT=null,sosEnd=0,sosK=0,sosKind=null;
-const SOS_ORB='<svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="122" fill="#16171a" stroke="#ff6a55" stroke-opacity=".7" stroke-width="2"/><circle cx="125" cy="125" r="103" fill="none" stroke="#2c2e33" stroke-width="1.5"/></svg>';
 function sosOpen(){audio();sosEnd=Date.now()+180000;sosK=0;sosKind=null;const v=$('#sos');v.classList.add('open');document.documentElement.classList.add('sheet-open');
  for(const b of v.querySelectorAll('.q button'))b.setAttribute('aria-pressed','false');
- const m=themeMod(),f=m&&m.sosOrb;$('#orbw').innerHTML=f?f(250):SOS_ORB;$('#sosLine').textContent=SOS_LINES[0];renderSkins(v);
+ const m=themeMod(),f=m&&m.sosOrb;$('#orbw').innerHTML=f?f(250):'';$('#sosLine').textContent=SOS_LINES[0];renderSkins(v);
  const step=()=>{const l=Math.max(0,sosEnd-Date.now()),s=Math.ceil(l/1000);$('#sosLeft').textContent=l>0?Math.floor(s/60)+':'+pad(s%60)+' left':'You made it';
   const ph=Math.floor(sosK/5)%2;$('#cue').innerHTML=(ph?'Breathe out':'Breathe in')+'<small>'+(ph?'slowly, through your mouth':'through your nose')+'</small>';
   if(sosK&&sosK%50===0)$('#sosLine').textContent=SOS_LINES[(sosK/50)%SOS_LINES.length];sosK++;if(l<=0&&sosK<1e9){tone([523,784],.5);sosK=1e9}};
@@ -1922,7 +1748,7 @@ const ACT={
   const u=undoCore(),added=C.confirmAway(S,Date.now(),m);save(['core',...new Set(added.map(x=>mk(x.t)))]);closeSheet();render();
   const n=added.length;toast(n?'Thanks for logging it. '+n+(n===1?' cigarette':' cigarettes')+' logged.':'Thanks. Those days count as smoke-free.',0,()=>{for(const x of added)C.remove(S,'x',x.id);save(added.map(x=>mk(x.t)));u()})},
  settings:()=>setTab('settings'),
- theme:b=>{const prev=st().theme,v=themeId(b.dataset.v);if(prev===v)return;st().theme=v;save(['core']);Promise.resolve(applyTheme()).then(render);toast('Look changed.',0,()=>{st().theme=prev;save(['core']);Promise.resolve(applyTheme()).then(render)})}, motion:b=>{st().motion=b.dataset.v==='reduce'?'reduce':'auto';save(['core']);applyMotion();for(const x of document.querySelectorAll('#sMo button'))x.setAttribute('aria-pressed',x===b)},closeSheet:()=>closeSheet(),
+ motion:b=>{st().motion=b.dataset.v==='reduce'?'reduce':'auto';save(['core']);applyMotion();for(const x of document.querySelectorAll('#sMo button'))x.setAttribute('aria-pressed',x===b)},closeSheet:()=>closeSheet(),
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();updSession(true,-1);tick();if(A.pop==='notif')bridgeSync()}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
@@ -1944,9 +1770,9 @@ const ACT={
   while(1+slipMore.length>want){const y=slipMore.pop();C.remove(S,'x',y.id);save([mk(y.t)])}$('#slN').textContent=want;render()},
  slipWhen:b=>{pickOne(b);const late=b.dataset.v==='earlier';for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){if(late)x.unknownTime=true;else delete x.unknownTime;save([mk(x.t)])}},
  slipNext:b=>slipSheet(+b.dataset.n),
- slipTagsSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent);for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){x.tag=on.join(', ');x.trigger=on[0]||'';save([mk(x.t)])}slipSheet(3)},
+ slipTagsSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(btnLabel);for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){x.tag=on.join(', ');x.trigger=on[0]||'';save([mk(x.t)])}slipSheet(3)},
  slipVape:b=>{for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){x.hadVape=b.dataset.v;save([mk(x.t)])}slipSheet(4)},
- slipPlan:b=>{$('#slipNext').value=b.textContent},
+ slipPlan:b=>{$('#slipNext').value=btnLabel(b)},
  slipDone:b=>{if(b.dataset.save){const x=all('x').find(i=>i.id===slipId);if(x){x.next=$('#slipNext').value.trim().slice(0,140);save([mk(x.t)])}}closeSheet();render();toast('Your next session is just a normal session.')},
  delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();if($('#sheetbg').classList.contains('open'))ACT.listSlips();toast('Cigarette removed.',0,undoDel('x',x))}},
  postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
@@ -1959,7 +1785,7 @@ const ACT={
  adjustSteps:()=>{const pl=S.core.plan.steps;openSheet('<h2>Adjust the steps</h2><p>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</p><div class="list mt-2">'+pl.map(p=>'<div class="li"><div class="grow"><b>'+esc(p.name)+'</b> <span class="mut sm">'+esc(p.mg)+' mg · at least '+esc(p.minDays)+' days</span></div><button class="btn sm ghost" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button></div>').join('')+'</div><div class="row2">'+BS('Add a step','addPhase')+BS('Reset to default','resetPlan')+'</div>'+BS('Done','closeSheet',' style="margin-top:10px"'))},
  planAdd:()=>openSheet('<h2>Add an if-then plan</h2><p>When it happens:</p><div class="chips" id="plTrig">'+C.TRIGGERS.map((t,i)=>CHIP(t,'plTrig',i===0)).join('')+'</div><p style="margin-top:12px">Then I\'ll...</p><input class="field" id="plText" maxlength="200" placeholder="e.g. take the vape outside and drink a glass of water first">'+BP('Save','planSave')),
  plTrig:b=>pickOne(b),
- planSave:()=>{const t=$('#plTrig [aria-pressed=true]'),text=$('#plText').value.trim();if(!text){toast('Write what you\'ll do first.');return}const p=C.addPlan(S,Date.now(),{trigger:t?t.textContent:'',text});if(p){save(['core']);closeSheet();render();toast('Plan saved.',0,()=>{S.core.plans=S.core.plans.filter(x=>x.id!==p.id);save(['core']);render()})}},
+ planSave:()=>{const t=$('#plTrig [aria-pressed=true]'),text=$('#plText').value.trim();if(!text){toast('Write what you\'ll do first.');return}const p=C.addPlan(S,Date.now(),{trigger:t?btnLabel(t):'',text});if(p){save(['core']);closeSheet();render();toast('Plan saved.',0,()=>{S.core.plans=S.core.plans.filter(x=>x.id!==p.id);save(['core']);render()})}},
  planEdit:()=>openSheet('<h2>My if-then plans</h2><div class="list mt-2">'+S.core.plans.map(p=>'<div class="li"><div class="grow"><b>'+esc(p.trigger||'Any time')+'</b><div class="xs mut">'+esc(p.text)+'</div></div><button class="btn sm ghost" data-act="planDel" data-id="'+esc(p.id)+'">Remove</button></div>').join('')+'</div>'+BS('Done','closeSheet',' style="margin-top:10px"')),
  planDel:b=>{const p=S.core.plans.find(x=>x.id===b.dataset.id);if(!p)return;S.core.plans=S.core.plans.filter(x=>x!==p);save(['core']);render();ACT.planEdit();toast('Plan removed.',0,()=>{S.core.plans.push(p);save(['core']);render()})},
  nightsOut:()=>openSheet('<h2>Nights out checklist</h2><ul class="checklist"><li>Vape charged. Cold drains the battery, so keep it in an inside pocket.</li><li>Spare pod.</li><li>Ready answer: "No thanks, I\'ve stopped."</li><li>Decided before the first drink: no cigarettes tonight.</li><li>No cigarettes or lighter in my pockets or bag.</li><li>Know where the smokers will be.</li><li>Leaving early is fine.</li></ul>'+BS('Close','closeSheet',' style="margin-top:10px"')),
@@ -2032,7 +1858,7 @@ const AWAY_LATER='exhale.awayLater';
 function askAway(){let later='';try{later=localStorage.getItem(AWAY_LATER)||''}catch(e){}
  if(later===dk(Date.now()))return;if(C.awayPending(S).length&&!A&&!$('#sheetbg').classList.contains('open'))awaySheet()}
 housekeeping();
-applyTheme();
+applyLook();
 if(NATIVE)nativeSync();
 render();
 {const go=new URLSearchParams(location.search).get('go');if(go){try{history.replaceState(null,'',location.pathname)}catch(e){}window.exhaleShortcut(go)}else askAway()}

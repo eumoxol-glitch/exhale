@@ -90,7 +90,7 @@ object Store {
         return s
     }
 
-    /** Theme colours from the page (see BubblePalette). Kept as the page sent them, parsed once. */
+    /** The look's colours from the page (see BubblePalette). Kept as the page sent them, parsed once. */
     @Synchronized
     fun setTheme(c: Context, json: String) {
         if (json.length > 8192 || json == prefs(c).getString("theme", null)) return
@@ -100,7 +100,7 @@ object Store {
 
     private var cachedPalette: BubblePalette? = null
 
-    /** The active theme's colours, or the built-in defaults if the page never sent any. */
+    /** The look's colours, or the built-in defaults if the page never sent any (or an older version sent another look's). */
     @Synchronized
     fun palette(c: Context): BubblePalette =
         cachedPalette ?: BubblePalette.fromJson(prefs(c).getString("theme", null)).also { cachedPalette = it }

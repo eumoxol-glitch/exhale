@@ -75,8 +75,8 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.TRANSPARENT
         setBarIcons(light = true)
 
-        // Window background while the page loads: --bg of the theme the page last reported
-        // (the main theme's until then). The launch screen itself uses @color/bg in themes.xml.
+        // Window background while the page loads: --bg the page last reported
+        // (the built-in Aero default until then). The launch screen itself uses @color/bg in themes.xml.
         val bg = Store.palette(this).bg
         web = WebView(this)
         web.setBackgroundColor(bg)
@@ -223,14 +223,14 @@ class MainActivity : Activity() {
         if (::web.isInitialized) web.evaluateJavascript("window.exhaleInsets&&window.exhaleInsets($insetsJson)", null)
     }
 
-    /** light = light icons, for a dark page. The page picks this from its theme. */
+    /** light = light icons, for a dark page. The page picks this from its --bar-icons token. */
     fun setBarIcons(light: Boolean) {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         c.isAppearanceLightStatusBars = !light
         c.isAppearanceLightNavigationBars = !light
     }
 
-    /** The page switched theme: recolour what the app draws itself. */
+    /** The page sent its colours: recolour what the app draws itself. */
     fun onThemeChanged() {
         runOnUiThread {
             val bg = Store.palette(this).bg
@@ -362,8 +362,8 @@ class Bridge(private val a: MainActivity) {
     fun insets(): String = a.insetsJson
 
     /**
-     * Colours of the active theme for the bubble, as {"theme":"main","colors":{"calm":"#AARRGGBB",...}}.
-     * The page sends it at startup and on every theme change. See BubblePalette for the keys.
+     * Colours of the look for the bubble, as {"theme":"aero","colors":{"calm":"#AARRGGBB",...}}.
+     * The page sends it at startup. See BubblePalette for the keys.
      */
     @JavascriptInterface
     fun theme(json: String) {
