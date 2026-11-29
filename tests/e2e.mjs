@@ -522,6 +522,29 @@ await check('plan: if-then plans add and remove with undo, step back after a ste
   await p.context().close();
 });
 
+await check('kit: pod tiles, stock count, refill log with remove and undo', async () => {
+  const p = await page();
+  await p.click('nav button[data-tab=kit]');
+  assert.equal(await p.locator('.podt').count(), 2);
+  await p.click('.podt >> nth=1');
+  assert.match(await p.textContent('[data-act=fitted]'), /New pod in the 0\.8/);
+  await p.click('[data-act=stockSheet] >> nth=0');
+  await p.fill('#stB', '3');
+  await p.click('[data-act=stockSave]');
+  assert.match(await p.textContent('main'), /3 bottles/);
+  await p.click('.sticky [data-act=refillSheet]');
+  await p.click('[data-act=refillSave]');
+  assert.equal(list(await store(p), 'r').length, 1);
+  await p.click('[data-act=delRefillAsk]');
+  await p.click('#sheet [data-act=delRefill]');
+  assert.equal(list(await store(p), 'r').length, 0);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'r').length, 1);
+  assert.match(await p.textContent('main .foot'), /out of reach of children/);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
 await browser.close();
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1264,7 +1264,7 @@ const TAB_OLD={session:'today',free:'progress',prods:'kit',guide:'today'};
 let tab='today';try{const t=localStorage.getItem('exhale.tab')||'today';tab=TAB_OLD[t]||t}catch(e){}
 let chartMetric='n',chartRange=7,editingPhases=false;
 function setTab(t){tab=TAB_OLD[t]||t;try{localStorage.setItem('exhale.tab',tab)}catch(e){}render();$('#main').scrollTop=0}
-const SCREENS={today:rToday,progress:rProgress,plan:rPlan,kit:rProds};
+const SCREENS={today:rToday,progress:rProgress,plan:rPlan,kit:rKit};
 function render(){
  if(!SCREENS[tab])tab='today';
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -1657,7 +1657,39 @@ function phaseSheet(id){const p=S.core.plan.steps.find(x=>x.id===id);if(!p)retur
  openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">At least this many days<input type="number" id="phW" inputmode="numeric" min="0" max="365" value="'+esc(p.minDays)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" class="prose" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
 
 /* ---------- products tab ---------- */
-function rProds(){
+/* ---------- kit tab (round 3) ---------- */
+/* A pod drawn as an object with its fill level (0 to 1, or null when unknown). Themes can replace it (podSVG). */
+let podN=0;
+function podSVG(level){const m=themeMod();if(m&&m.podSVG)return m.podSVG(level==null?0:level);const a='pd'+(++podN),ly=40+58*(1-(level==null?0:level));
+ return '<svg class="pod" viewBox="0 0 64 110"><path d="M29,2H35A9,9 0 0 1 44,11V19A9,9 0 0 1 35,28H29A9,9 0 0 1 20,19V11A9,9 0 0 1 29,2Z" fill="#2a2c31"/><rect x="6" y="22" width="52" height="86" rx="16" fill="#1e2024" stroke="#3a3d43"/><clipPath id="'+a+'"><rect x="16" y="40" width="32" height="58" rx="9"/></clipPath><rect x="16" y="40" width="32" height="58" rx="9" fill="#0d0e10"/>'+
+  (level==null?'':'<rect x="0" y="'+ly+'" width="64" height="70" fill="#ff7a1a" clip-path="url(#'+a+')"/>')+'<rect x="16" y="40" width="32" height="58" rx="9" fill="none" stroke="#3a3d43"/></svg>'}
+/* Estimated fill of a pod: puffs since its last refill against this pod's own puffs per ml (needs 4 ml of history). */
+function podLevel(p){const now=Date.now(),rs=all('r').filter(r=>r.pod===p.id);if(!rs.length)return null;const last=rs[rs.length-1],fill=p.fillMl||last.ml||2;
+ const since=all('s').filter(x=>x.pod===p.id&&x.t>=last.t).reduce((a,x)=>a+x.p,0);
+ const from=now-28*DAY,ml=rs.filter(r=>r.t>=from&&r.t<last.t).reduce((a,r)=>a+r.ml,0),puffs=all('s').filter(x=>x.pod===p.id&&x.t>=from&&x.t<last.t).reduce((a,x)=>a+x.p,0);
+ if(ml<4||!puffs)return null;return Math.max(0,Math.min(1,1-since/(fill*puffs/ml)))}
+let kitPod='';
+function rKit(){const now=Date.now(),pods=C.pods(S),liq=liquids(),cur=prod(st().cur);
+ if(!pods.find(p=>p.id===kitPod))kitPod=(cur&&cur.podId)||(pods[0]&&pods[0].id)||'';const sel=prod(kitPod);
+ const ohm=p=>{const o=C.parseOhm(p.pod||p.name);return o!=null?o+' Ω':esc(p.name)};
+ const tiles=pods.map(p=>{const fit=C.podFitted(S,p.id),age=fit?Math.floor((now-fit)/DAY):null,lv=podLevel(p),l=C.podLiquid(S,p.id);
+  return '<button class="podt" data-act="kitPod" data-id="'+esc(p.id)+'" aria-pressed="'+(p.id===kitPod)+'"><div class="skin" data-skin="podtile"></div><span class="lay">'+podSVG(lv)+'</span><b class="lay">'+ohm(p)+(l?' '+esc(l.name):'')+'</b><small class="lay">'+
+   (age!=null?age+(age===1?' day':' days')+' old':'not fitted yet')+(lv!=null?', about '+Math.round(lv*10)*10+'% full':'')+'</small></button>'}).join('');
+ const low=C.lowStock(S,now),nw=C.nicotineWeek(S,now),rs=all('r').slice().reverse(),spent=C.savings(S,now).spent;
+ return '<h1 class="h1">Kit</h1>'+
+ CARD(KICK('Pods')+'<div class="podgrid">'+tiles+'</div>'+(sel?'<div style="margin-top:6px">'+BS('New pod in the '+ohm(sel),'fitted',' data-id="'+esc(sel.id)+'"')+'</div>':'')+
+  '<p class="p m" style="margin-top:10px">A new pod resets the compensation check for that pod, so a fresh coil doesn\'t look like extra puffing.</p>')+
+ CARD(KICK('Liquid at home')+liq.map(l=>{const ml=C.stockMl(S,l),b=ml!=null?Math.floor(ml/(l.bottleMl||10)):null;return ROW(esc(l.name)+(l.mg!=null?', '+esc(l.mg)+' mg':''),b==null?'count them':b+(b===1?' bottle':' bottles'),'stockSheet',' data-id="'+esc(l.id)+'"')}).join('')+
+  low.filter(x=>x.low).map(x=>'<p class="p" style="margin-top:8px">'+esc(lowLine(x))+'</p>').join(''))+
+ CARD(KICK('Nicotine per week')+'<div style="display:flex;align-items:flex-end;gap:12px"><div class="bign" style="font-size:52px">'+Math.round(nw.week.mg)+'</div><p class="p m" style="padding-bottom:2px">mg this week<br>'+nw.week.ml.toFixed(1)+' ml refilled</p></div>'+
+  '<p class="p m" style="margin-top:10px">Last week '+Math.round(nw.prev.mg)+' mg ('+nw.prev.ml.toFixed(1)+' ml). A sturdier measure than puffs.</p>')+
+ CARD(KICK('Refill log')+rs.slice(0,3).map(r=>{const pd=prod(r.pod);return ROW(dk(r.t)===dk(now)?'Today, '+hm(r.t):dLong(r.t),(pd?ohm(pd)+' · ':'')+r.ml+' ml','delRefillAsk',' data-id="'+esc(r.id)+'"')}).join('')+
+  ROW('All refills',rs.length,'listRefills')+(rs.length?'':'<p class="p m">Tap "Log a refill" below, or "Refilled" on Today.</p>'))+
+ CARD(KICK('Spending')+ROW('Since you quit',eur(spent),'kitItems')+ROW('Prices and items','edit','kitItems'))+
+ '<p class="foot">Keep liquid and pods out of reach of children.</p>'+
+ '<div class="sticky">'+BP('Log a refill','refillSheet')+'</div>'}
+function lowLine(x){const l=prod(x.liquid)||{name:'Liquid'};return x.reason==='empty'?l.name+' is nearly out: less than one pod fill left.':l.name+' runs out before the shops open again ('+x.closedName+(x.reopen?'; open again '+dShort(C.keyTs(x.reopen)):'')+').'}
+function kitItemsHtml(){
  const s=st(),ps=S.core.prods,buys=all('b');const m=mk(Date.now());
  const mSpent=buys.filter(b=>mk(b.t)===m).reduce((a,b)=>a+(+b.price||0),0),tSpent=buys.filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
  const card=p=>{const fit=p.kind==='pod'?C.podFitted(S,p.id):0,age=fit?Math.floor((Date.now()-fit)/DAY):null;
@@ -1666,7 +1698,7 @@ function rProds(){
   (p.notes?'<p class="sm pcard-notes">'+esc(p.notes)+'</p>':'')+
   (age!=null?'<p class="note'+(age>=14?' warn':'')+'">Fitted '+dShort(fit)+' · '+age+' day'+(age===1?'':'s')+' in use'+(age>=14?'. Taste muted or burnt? Time for a fresh pod.':'')+'</p>':'')+
   '<div class="row pcard-actions">'+(p.kind==='pod'?'<button class="btn sm" data-act="fitted" data-id="'+esc(p.id)+'">New pod fitted</button>':'<button class="btn sm" data-act="useProd" data-id="'+esc(p.id)+'">Use this</button>')+'<button class="btn sm" data-act="bought" data-id="'+esc(p.id)+'">Bought one</button><button class="btn sm ghost" data-act="again" data-id="'+esc(p.id)+'" aria-pressed="'+!!p.again+'">'+(p.again?'★ Buy again':'Buy again?')+'</button></div></div>'};
- return '<div class="card"><div class="row sp"><h2>Spending</h2><button class="btn sm pri" data-act="newProd">Add item</button></div><div class="two"><div class="stat"><b class="num">'+eur(mSpent)+'</b><span>this month</span></div><div class="stat"><b class="num">'+eur(tSpent)+'</b><span>since quitting</span></div></div>'+
+ return '<div class="card subcard"><div class="row sp"><h2>Spending</h2><button class="btn sm pri" data-act="newProd">Add item</button></div><div class="two"><div class="stat"><b class="num">'+eur(mSpent)+'</b><span>this month</span></div><div class="stat"><b class="num">'+eur(tSpent)+'</b><span>since quitting</span></div></div>'+
  (buys.length?'<div class="list mt-2">'+buys.slice(-5).reverse().map(b=>'<div class="li"><div class="grow sm">'+esc(b.name)+' <span class="mut">· '+dShort(b.t)+'</span></div><span class="num sm">'+eur(+b.price)+'</span><button class="btn sm ghost" data-act="delBuy" data-id="'+esc(b.id)+'" aria-label="Remove purchase">✕</button></div>').join('')+'</div>':'<p class="note">Tap "Bought one" on an item to log a purchase.</p>')+'</div>'+
  '<h2 class="group-title">Liquids</h2>'+ps.filter(p=>p.kind==='liquid').map(card).join('')+
  '<h2 class="group-title">Pods</h2>'+ps.filter(p=>p.kind==='pod').map(card).join('')}
@@ -1755,6 +1787,13 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
+ kitPod:b=>{kitPod=b.dataset.id;render()},
+ kitItems:()=>openSheet('<h2>Prices and items</h2>'+kitItemsHtml()+BS('Done','closeSheet',' style="margin-top:10px"')),
+ listRefills:()=>listSheet('All refills',all('r').slice().reverse().map(r=>{const pd=prod(r.pod);return '<div class="li"><div class="grow"><b>'+dLong(r.t)+'</b> <span class="mut sm">'+hm(r.t)+' · '+(pd?esc(pd.name)+' · ':'')+r.ml+' ml</span></div><button class="btn sm ghost" data-act="delRefill" data-id="'+esc(r.id)+'">Remove</button></div>'}),'None yet.'),
+ delRefillAsk:b=>{const r=all('r').find(x=>x.id===b.dataset.id);if(r)openSheet('<h2>Remove this refill?</h2><p>'+dLong(r.t)+', '+hm(r.t)+', '+r.ml+' ml.</p><div class="row2">'+BS('Keep','closeSheet')+BS('Remove','delRefill',' data-id="'+esc(r.id)+'"')+'</div>')},
+ delRefill:b=>{const r=all('r').find(x=>x.id===b.dataset.id);if(r){delItem('r',r);closeSheet();render();toast('Refill removed.',0,undoDel('r',r))}},
+ stockSheet:b=>{const l=prod(b.dataset.id);if(!l)return;openSheet('<h2>'+esc(l.name)+' at home</h2><p>Count the closed bottles, and roughly what\'s left in the open one. Bottles are '+(l.bottleMl||10)+' ml.</p><label class="f">Closed bottles<input type="number" id="stB" inputmode="numeric" min="0" max="50" value="0"></label><label class="f">ml left in the open bottle<input type="number" id="stO" inputmode="decimal" min="0" max="'+(l.bottleMl||10)+'" step="0.5" value="0"></label>'+BP('Save','stockSave',' data-id="'+esc(l.id)+'"'))},
+ stockSave:b=>{C.setStock(S,Date.now(),b.dataset.id,num('#stB',0),num('#stO',0));save(['core']);closeSheet();render();toast('Stock saved.')},
  trends:()=>trendsSheet(),
  listSessions:()=>{const t=dayStats(dk(Date.now()));listSheet('Today\'s sessions',t.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw'+(s.trigger?' · '+esc(s.trigger):'')+'</span></div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>'),'Nothing logged yet today.')},
  listSlips:()=>listSheet('Cigarettes logged',all('x').slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+(x.unknownTime?'time not known':hm(x.t))+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>'),'None. A slip costs one day, never the whole run.'),

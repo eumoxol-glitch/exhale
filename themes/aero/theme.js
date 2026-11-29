@@ -154,6 +154,19 @@
   (window.ExhaleThemes = window.ExhaleThemes || {}).aero = {
     start, stop,
     sosOrb: w => dewOrb(w, w, true),
+    podSVG(level) {
+      const a = id('pd'), body = rr(6, 22, 52, 86, 16), mouth = rr(20, 2, 24, 26, 9), ly = 40 + 58 * (1 - level);
+      return `<svg class="pod" viewBox="0 0 64 110"><defs>
+     <linearGradient id="${a}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8fff6" stop-opacity=".55"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".25"/><stop offset="1" stop-color="#bff3e8" stop-opacity=".6"/></linearGradient>
+     <linearGradient id="${a}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6ff6a"/><stop offset=".5" stop-color="#5fd47a"/><stop offset="1" stop-color="#0a8a88"/></linearGradient>
+     <linearGradient id="${a}i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".3" stop-color="#ffd166"/><stop offset=".55" stop-color="#b6ff5a"/><stop offset=".8" stop-color="#5ee7ff"/><stop offset="1" stop-color="#a87bff"/></linearGradient>
+     <clipPath id="${a}c"><path d="${body}"/></clipPath></defs>
+     <ellipse cx="32" cy="108" rx="24" ry="4" fill="#003a2a" opacity=".25"/>
+     <path d="${mouth}" fill="url(#${a}b)" stroke="#fff" stroke-width="1.2"/>
+     <g clip-path="url(#${a}c)"><path d="${body}" fill="url(#${a}b)"/>${level > 0 ? `<rect x="0" y="${ly}" width="64" height="80" fill="url(#${a}l)" opacity=".92"/><path d="M6,${ly} Q32,${ly - 4} 58,${ly}" stroke="#fbffe8" stroke-width="2" fill="none"/>` : ''}
+       <rect x="11" y="26" width="8" height="76" rx="4" fill="#fff" opacity=".75"/></g>
+     <path d="${body}" fill="none" stroke="url(#${a}i)" stroke-width="2" opacity=".7"/><path d="${body}" fill="none" stroke="#fff" stroke-width="1"/></svg>`;
+    },
     weekCell(k) {
       if (k === 'free') return gel(40, 46, 14, LIME);
       if (k === 'today') return '<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="12" fill="rgba(255,255,255,.5)" stroke="#5fb800" stroke-width="2.4"/></svg>';

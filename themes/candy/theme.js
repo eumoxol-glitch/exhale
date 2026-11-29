@@ -169,6 +169,20 @@
       segb: (w, h, el) => wii(w, h, h / 2, pressed(el)),
       podtile: (w, h) => wii(w, h, 18, false),
     },
+    /* Kit: a pod as a candy object, liquid level inside (design: podSVG) */
+    podSVG(level) {
+      const a = id('pd'), body = rr(6, 22, 52, 86, 16), mouth = rr(20, 2, 24, 26, 9), ly = 40 + 58 * (1 - level);
+      return `<svg class="pod" viewBox="0 0 64 110"><defs><linearGradient id="${a}m" x1="0" y1="0" x2="1" y2="0">${CHROME}</linearGradient>
+     <linearGradient id="${a}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a3a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffd8a8" stop-opacity=".55"/><stop offset="1" stop-color="#e85a00" stop-opacity=".85"/></linearGradient>
+     <linearGradient id="${a}l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d84a00"/><stop offset=".5" stop-color="#ff9a1a"/><stop offset="1" stop-color="#b83a00"/></linearGradient>
+     <pattern id="${a}p" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#fff" opacity=".3"/></pattern>
+     <clipPath id="${a}c"><path d="${body}"/></clipPath></defs>
+     <ellipse cx="32" cy="108" rx="24" ry="4" fill="#7a2400" opacity=".25"/>
+     <path d="${mouth}" fill="url(#${a}m)" stroke="#8a8079" stroke-width=".8"/>
+     <g clip-path="url(#${a}c)"><path d="${body}" fill="url(#${a}b)"/>${level > 0 ? `<rect x="0" y="${ly}" width="64" height="80" fill="url(#${a}l)"/><path d="M6,${ly} Q32,${ly - 4} 58,${ly}" stroke="#ffe9a0" stroke-width="2" fill="none"/>` : ''}<rect width="64" height="110" fill="url(#${a}p)"/>
+       <rect x="12" y="26" width="9" height="76" rx="4.5" fill="#fff" opacity=".7"/></g>
+     <path d="${body}" fill="none" stroke="#8a2a00" stroke-opacity=".6" stroke-width="1.2"/></svg>`;
+    },
     /* Progress week strip: candy for a smoke-free day, a glowing pill for today, dashed for a cigarette day */
     weekCell(k) {
       if (k === 'free') return candy(40, 46, 12, TANG, { shadow: false });
