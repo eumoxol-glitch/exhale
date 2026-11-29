@@ -38,10 +38,10 @@ data class BubblePalette(
         val DEFAULT = BubblePalette(
             theme = "main",
             calm = 0xFF8FD6CF.toInt(),
-            accent = 0xFFFFB38A.toInt(),
+            accent = 0xFFFF7A1A.toInt(),
             alert = 0xFFFF6F6F.toInt(),
-            ink = 0xFFF2EEE8.toInt(),
-            inkMuted = 0xFF9AA1A8.toInt(),
+            ink = 0xFFF3F2EF.toInt(),
+            inkMuted = 0xFF8E9198.toInt(),
             alertInk = 0xFFFFB3B3.toInt(),
             alertSoft = 0xFFFF9D9D.toInt(),
             onCalm = 0xFFDFF6F3.toInt(),
@@ -55,7 +55,7 @@ data class BubblePalette(
             shadow = 0x99000000.toInt(),
             trash = 0xCC1F2327.toInt(),
             trashHot = 0xEEFF6F6F.toInt(),
-            bg = 0xFF0F1113.toInt(),
+            bg = 0xFF0D0E10.toInt(),
         )
 
         /** Never throws: bad JSON gives DEFAULT, a bad colour gives that colour's default. */
