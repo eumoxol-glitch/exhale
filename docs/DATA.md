@@ -129,7 +129,7 @@ Check-in fields: `urge` 0 to 5 (none, slight, moderate, strong, very strong, ext
 Cigarettes have one source of truth, the `x` list. The check-in's `cigs` records what was entered; raising it is
 meant to create time-unknown slips for that day.
 
-Triggers: one shared list for sessions, slips, SOS and said-no (`ExhaleCore.TRIGGERS`): Coffee, After a meal, Waking
+Triggers: one shared list for sessions, slips and said-no (`ExhaleCore.TRIGGERS`; SOS stores none): Coffee, After a meal, Waking
 up, Stress, Alcohol, With smokers, Phone/bored, Tired, Low mood, Hungry, Lonely.
 
 ## Away days
@@ -170,6 +170,33 @@ All in `ExhaleCore`; thresholds in `ExhaleCore.RULES`. They are working choices,
   until shops reopen after a Sunday or German national public holiday starting in the next 2 days.
 - `podStats`, `nicotineWeek` (ml x mg): per pod, never pooled; sessions without a pod are left out.
 - `savings`: cigarette money not spent minus everything bought since the quit date.
+
+## Stats
+
+`ExhaleCore.stats(state, now, period)` returns everything a Stats screen needs for one period, built only from
+what is already logged. Periods (`STATS_PERIODS`): `week` = this calendar week, Monday 00:00 to now; `4weeks` =
+the last 28 days including today; `all` = from the quit day, or the first thing logged if earlier. Items after
+`now` are never counted. Returned fields:
+
+| Field | From | Meaning |
+| --- | --- | --- |
+| `period`, `from`, `to`, `days` | | the period; `days` counts calendar days including today |
+| `slips` `{total, given, none, reasons, time}` | `x` | cigarettes. `reasons`: `[{reason, n}]`, most first (ties by name). Every reason ticked on a cigarette counts once (`tag`, comma list; legacy tags mapped by `LEGACY_TRIGGERS`; "Vape empty" is a fact, not a reason); `trigger` is used only when `tag` is empty. `none`: cigarettes with no reason |
+| `sessions` `{total, given, none, reasons, puffs, time}` | `s` | vape sessions, one reason each (`trigger`, else the legacy `tag`) |
+| `*.time` `{hours[24], parts, weekday[7], weekdayDays[7], unknownTime, peakHour, peakWeekday}` | `t` | hour of day and weekday (Monday = 0). `parts`: night 0-5, morning 6-11, afternoon 12-17, evening 18-23. Time-unknown cigarettes (`unknownTime`: "Earlier", away days) count for the weekday only. `weekdayDays`: how many of each weekday the period holds, for a fair per-day comparison. Peaks are `null` with no data |
+| `sos` `{total, outcomes, helped, kinds}` | `c` | Craving SOS uses; `outcomes` per `SOS_OUTCOMES`; `helped` = passed + eased; `kinds` smoke / vape / unknown |
+| `saidNo` `{total, given, none, reasons}` | `n` | said no. The current screens log no reason, so `reasons` stays empty until they ask |
+| `checkins` `{days, nearlySmoked, stressful, strongUrge}` | `k` | check-ins about days in the period; strong urge = `urge` 3+ |
+| `smokeFree` `{days, free, slipDays, paused}` | `x`, `core.away` | days from the quit day on: free, with a cigarette, or paused (unconfirmed away) |
+| `weeks` `[{start, days, free, slipDays, paused}]` | same | the smoke-free trend per calendar week (Monday `start` key), oldest first, from the quit week on; the current week runs to today. 1 week for `week`, 4 for `4weeks`, all for `all` |
+| `money` `{notSmoked, notSpent, spent, net, cigs}` | `set`, `x`, `b` | as `savings()` but for the period, from the quit date on |
+
+Helpers also exported: `weekStart`, `statsRange`, `smokeFreeRange(state, from, now)`,
+`smokeFreeWeeks(state, now, weeks)`, `moneyRange(state, from, now)`.
+
+Not possible from the current data (would need new logging): reasons for said-no (the field exists, nothing asks
+for it), a reason or place for an SOS, where/who for any event, craving strength per event (only the daily
+check-in urge exists).
 
 ## Backups
 

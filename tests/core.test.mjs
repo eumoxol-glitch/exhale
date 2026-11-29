@@ -563,3 +563,81 @@ test('triggers saved with chip whitespace (Aero 1.0.8 to 1.0.18) are trimmed, an
   assert.equal(m.core.plans[0].trigger, 'Coffee');
   assert.equal(json(C.migrate(m, D(2026, 11, 29))), json(m), 'idempotent');
 });
+
+// ---------- stats ----------
+function statsState() {
+  const st = state(QUIT);
+  const S = (d, h, o) => C.add(st, 's', Object.assign({ id: 's' + d + h, t: D(2026, 12, d, h), e: D(2026, 12, d, h) + 6e5, p: 5, d: 0, prod: '', pod: '', mg: 20, tag: '', trigger: '' }, o));
+  C.logSlip(st, D(2026, 12, 8, 21) + 30 * 6e4, { trigger: 'Alcohol' }).tag = 'Alcohol, With smokers';
+  C.logSlip(st, D(2026, 12, 8, 22), { trigger: 'Alcohol' }).tag = 'Alcohol';
+  C.logSlip(st, D(2026, 12, 2, 8) + 15 * 6e4, {});
+  const u = C.logSlip(st, D(2026, 12, 5, 12), { unknownTime: true }); u.tag = 'Stress, Vape empty'; u.trigger = 'Stress';
+  C.logSlip(st, D(2026, 11, 1, 10), { trigger: 'Coffee' }).tag = 'Coffee'; // before the quit date
+  S(7, 9, { p: 10, trigger: 'Coffee', tag: 'Coffee' }); S(7, 13, { p: 8, trigger: 'Coffee', tag: 'Coffee' }); S(10, 18, {});
+  S(4, 7, { p: 6, tag: 'Driving' }); S(11, 9, { trigger: 'Coffee' }); // the last one is in the future
+  for (const [d, h, o] of [[9, 10, { outcome: 'passed', kind: 'smoke' }], [10, 8, { outcome: 'eased', kind: 'vape' }], [10, 9, { outcome: 'session' }], [3, 9, { outcome: 'closed' }]])
+    C.add(st, 'c', { id: 'c' + d + h, t: D(2026, 12, d, h), kind: o.kind || null, outcome: o.outcome, ok: false });
+  for (const [d, tr] of [[9, 'Stress'], [9, ''], [1, 'Coffee']]) C.add(st, 'n', { id: 'n' + d + tr, t: D(2026, 12, d, 15), trigger: tr });
+  C.logCheckin(st, D(2026, 12, 9, 8), { day: '2026-12-08', urge: 4, stress: true, close: true, cigs: 2 });
+  C.logCheckin(st, D(2026, 12, 10, 8), { day: '2026-12-09', urge: 1, stress: false, close: false, cigs: 0 });
+  C.add(st, 'b', { id: 'b1', t: D(2026, 12, 8, 11), pid: '', name: 'Citrus', price: 6, qty: 1 });
+  st.core.away = [{ from: '2026-12-03', to: '2026-12-03', t: 0 }];
+  return st;
+}
+const NOW = D(2026, 12, 10, 20); // Thursday
+
+test('stats this week: reasons ranked per kind, time and weekday patterns, SOS, said no, check-ins, smoke-free, money', () => {
+  const s = C.stats(statsState(), NOW, 'week');
+  assert.equal(s.from, D(2026, 12, 7, 0));
+  assert.equal(s.days, 4);
+  deq(s.slips.reasons, [{ reason: 'Alcohol', n: 2 }, { reason: 'With smokers', n: 1 }]);
+  assert.equal(s.slips.total, 2); assert.equal(s.slips.none, 0);
+  assert.equal(s.slips.time.hours[21], 1); assert.equal(s.slips.time.hours[22], 1);
+  deq(s.slips.time.parts, { night: 0, morning: 0, afternoon: 0, evening: 2 });
+  deq(s.slips.time.weekday, [0, 2, 0, 0, 0, 0, 0]);
+  deq(s.slips.time.weekdayDays, [1, 1, 1, 1, 0, 0, 0]);
+  assert.equal(s.slips.time.peakHour, 21); assert.equal(s.slips.time.peakWeekday, 1);
+  deq(s.sessions.reasons, [{ reason: 'Coffee', n: 2 }], 'the future session is not counted');
+  assert.equal(s.sessions.total, 3); assert.equal(s.sessions.none, 1); assert.equal(s.sessions.puffs, 23);
+  deq(s.sos, { total: 3, outcomes: { passed: 1, eased: 1, session: 1, closed: 0 }, helped: 2, kinds: { smoke: 1, vape: 1, unknown: 1 } });
+  deq(s.saidNo, { total: 2, given: 1, none: 1, reasons: [{ reason: 'Stress', n: 1 }] });
+  deq(s.checkins, { days: 2, nearlySmoked: 1, stressful: 1, strongUrge: 1 });
+  deq(s.smokeFree, { days: 4, free: 3, slipDays: 1, paused: 0 });
+  deq(s.weeks, [{ start: '2026-12-07', days: 4, free: 3, slipDays: 1, paused: 0 }]);
+  assert.equal(s.money.cigs, 2); assert.equal(s.money.spent, 6);
+  assert.ok(Math.abs(s.money.net - ((20 * (NOW - D(2026, 12, 7, 0)) / 864e5 - 2) * 10 / 20 - 6)) < 1e-9);
+});
+
+test('stats last 4 weeks: several reasons per cigarette, "Vape empty" is not a reason, time-unknown only by weekday, weeks from the quit week', () => {
+  const s = C.stats(statsState(), NOW, '4weeks');
+  assert.equal(s.from, D(2026, 11, 13, 0)); assert.equal(s.days, 28);
+  assert.equal(s.slips.total, 4); assert.equal(s.slips.given, 3); assert.equal(s.slips.none, 1);
+  deq(s.slips.reasons, [{ reason: 'Alcohol', n: 2 }, { reason: 'Stress', n: 1 }, { reason: 'With smokers', n: 1 }]);
+  assert.equal(s.slips.time.unknownTime, 1);
+  assert.equal(C.items(statsState(), 'x').length, 5);
+  assert.equal(s.slips.time.weekday[5], 1, 'Saturday, time unknown');
+  assert.equal(s.slips.time.hours.reduce((a, b) => a + b), 3);
+  deq(s.sessions.reasons, [{ reason: 'Coffee', n: 2 }, { reason: 'Driving', n: 1 }]);
+  deq(s.smokeFree, { days: 13, free: 9, slipDays: 3, paused: 1 }, 'counted from the quit day; away day paused');
+  deq(s.weeks.map(w => [w.start, w.days, w.free, w.slipDays, w.paused]),
+    [['2026-11-23', 2, 2, 0, 0], ['2026-11-30', 7, 4, 2, 1], ['2026-12-07', 4, 3, 1, 0]]);
+  deq(s.saidNo.reasons, [{ reason: 'Coffee', n: 1 }, { reason: 'Stress', n: 1 }]);
+  assert.equal(s.sos.outcomes.closed, 1);
+});
+
+test('stats all time: starts at the first thing logged, money from the quit date; empty state is all zeros', () => {
+  const st = statsState();
+  const s = C.stats(st, NOW, 'all');
+  assert.equal(s.from, D(2026, 11, 1, 0));
+  assert.equal(s.slips.total, 5);
+  deq(s.slips.reasons[0], { reason: 'Alcohol', n: 2 });
+  assert.ok(s.slips.reasons.some(r => r.reason === 'Coffee'));
+  deq(s.smokeFree, { days: 13, free: 9, slipDays: 3, paused: 1 });
+  assert.equal(s.weeks[0].start, '2026-11-23');
+  deq(C.stats(st, NOW, 'all').money, JSON.parse(json(C.moneyRange(st, QUIT, NOW))));
+  assert.equal(s.money.cigs, 4, 'the cigarette before the quit date is not money lost');
+  const e = C.stats(state(QUIT), D(2026, 11, 29, 9), 'nonsense');
+  assert.equal(e.period, 'week');
+  assert.equal(e.slips.total, 0); deq(e.slips.reasons, []); assert.equal(e.slips.time.peakHour, null);
+  deq(e.smokeFree, { days: 2, free: 2, slipDays: 0, paused: 0 });
+});
