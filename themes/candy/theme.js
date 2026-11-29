@@ -169,6 +169,13 @@
       segb: (w, h, el) => wii(w, h, h / 2, pressed(el)),
       podtile: (w, h) => wii(w, h, 18, false),
     },
+    /* Progress week strip: candy for a smoke-free day, a glowing pill for today, dashed for a cigarette day */
+    weekCell(k) {
+      if (k === 'free') return candy(40, 46, 12, TANG, { shadow: false });
+      if (k === 'today') return wii(40, 46, 12, true).replace('<svg ', '<svg style="overflow:visible" ');
+      if (k === 'slip') return '<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="10" fill="#fff" stroke="#b0281a" stroke-width="2.4" stroke-dasharray="5 4"/></svg>';
+      return '';
+    },
     /* the SOS breathing orb: a candy ball in chrome */
     sosOrb(w) {
       const a = id('co'), c = w / 2, R = w / 2 - 6;

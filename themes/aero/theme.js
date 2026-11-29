@@ -154,6 +154,12 @@
   (window.ExhaleThemes = window.ExhaleThemes || {}).aero = {
     start, stop,
     sosOrb: w => dewOrb(w, w, true),
+    weekCell(k) {
+      if (k === 'free') return gel(40, 46, 14, LIME);
+      if (k === 'today') return '<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="12" fill="rgba(255,255,255,.5)" stroke="#5fb800" stroke-width="2.4"/></svg>';
+      if (k === 'slip') return '<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="12" fill="rgba(255,255,255,.55)" stroke="#a3261a" stroke-width="2.2" stroke-dasharray="5 4"/></svg>';
+      return '';
+    },
     skins: {
       orb: (w, h) => dewOrb(w, h, true),
       start: (w, h) => gel(w, h, 30, LIME),

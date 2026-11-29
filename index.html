@@ -618,7 +618,7 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 
 
 /* ===================================================================== PROGRESS: trend chart */
-.chart{position:relative;height:170px;display:flex;align-items:flex-end;gap:4px;padding-top:10px}
+.tchart{position:relative;height:170px;display:flex;align-items:flex-end;gap:4px;padding-top:10px;margin-top:12px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
 .bar{width:100%;max-width:34px;border-radius:var(--r-xs) var(--r-xs) 4px 4px;background:var(--calm);min-height:3px}
 .bar.today{background:var(--accent)}.bar.zero{background:var(--surface-3)}
@@ -1270,7 +1270,7 @@ function render(){
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  $('#app').classList.toggle('on',!!A&&tab==='today');
  $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
- if(tab==='progress')drawChart();tick();setSync();renderSkins();fit()}
+ tick();setSync();renderSkins();fit()}
 
 /* ---------- today ---------- */
 const eur0=n=>'€'+Math.max(0,Math.floor(n||0));
@@ -1364,14 +1364,38 @@ function reskin(el){const sk=el&&el.querySelector(':scope>[data-skin]');if(sk){s
 function pickOne(b){for(const x of b.parentElement.children){if(x.tagName!=='BUTTON')continue;x.setAttribute('aria-pressed',x===b);reskin(x)}}
 function toggle(b){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');reskin(b)}
 
-/* ---------- progress tab: smoke-free days, money, trend, today's sessions, milestones, slips ---------- */
-function rProgress(){const today=dayStats(dk(Date.now()));
- return '<h2 class="screen-title">Progress</h2>'+rFree()+
- '<div class="card"><div class="row sp"><h2>Today</h2><span class="xs mut">'+dLong(Date.now())+'</span></div><div class="grid3"><div class="stat"><b class="num">'+today.n+'</b><span>sessions</span></div><div class="stat"><b class="num">'+today.p+'</b><span>puffs</span></div><div class="stat"><b class="num">'+dur(today.d)+'</b><span>draw time</span></div></div>'+
- (today.list.length?'<div class="list mt-3">'+today.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw · '+dur(s.e-s.t)+'</span>'+(s.tag?'<div class="xs mut">'+esc(s.tag)+(prod(s.prod)?' · '+esc(prod(s.prod).name):'')+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>').join('')+'</div>':'<p class="mut sm m-0 mt-3">Nothing logged yet today. Tap Start session on Today each time you pick it up.</p>')+'</div>'+
- '<div class="card"><div class="row sp"><h2>Trend</h2><div class="seg" role="group" aria-label="Range"><button data-act="range" data-v="7" aria-pressed="'+(chartRange===7)+'">7 days</button><button data-act="range" data-v="28" aria-pressed="'+(chartRange===28)+'">28 days</button></div></div>'+
- '<div class="seg mt-3" role="group" aria-label="Metric"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div>'+
- '<div class="chart" id="chart"></div><p class="sm m-0 mt-3" id="trend"></p></div>'}
+/* ---------- progress tab (round 3): smoke-free days, the week, Sunday pattern, money, next milestone, rows ---------- */
+const WEEK_MAIN={free:'<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="8" fill="#ff7a1a"/></svg>',
+ slip:'<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="8" fill="none" stroke="#ff8a78" stroke-width="2" stroke-dasharray="5 4"/></svg>',
+ today:'<svg viewBox="0 0 40 46"><rect x="2" y="2" width="36" height="42" rx="8" fill="none" stroke="#ff7a1a" stroke-width="2"/></svg>',none:''};
+function weekHtml(){const now=Date.now(),q=st().quit,m=themeMod(),cell=k=>(m&&m.weekCell?m.weekCell(k):WEEK_MAIN[k])||'';
+ const bySlip={};for(const x of all('x'))bySlip[dk(x.t)]=(bySlip[dk(x.t)]||0)+1;
+ return C.lastDays(now,7,0).slice().sort().map(k=>{const t=C.keyTs(k),today=k===dk(now),n=bySlip[k]||0,before=t+DAY<=dayStartTs(q);
+  const kind=before?'none':n?'slip':today?'today':'free',lbl=today?'<b style="color:var(--ink);font-weight:700">Today</b>':new Date(t).toLocaleDateString('en-GB',{weekday:'short'});
+  return '<div class="d"><div class="m">'+cell(kind)+'<span>'+(n?n:'')+'</span></div>'+lbl+'</div>'}).join('')}
+const dayStartTs=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
+/* Sunday pattern: the two most common session triggers and the cigarettes of the last 7 days. Shown on Sundays. */
+function sundayCard(){const now=Date.now();if(new Date(now).getDay()!==0)return '';const keys=new Set(C.lastDays(now,7,0)),cnt={};
+ for(const x of all('s'))if(keys.has(dk(x.t))&&x.trigger)cnt[x.trigger]=(cnt[x.trigger]||0)+1;
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2),xs=all('x').filter(x=>keys.has(dk(x.t)));if(!top.length&&!xs.length)return '';
+ return CARD(KICK('This week, Sunday')+'<p class="p">'+(top.length?'Most sessions came after '+top.map(([t,n])=>'<b>'+esc(t)+'</b> ('+n+')').join(' and ')+'. ':'')+
+  (xs.length?(xs.length===1?'One cigarette':xs.length+' cigarettes')+'.':'No cigarettes.')+'</p>')}
+function rProgress(){const now=Date.now(),f=C.smokeFreeSummary(S,now),m=f.money,lc=f.lastCigaretteDaysAgo,next=C.milestones(S,now).find(x=>!x.done);
+ const ss=all('s'),days7=C.lastDays(now,7,0),avg=days7.reduce((a,k)=>a+dayStats(k).n,0)/7,today=dayStats(dk(now));
+ return '<h1 class="h1">Progress</h1>'+
+ (f.away.length?'<button class="card row sp nudge" data-act="away"><span class="sm"><b>'+f.away.length+(f.away.length===1?' day':' days')+' paused, not at zero.</b> Any cigarettes while you were away?</span><span class="sm nudge-cta">Answer</span></button>':'')+
+ CARD(KICK('Smoke-free days')+'<div style="display:flex;align-items:flex-end;gap:14px"><div class="bign" id="fDays">'+f.days+'</div><p class="p" style="padding-bottom:4px">Day '+(f.sinceQuit+1)+' since you quit.<br>'+(lc==null?'No cigarettes since you quit.':lc===0?'Last cigarette today.':'Last cigarette '+lc+(lc===1?' day':' days')+' ago.')+'</p></div>'+
+  (f.paused?'<p class="p m" style="margin-top:8px">'+f.paused+(f.paused===1?' day':' days')+' paused until you answer.</p>':'')+'<p class="p m" style="margin-top:12px">Around '+Math.floor(m.notSmoked)+' cigarettes you didn\'t smoke.</p>')+
+ CARD(KICK('This week')+'<div class="week" id="week">'+weekHtml()+'</div><div class="legend"><span>Filled: smoke-free</span><span>"1": cigarettes that day</span></div>')+
+ sundayCard()+
+ CARD(KICK('Money')+'<div style="display:flex;align-items:flex-end;gap:12px"><div class="bign" style="font-size:56px" id="fMoney">'+eur0(m.net)+'</div><p class="p m" style="padding-bottom:2px">saved, after '+eur(m.spent)+'<br>spent on liquid and pods</p></div>')+
+ (next?CARD(KICK('Next milestone, in '+span(next.at-now))+'<p class="p"><b>'+esc(next.label)+'.</b> '+esc(next.line)+'</p>'):'')+
+ CARD(ROW('Trends',avg.toFixed(1)+' sessions a day','trends')+ROW('Today\'s sessions',today.n,'listSessions')+ROW('Cigarettes logged',all('x').length,'listSlips')+ROW('Said no to one',all('n').length,'listSaidNo')+
+  ROW('Craving SOS used',all('c').length,'listSos')+ROW('Check-ins',all('k').length,'')+ROW('Per pod','','perPod')+ROW('Milestones',C.milestones(S,now).filter(x=>x.done).length+' of 8','listMilestones'))}
+/* Progress sheets */
+function trendsSheet(){openSheet('<h2>Trends</h2><div class="seg mt-2" role="group" aria-label="Metric"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div><div class="seg mt-2" role="group" aria-label="Range"><button data-act="range" data-v="7" aria-pressed="'+(chartRange===7)+'">7 days</button><button data-act="range" data-v="28" aria-pressed="'+(chartRange===28)+'">28 days</button></div><div class="tchart" id="chart"></div><p class="sm m-0 mt-3" id="trend"></p>'+BS('Close','closeSheet',' style="margin-top:14px"'));drawChart()}
+function listSheet(title,rows,empty){openSheet('<h2>'+title+'</h2>'+(rows.length?'<div class="list mt-2">'+rows.join('')+'</div>':'<p>'+empty+'</p>')+BS('Close','closeSheet',' style="margin-top:14px"'))}
+
 
 function drawChart(){
  const el=$('#chart');if(!el)return;const n=chartRange,days=[];
@@ -1581,19 +1605,6 @@ function endSheet(s){openSheet('<h2>Logged. What set this one off?</h2><p>'+s.p+
 
 /* ---------- smoke-free tab ---------- */
 /* milestones: ExhaleCore.milestones (NHS wording, verbatim) */
-function rFree(){
- const s=st(),q=sinceQuit(),slips=all('x'),sum=C.smokeFreeSummary(S,Date.now());
- const buys=all('b').filter(b=>b.t>=s.quit),spent=buys.reduce((a,b)=>a+(+b.price||0),0);
- return (sum.away.length?'<button class="card row sp nudge" data-act="away"><span class="sm"><b>'+sum.away.length+(sum.away.length===1?' day':' days')+' paused, not at zero.</b> Any cigarettes while you were away?</span><span class="sm nudge-cta">Answer</span></button>':'')+
- '<div class="card counter"><div class="lbl">Smoke-free days</div><div class="big num" id="fDays">0</div><div class="lbl" id="fDaysL">days</div><p class="sm mut m-0 mt-3" id="fSub"></p></div>'+
- '<div class="card"><div class="row sp"><h2>Money</h2><span class="xs mut">'+eur(s.pack)+' a pack of '+s.per+'</span></div><div class="money num" id="fMoney">€0.00</div><p class="sm mut m-0 mt-1 mb-3">not spent on cigarettes</p>'+
- '<div class="grid3"><div class="stat"><b class="num" id="fCigs">0</b><span>cigarettes not smoked</span></div><div class="stat"><b class="num">'+eur(spent)+'</b><span>spent on vape kit</span></div><div class="stat"><b class="num" id="fNet">€0</b><span>net saved</span></div></div>'+
- '<p class="note">Log liquid and pod purchases in My kit so the net figure stays honest.</p></div>'+
- '<button class="btn wide tall my-2" data-act="slipAsk">I smoked one</button>'+
- '<div class="card"><h2>Since you stopped smoking</h2>'+C.milestones(S,Date.now()).map(m=>'<div class="ms'+(m.done?' done':'')+'"><i></i><div><div><b>'+esc(m.label)+'</b></div><div>'+esc(m.line)+'</div><div class="xs mut">'+(m.done?'Reached '+dShort(m.at):'In '+span(m.at-Date.now()))+'</div></div></div>').join('')+
- '<p class="note">From the NHS: What could happen when you quit smoking.</p></div>'+
- '<div class="card"><h2>Slips</h2>'+(slips.length?'<p class="sm mut">'+slips.length+' in total. Each one is information, not a verdict.</p><div class="list">'+slips.slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+hm(x.t)+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>').join('')+'</div>':'<p class="sm mut">None. If one happens, log it here and carry on. A slip costs one day, never the whole run.</p>')+'</div>'+
- '<div class="card"><h2>Cravings ridden out</h2><p class="sm m-0"><b>'+all('c').filter(c=>c.ok).length+'</b> with the SOS breathing timer. <span class="mut">Craving SOS is on Today.</span></p></div>'}
 /* I smoked one: confirm first (slide, or the Log it button), then it is logged at once and the details are optional. */
 function slipAsk(){openSheet('<h2>Log 1 cigarette?</h2><p class="mut">Nothing is logged until you slide or tap Log it.</p><div class="cslide" id="cslide"></div><div class="stack2 mt-3"><button class="btn quiet wide" data-act="slipGo">Log it</button><button class="btn link wide" data-act="closeSheet">Cancel</button></div>');requestAnimationFrame(()=>buildSlide($('#cslide'),'slide to log one',slipGo))}
 let slipId='';
@@ -1737,6 +1748,13 @@ const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
 const fromLocal=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const ACT={
  tab:b=>setTab(b.dataset.t),
+ trends:()=>trendsSheet(),
+ listSessions:()=>{const t=dayStats(dk(Date.now()));listSheet('Today\'s sessions',t.list.slice().reverse().map(s=>'<div class="li"><div class="grow"><b class="num">'+hm(s.t)+'</b> <span class="mut sm">· '+s.p+' puffs · '+dur(s.d)+' draw'+(s.trigger?' · '+esc(s.trigger):'')+'</span></div><button class="btn sm ghost" data-act="delSession" data-id="'+esc(s.id)+'" aria-label="Delete session">Delete</button></div>'),'Nothing logged yet today.')},
+ listSlips:()=>listSheet('Cigarettes logged',all('x').slice().reverse().map(x=>'<div class="li"><div class="grow"><b>'+dLong(x.t)+'</b> <span class="mut sm">'+(x.unknownTime?'time not known':hm(x.t))+'</span>'+(x.tag||x.note?'<div class="xs mut">'+esc([x.tag,x.note].filter(Boolean).join(' · '))+'</div>':'')+'</div><button class="btn sm ghost" data-act="delSlip" data-id="'+esc(x.id)+'">Remove</button></div>'),'None. A slip costs one day, never the whole run.'),
+ listSaidNo:()=>listSheet('Said no to one',all('n').slice().reverse().map(n=>'<div class="li"><div class="grow"><b>'+dLong(n.t)+'</b> <span class="mut sm">'+hm(n.t)+'</span></div></div>'),'None yet. Tap "Said no to one" on Today when you turn one down.'),
+ listSos:()=>listSheet('Craving SOS used',all('c').slice().reverse().map(c=>'<div class="li"><div class="grow"><b>'+dLong(c.t)+'</b> <span class="mut sm">'+hm(c.t)+' · '+({passed:'it passed',eased:'it eased',session:'had a session',closed:'closed'}[c.outcome]||'')+(c.kind?' · urge to '+c.kind:'')+'</span></div></div>'),'Not used yet. It\'s on Today.'),
+ perPod:()=>{const ps=C.podStats(S,Date.now(),7);listSheet('Per pod, last 7 days',C.pods(S).map(p=>{const o=ps[p.id]||{};return '<div class="li"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs mut">'+(o.sessions||0)+' sessions · '+(o.puffsPerDay||0).toFixed(1)+' puffs a day · '+(o.ml||0).toFixed(1)+' ml refilled</div></div></div>'}),'No pods yet.')},
+ listMilestones:()=>listSheet('Since you stopped smoking',C.milestones(S,Date.now()).map(m=>'<div class="ms'+(m.done?' done':'')+'"><i></i><div><div><b>'+esc(m.label)+'</b></div><div>'+esc(m.line)+'</div><div class="xs mut">'+(m.done?'Reached '+dShort(m.at):'In '+span(m.at-Date.now()))+'</div></div></div>'),''),
  help:()=>helpSheet(),
  backup:()=>{settingsSheet();const b=$('#bk');if(b)b.scrollIntoView({block:'center'})},
  saidNo:()=>{const n=C.logSaidNo(S,Date.now());save([mk(n.t)]);toast('Logged: said no to one. Those count most.',0,undoAdd('n',n))},
@@ -1768,8 +1786,8 @@ const ACT={
   const pl=C.plansFor(S,s.trigger)[0];if(pl){openSheet('<h2>'+esc(s.trigger)+'</h2><p>Your plan for this one:</p><div class="plancard">'+esc(pl.text)+'</div>'+BP('OK','closeSheet'))}else{closeSheet();toast('Saved: '+s.trigger+'.')}},
  noteSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(!s)return;openSheet('<h2>A note on this session</h2><input class="field" id="sNote" maxlength="140" placeholder="Optional, one line" value="'+esc(s.note||'')+'">'+BP('Save','noteSave',' data-id="'+s.id+'"'))},
  noteSave:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.note=$('#sNote').value.trim().slice(0,140);save([mk(s.t)])}closeSheet()},
- delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.',0,undoDel('s',s))}},
- range:b=>{chartRange=+b.dataset.v;render()},metric:b=>{chartMetric=b.dataset.v;render()},
+ delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();if($('#sheetbg').classList.contains('open'))ACT.listSessions();toast('Session deleted.',0,undoDel('s',s))}},
+ range:b=>{chartRange=+b.dataset.v;trendsSheet()},metric:b=>{chartMetric=b.dataset.v;trendsSheet()},
  sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed',kind:sosKind}).t)]);sosClose()},
  sosKind:b=>{const on=b.getAttribute('aria-pressed')!=='true';for(const x of document.querySelectorAll('#sos .q button'))x.setAttribute('aria-pressed',x===b&&on);sosKind=on?b.dataset.v:null},
  sosMove:()=>{const c=C.logSos(S,Date.now(),{outcome:'eased',kind:sosKind});save([mk(c.t)]);sosClose();toast('Go for a walk. Five minutes, then see how it feels.',0,undoAdd('c',c))},
@@ -1786,7 +1804,7 @@ const ACT={
  slipVape:b=>{for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){x.hadVape=b.dataset.v;save([mk(x.t)])}slipSheet(4)},
  slipPlan:b=>{$('#slipNext').value=b.textContent},
  slipDone:b=>{if(b.dataset.save){const x=all('x').find(i=>i.id===slipId);if(x){x.next=$('#slipNext').value.trim().slice(0,140);save([mk(x.t)])}}closeSheet();render();toast('Your next session is just a normal session.')},
- delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();toast('Cigarette removed.',0,undoDel('x',x))}},
+ delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();if($('#sheetbg').classList.contains('open'))ACT.listSlips();toast('Cigarette removed.',0,undoDel('x',x))}},
  postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
  advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;confirmSheet('Move on now?',(r.ok?'All the readiness checks are green. ':'Not all readiness checks are green yet: '+r.failing.map(f=>esc(f.text)).join(' ')+' ')+'The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step')},
  advanceGo:()=>{const u=undoCore(),e=C.applyStepDown(S,Date.now());closeSheet();if(!e)return;save(['core']);render();toast(C.current(S).step.name+' started. '+e.mg+' mg. The first week is usually the hardest.',0,u)},
@@ -1842,9 +1860,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#pad'))e.preven
 /* ---------- live tick ---------- */
 function tick(){const now=Date.now();if(FL.c)drawFloat();
  if(A&&$('#cntBox')){updSession(false);checkLimit()}
- if($('#fDays')){const f=C.smokeFreeSummary(S,now),m=f.money;$('#fDays').textContent=f.days;$('#fDaysL').textContent=f.days===1?'day':'days';
-  $('#fSub').textContent='Day '+(f.sinceQuit+1)+' since you quit on '+dShort(f.quit)+'.'+(f.lastCigaretteDaysAgo!=null?' Last cigarette '+(f.lastCigaretteDaysAgo?f.lastCigaretteDaysAgo+(f.lastCigaretteDaysAgo===1?' day':' days')+' ago.':'today.'):'')+(f.paused?' '+f.paused+(f.paused===1?' day':' days')+' paused until you answer.':'');
-  $('#fMoney').textContent=eur(m.notSpent);$('#fCigs').textContent=Math.floor(m.notSmoked);$('#fNet').textContent=eur(m.net)}
+
  if($('#pCd')){const c=curPhase();if(!c.open)$('#pCd').textContent=c.e>now?span(c.e-now):'Due now'}}
 let tc=0;setInterval(()=>{if(A||++tc%4===0)tick()},250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(housekeeping())setTimeout(askAway,0);if(NATIVE)nativeSync();if(A&&A.pop==='notif')bridgeSync();tick();if(tab!=='today'||!A)render()}});

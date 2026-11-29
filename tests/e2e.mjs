@@ -79,7 +79,7 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('#sos [data-act=sosClose]');
   await p.click('[data-act=sos]');
   await p.click('#sos [data-act=sosEnd][data-ok="1"]');
-  await p.click('nav button[data-tab=progress]');
+  await p.click('nav button[data-tab=today]');
   await p.click('[data-act=slipAsk]');
   await p.click('[data-act=slipGo]');
   await p.click('[data-act=slipNext][data-n="2"]');
@@ -213,11 +213,13 @@ await check('undo: ending a session reopens it; slip, delete and step down undo'
   await p.click('[data-act=closeSheet] >> nth=0');
   assert.equal(list(await store(p), 's')[0].p, 3);
   await p.click('nav button[data-tab=progress]');
+  await p.click('[data-act=listSessions]');
   await p.click('[data-act=delSession]');
   assert.equal(list(await store(p), 's').length, 0);
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 's').length, 1);
-  await p.click('nav button[data-tab=progress]');
+  await p.click('#sheet [data-act=closeSheet]');
+  await p.click('nav button[data-tab=today]');
   await p.click('[data-act=slipAsk]');
   await p.click('[data-act=slipGo]');
   await p.click('#sheet [data-act=closeSheet]');
@@ -267,7 +269,7 @@ await check('return after days away: question first, then those days count', asy
   assert.equal(list(S, 'x').length, 2);
   assert.ok(list(S, 'x').every(x => x.unknownTime));
   assert.equal(await p.textContent('#fDays'), '20');
-  assert.match(await p.textContent('#fSub'), /Last cigarette 4 days ago/);
+  assert.match(await p.textContent('main'), /Last cigarette 4 days ago/);
   await p.click('#toast [data-act=undo]');
   assert.equal((await store(p)).core.away.length, 1);
   assert.equal(list(await store(p), 'x').length, 0);
