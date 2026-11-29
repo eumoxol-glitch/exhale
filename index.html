@@ -92,6 +92,7 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --accent-deep:#4a3428;   /* backup nudge */
  --on-accent:#1b0c00;     /* text on --accent */
  --sos:#ff6a55;           /* Craving SOS icon */
+ --ok:#6fd49a;--wait:#f0c060;--no:#ff8a78; /* readiness rules: Ready, Too early to tell, Not yet */
  --sos-bg:#24130f;--sos-line:rgba(255,106,85,.6);--sos-ink:#ff9282;
  --accent-line:#ff7a1a88; /* chart target line */
  --alert:#ff6f6f;         /* at the session limit */
@@ -193,6 +194,7 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --accent-deep:#e4ffc0;
  --on-accent:#123800;
  --accent-line:#5fb80088;
+ --ok:#07522a;--wait:#5e3f00;--no:#8f1f14;
  --sos:#0a8f9a;--sos-bg:rgba(255,255,255,.8);--sos-line:#ffffff;--sos-ink:#03363e;
  --alert:#e0533d;
  --alert-soft:#c0402c;
@@ -256,6 +258,7 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --accent-deep:#ffd9c2;
  --on-accent:#ffffff;
  --accent-line:#ff6a0088;
+ --ok:#167a3a;--wait:#8a5a00;--no:#b0281a;
  --sos:#ffffff;--sos-bg:#d01640;--sos-line:#9a0026;--sos-ink:#ffffff;
  --alert:#c8321e;
  --alert-soft:#b0291a;
@@ -484,6 +487,136 @@ details[open] summary::after{content:"\2212"}
 details .body{padding:0 18px 16px;color:var(--ink-soft)}
 details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 
+
+/* ===================================================================== SCREENS (round 3)
+   Ported from design/round3/index.html by tools/port_r3.py, adapted: screens render into <main> as
+   <section class="screen scr scr-NAME">; the SOS view is .sosv.open; Settings and Help are sub-screens with a
+   back button (#app.sub-screen). Per-theme rules are in themes/ID/theme.css. */
+.scr{display:flex;flex-direction:column;gap:12px;padding:2px 16px 24px}
+.scr .card{margin:0}
+.sosv.open{display:flex}
+.sheet h2{font-size:20px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+.sheet p{font-size:15px;color:var(--ink-soft);line-height:1.45;margin:0}
+.sheet .chips{margin-top:12px}
+.sbtns{display:grid;gap:10px;margin-top:16px}
+.sbtn{height:52px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-2);font-size:16px;font-weight:600}
+.back{display:none}
+#app.sub-screen .back{display:grid}
+#app.sub-screen .word{display:none}
+#app.sub-screen .hdr{padding-left:4px}
+.htitle{display:none;font-size:19px;font-weight:600;margin-right:auto}
+#app.sub-screen .htitle{display:block}
+.h1{font-size:30px;font-weight:600;letter-spacing:-.02em;padding:4px 4px 2px}
+.card{position:relative;border-radius:22px;padding:16px 18px;background:var(--surface-1);border:1px solid var(--line)}
+.card>.lay{position:relative;z-index:1}
+.kicker{font-size:15px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+.p{font-size:16px;line-height:1.45;color:var(--ink)}
+.p.m{color:var(--ink-soft)}
+.bign{font:600 76px/.85 var(--font-display);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.rowl{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;text-align:left;font-size:16px;border-top:1px solid var(--line);padding:4px 0}
+.rowl:first-child{border-top:0}
+.rowl .v{margin-left:auto;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.rowl .chev{color:var(--ink-muted);flex:none;margin-left:auto}
+.rowl .v+.chev{margin-left:0}
+.sticky{position:sticky;bottom:-24px;margin:0 -16px -24px;padding:16px 16px 16px;z-index:5;background:linear-gradient(transparent,var(--bg) 30%)}
+.btnp{position:relative;height:56px;border-radius:18px;background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:600;width:100%}
+.btns{position:relative;height:52px;border-radius:16px;border:1px solid var(--line-2);font-size:16px;font-weight:500;width:100%;color:var(--ink)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.week .d{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft)}
+.week .m{width:100%;aspect-ratio:1/1.15;max-height:52px;position:relative;display:grid;place-items:center;font-weight:600;font-size:15px}
+.week .m svg{position:absolute;inset:0;width:100%;height:100%}
+.week .m span{position:relative}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-soft);margin-top:12px}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border-radius:4px}
+.chart{width:100%;height:150px;margin-top:12px}
+.rule{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;min-height:56px;padding:10px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.4}
+.rule:first-of-type{border-top:0}
+.rule svg{margin-top:1px}
+.rule b{display:block;font-weight:600;font-size:13.5px;letter-spacing:.02em;margin-bottom:1px}
+.rule.pass b{color:var(--ok)}
+.rule.wait b{color:var(--wait)}
+.rule.no b{color:var(--no)}
+.steps{display:flex;flex-direction:column;margin-top:6px}
+.stp{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;min-height:56px;position:relative}
+.stp .n{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;border:1.5px solid var(--line-2);color:var(--ink-soft);margin-left:4px;position:relative;z-index:1;background:var(--surface-1)}
+.stp.now .n{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.stp.done .n{color:var(--ink)}
+.stp:not(:last-child)::after{content:"";position:absolute;left:21.5px;top:46px;bottom:-10px;width:1.5px;background:var(--line-2)}
+.stp .t{font-size:16px}
+.stp .t small{display:block;color:var(--ink-soft);font-size:14px;margin-top:2px}
+.stp .w{font-size:14px;color:var(--ink-soft);text-align:right}
+.track{height:10px;border-radius:5px;background:var(--line);margin:14px 0 6px;position:relative;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--accent)}
+.plan-if{padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.45}
+.plan-if:first-of-type{border-top:0}
+.plan-if b{font-weight:600}
+.sosv{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;background:#0a0b0c;color:#f3f2ef;padding:calc(var(--safe-top) + 4px) 16px calc(16px + var(--safe-bottom))}
+.sosv .top{display:flex;align-items:center;height:56px;margin:0 -8px}
+.sosv .close{height:48px;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:24px;font-size:17px;font-weight:600}
+.sosv .tmr{margin-left:auto;font:500 18px/1 var(--font-display);font-variant-numeric:tabular-nums;color:#c9cbd0;padding-right:10px}
+.sosv .lead{font-size:20px;line-height:1.4;margin-top:6px;max-width:28ch}
+.sosv .q{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:16px;color:#c9cbd0;flex-wrap:wrap}
+.sosv .q button{height:44px;min-height:48px;padding:0 14px;border-radius:24px;border:1px solid #3a3d43;font-size:16px;color:#f3f2ef}
+.sosv .q button[aria-pressed=true]{border-color:#f3f2ef;background:#2c2e33}
+.breath{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;min-height:220px}
+.breath .orbw{width:min(56vw,220px);aspect-ratio:1;position:relative;transform:scale(.62);animation:breathe 10s ease-in-out infinite}
+.breath .orbw svg{width:100%;height:100%;overflow:visible}
+@keyframes breathe{0%,100%{transform:scale(.62)}50%{transform:scale(1)}}
+.breath .cue{font-size:24px;font-weight:600;text-align:center;line-height:1.2}
+.breath .cue small{display:block;font-size:18px;font-weight:400;color:#c9cbd0;margin-top:4px}
+.sosv .line{font-size:18px;line-height:1.45;color:#dcdde0;min-height:52px;text-align:center;padding:0 8px}
+.sosv .acts{display:grid;gap:10px;margin-top:12px}
+.sosv .acts .btnp{height:60px;font-size:19px}
+.sosv .btns{color:#f3f2ef;border-color:#3a3d43;font-size:15px;padding:0 8px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  .breath .orbw{transform:scale(.8)}
+}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip2{position:relative;min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line-2);font-size:15.5px;font-weight:500;color:var(--ink)}
+.chip2[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{position:relative;width:48px;height:48px;border-radius:24px;border:1px solid var(--line-2);font-size:22px;color:var(--ink)}
+.stepper output{min-width:44px;text-align:center;font:600 30px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.urge{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.urge button{position:relative;height:52px;border-radius:14px;border:1px solid var(--line-2);font:600 18px/1 var(--font-display);color:var(--ink)}
+.urge button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.urge-l{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink-soft);margin-top:6px}
+.yn{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--line);font-size:16px}
+.yn .two{display:flex;gap:6px}
+.yn .two button{position:relative;height:48px;min-width:64px;padding:0 14px;border-radius:24px;border:1px solid var(--line-2);font-size:15.5px;color:var(--ink)}
+.yn .two button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.field{display:block;width:100%;height:52px;border-radius:14px;border:1px solid var(--line-2);background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:0 14px;margin-top:10px}
+.sheet .btnp{margin-top:14px}
+.sheet .stepn{font-size:13.5px;color:var(--ink-soft);margin-bottom:4px}
+.sheet .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;align-items:end}
+.sheet .row2 .btns, .sheet .row2 .btnp{height:56px;margin-top:0}
+.sheet .plancard{margin-top:14px;border-radius:16px;padding:14px 16px;border:1px solid var(--line-2);font-size:16px;line-height:1.45}
+.ckin .head{display:flex;align-items:baseline;justify-content:space-between}
+.ckin .head small{font-size:14px;color:var(--ink-soft)}
+.ckin .acts{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
+.ckin .acts .btns{width:auto;padding:0 18px}
+.looks3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.foot{font-size:14px;color:var(--ink-soft);text-align:center;padding:8px 0 4px}
+.tel{font:600 22px/1.2 var(--font-display);letter-spacing:.01em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.callrow{display:grid;grid-template-columns:1fr auto 48px;align-items:center;gap:10px;min-height:60px;border-top:1px solid var(--line);color:inherit;text-decoration:none;padding:4px 0}
+.callrow:first-of-type{border-top:0}
+.callrow .cl{font-size:16px;line-height:1.3}
+.callrow .cl small{display:block;font-size:14px;color:var(--ink-soft)}
+.callrow .cn{font:600 19px/1 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.callrow .cbtn{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
+.urgent-top{padding:6px 14px}
+#app.sub-screen .htitle{margin-right:auto}
+.podgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.podt{position:relative;border-radius:18px;padding:12px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:180px}
+.podt svg.pod{width:64px;height:110px;overflow:visible}
+.podt b{font-size:16px;font-weight:600}
+.podt small{font-size:14px;color:var(--ink-soft)}
+:root[data-theme="main"] .podt{border:1px solid var(--line)}
+.looks3 .look{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;min-height:0}
+.looks3 .look[aria-checked=true] .nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+
+
 /* ===================================================================== PROGRESS: trend chart */
 .chart{position:relative;height:170px;display:flex;align-items:flex-end;gap:4px;padding-top:10px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
@@ -544,12 +677,12 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 .full.limit{background:var(--grad-limit)}
 .full h2{font-size:clamp(30px,9vw,42px);margin:16px 0 8px}
 .full p{max-width:30em;color:var(--ink-soft);margin:0 0 18px}
-.breath{width:min(60vw,240px);aspect-ratio:1;border-radius:50%;background:var(--grad-breath);border:2px solid var(--calm);transform:scale(.55);transition:transform 4s ease-in-out}
-.breath.in{transform:scale(1)}
 .full .acts{display:grid;gap:var(--gap);width:min(100%,360px)}
 /* full width with 16px margins, sitting over the row of small buttons above the tab bar */
 .toast{position:fixed;left:16px;right:16px;max-width:var(--content-max);margin:0 auto;bottom:calc(76px + var(--safe-bottom));transform:translateY(16px);background:var(--surface-toast);color:var(--ink);padding:12px 16px;min-height:52px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:left;display:flex;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .toast.show{opacity:1;transform:none}
+/* with a sheet or SOS open, the toast moves to the top so it never covers the sheet's controls */
+.sheet-open .toast{bottom:auto;top:calc(var(--safe-top) + 12px);transform:translateY(-16px)}.sheet-open .toast.show{transform:none}
 /* toast with an Undo button, 6 s (see toast() and undoable()) */
 .toast-undo{display:none;min-height:48px;margin-left:auto!important;margin:-10px -6px -10px 10px;padding:0 10px;color:var(--accent);font-weight:var(--fw-bold)}
 .toast.undo{display:flex;align-items:center;gap:4px;text-align:left}.toast.undo .toast-undo{display:inline-flex;align-items:center}
@@ -588,16 +721,17 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 </div>
 <div class="banner" id="banner" role="status"></div>
 <div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
-<div class="full" id="sos" role="dialog" aria-modal="true">
-  <div class="breath" id="breath"></div>
-  <h2 id="sosT">Breathe in</h2>
-  <p id="sosP">Cravings peak and fade within a few minutes. Ride this one out with me. <span class="num" id="sosLeft">3:00</span> left.</p>
+<section class="sosv" id="sos" role="dialog" aria-modal="true" aria-label="Craving SOS">
+  <div class="top"><button class="close" data-act="sosClose"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button><span class="tmr" id="sosLeft">3:00 left</span></div>
+  <p class="lead">You opened this instead of reaching for one. Let's get through the next few minutes.</p>
+  <div class="q">Urge to <button aria-pressed="false" data-act="sosKind" data-v="smoke">smoke</button><button aria-pressed="false" data-act="sosKind" data-v="vape">vape</button><span style="font-size:14px">optional</span></div>
+  <div class="breath"><div class="orbw" id="orbw"></div><div class="cue" id="cue">Breathe in<small>through your nose</small></div></div>
+  <p class="line" id="sosLine">It's at its worst now. It will drop.</p>
   <div class="acts">
-    <button class="btn calm wide" data-act="sosEnd" data-ok="1">It passed</button>
-    <button class="btn ghost wide" data-act="sosEnd" data-ok="0">I'll have a proper session</button>
-    <button class="btn ghost wide" data-act="sosClose">Close</button>
+    <button class="btnp" data-act="sosEnd" data-ok="1"><div class="skin" data-skin="btnp"></div><span class="lay">It passed</span></button>
+    <div class="btnrow"><button class="btns" data-act="sosEnd" data-ok="0"><div class="skin" data-skin="btns"></div><span class="lay">Have a proper session</span></button><button class="btns" data-act="sosMove"><div class="skin" data-skin="btns"></div><span class="lay">Move for 5 minutes</span></button></div>
   </div>
-</div>
+</section>
 <div class="full limit" id="limit" role="alertdialog" aria-modal="true">
   <svg width="64" height="64" viewBox="0 0 24 24" class="i tx-accent"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.5"/></svg>
   <h2>That's a session</h2>
@@ -1216,6 +1350,20 @@ addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,120)});
 /* Fonts swap in after the first layout (font-display: swap), which changes every measure: fit again once they are in. */
 try{document.fonts.ready.then(()=>fit());document.fonts.addEventListener('loadingdone',()=>fit())}catch(e){}
 
+/* ---------- round 3 building blocks ---------- */
+const BP=(t,act,attr)=>'<button class="btnp" data-act="'+act+'"'+(attr||'')+'><div class="skin" data-skin="btnp"></div><span class="lay">'+t+'</span></button>';
+const BS=(t,act,attr)=>'<button class="btns" data-act="'+act+'"'+(attr||'')+'><div class="skin" data-skin="btns"></div><span class="lay">'+t+'</span></button>';
+const CHIP=(t,act,on,attr)=>'<button class="chip2" data-act="'+act+'" aria-pressed="'+!!on+'"'+(attr||'')+'><div class="skin" data-skin="chip"></div><span class="lay">'+esc(t)+'</span></button>';
+const PILL=(t,act,on,attr)=>'<button data-act="'+act+'" aria-pressed="'+!!on+'"'+(attr||'')+'><div class="skin" data-skin="pill"></div><span class="lay">'+esc(t)+'</span></button>';
+const ROW=(t,v,act,attr)=>'<button class="rowl"'+(act?' data-act="'+act+'"':'')+(attr||'')+'>'+t+(v!=null&&v!==''?'<span class="v">'+v+'</span>':'')+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>';
+const CARD=(inner,cls)=>'<section class="card'+(cls?' '+cls:'')+'"><div class="skin" data-skin="card"></div><div class="lay">'+inner+'</div></section>';
+const KICK=t=>'<div class="kicker">'+t+'</div>';
+/* redraw one component's skin after its state changed (aria-pressed and the like) */
+function reskin(el){const sk=el&&el.querySelector(':scope>[data-skin]');if(sk){sk.dataset.sz='';const m=themeMod();paintSkin(sk,m&&m.skins||{})}}
+/* one-of groups: .yn .two pills, urge 0 to 5, SOS-style choices */
+function pickOne(b){for(const x of b.parentElement.children){if(x.tagName!=='BUTTON')continue;x.setAttribute('aria-pressed',x===b);reskin(x)}}
+function toggle(b){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');reskin(b)}
+
 /* ---------- progress tab: smoke-free days, money, trend, today's sessions, milestones, slips ---------- */
 function rProgress(){const today=dayStats(dk(Date.now()));
  return '<h2 class="screen-title">Progress</h2>'+rFree()+
@@ -1427,7 +1575,9 @@ function endSession(at){if(!A)return;const ps=A.puffs;
  A=null;persistA();try{wl&&wl.release&&wl.release()}catch(e){}
  addItem('s',s);render();
  toast('Session logged. '+s.p+(s.p===1?' puff.':' puffs.'),0,()=>{const k=C.remove(S,'s',s.id);if(k)save([k]);A=prevA;persistA();closeSheet();render()});
- openSheet('<h2>Logged. What set this one off?</h2><p class="mut sm">'+s.p+(s.p===1?' puff, ':' puffs, ')+dur(s.d)+' of draw time, '+dur(s.e-s.t)+' total. Optional.</p><div class="chips">'+TAGS.map(t=>'<button class="chip" data-act="tagSession" data-id="'+s.id+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><button class="btn wide mt-4" data-act="closeSheet">Skip</button>')}
+ endSheet(s)}
+/* After a session: one tap on a trigger saves it and closes; a trigger with an if-then plan shows the plan. */
+function endSheet(s){openSheet('<h2>Logged. What set this one off?</h2><p>'+s.p+(s.p===1?' puff, ':' puffs, ')+dur(s.e-s.t)+'. One tap saves it. Skip is fine.</p><div class="chips">'+C.TRIGGERS.map(t=>CHIP(t,'tagSession',false,' data-id="'+s.id+'" data-tag="'+esc(t)+'"')).join('')+'</div><div class="row2">'+BS('Skip','closeSheet')+BS('Add a note','noteSession',' data-id="'+s.id+'"')+'</div>')}
 
 /* ---------- smoke-free tab ---------- */
 /* milestones: ExhaleCore.milestones (NHS wording, verbatim) */
@@ -1447,8 +1597,18 @@ function rFree(){
 /* I smoked one: confirm first (slide, or the Log it button), then it is logged at once and the details are optional. */
 function slipAsk(){openSheet('<h2>Log 1 cigarette?</h2><p class="mut">Nothing is logged until you slide or tap Log it.</p><div class="cslide" id="cslide"></div><div class="stack2 mt-3"><button class="btn quiet wide" data-act="slipGo">Log it</button><button class="btn link wide" data-act="closeSheet">Cancel</button></div>');requestAnimationFrame(()=>buildSlide($('#cslide'),'slide to log one',slipGo))}
 let slipId='';
-function slipGo(){const x=C.logSlip(S,Date.now(),{});slipId=x.id;save([mk(x.t)]);render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x));slipSheet()}
-function slipSheet(){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet('<h2>Thanks for logging it.</h2><p class="mut">One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Notice what led there, and carry on. Your smoke-free days stay.</p><p class="sm field-title">What was going on? (optional)</p><div class="chips" id="slipTags">'+['Stress','Alcohol','Social','After a meal','Vape empty','Craving','Other'].map(t=>'<button class="chip" data-act="toggleChip" aria-pressed="false">'+t+'</button>').join('')+'</div><label class="f">Note (optional)<input type="text" id="slipNote" maxlength="140" placeholder="e.g. a friend offered one"></label><div class="two"><button class="btn ghost" data-act="closeSheet">Skip</button><button class="btn pri" data-act="slipSave">Save</button></div>')}
+function slipGo(){const x=C.logSlip(S,Date.now(),{});slipId=x.id;slipMore=[];save([mk(x.t)]);render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x));slipSheet()}
+/* After "Log it": four short optional steps, each saved into the cigarette just logged, so leaving early keeps what's there. */
+let slipMore=[];
+function slipSheet(n){const x=all('x').find(i=>i.id===slipId);if(!x){closeSheet();return}n=n||1;const step='<div class="stepn">'+n+' of 4</div>';
+ if(n===1){const d=C.smokeFreeSummary(S,Date.now()).days;openSheet(step+'<h2>Thanks for logging it.</h2><p>One cigarette after '+d+(d===1?' day':' days')+' is one cigarette. Your smoke-free days stay.</p>'+
+  '<div class="yn" style="margin-top:10px"><span>How many</span><div class="stepper"><button data-act="slipCount" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output id="slN">'+(1+slipMore.length)+'</output><button data-act="slipCount" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
+  '<div class="yn"><span>When</span><div class="two">'+PILL('Just now','slipWhen',!x.unknownTime,' data-v="now"')+PILL('Earlier','slipWhen',!!x.unknownTime,' data-v="earlier"')+'</div></div>'+
+  '<div class="row2">'+BS('Done','closeSheet')+BP('Next','slipNext',' data-n="2"')+'</div>')}
+ if(n===2){const on=(x.tag||'').split(', ');openSheet(step+'<h2>What was going on?</h2><p>Pick any that fit.</p><div class="chips" id="slipTags">'+C.TRIGGERS.map(t=>CHIP(t,'toggleChip',on.includes(t))).join('')+'</div><div class="row2">'+BS('Skip','slipNext',' data-n="3"')+BP('Next','slipTagsSave')+'</div>')}
+ if(n===3)openSheet(step+'<h2>Did you have your vape with you?</h2><div class="stack2 mt-3">'+BS('Yes','slipVape',' data-v="yes"')+BS('No','slipVape',' data-v="no"')+BS('It was empty','slipVape',' data-v="empty"')+'</div>');
+ if(n===4){const pl=S.core.plans;openSheet(step+'<h2>Next time, I\'ll...</h2><input class="field" id="slipNext" maxlength="140" placeholder="Optional, one line" aria-label="Next time, I\'ll" value="'+esc(x.next||'')+'">'+
+  (pl.length?'<p style="margin-top:12px">Or use one of your plans:</p><div class="chips">'+pl.map(p=>CHIP(p.text,'slipPlan',false)).join('')+'</div>':'')+'<div class="row2">'+BS('Skip','slipDone')+BP('Done','slipDone',' data-save="1"')+'</div>')}}
 /* Slide to confirm: drag the knob to the end. Enter or Space on the knob, or the Log it button, does the same. */
 function buildSlide(sl,label,done){if(!sl)return;sl.innerHTML='<div class="skin" data-skin="slide"></div><div class="slab" aria-hidden="true">'+esc(label)+'</div><div class="knob" role="button" tabindex="0" aria-label="'+esc(label)+'. Or use the Log it button."><div class="skin" data-skin="knob"></div><svg class="arr" width="28" height="28" viewBox="0 0 28 28"><path d="M6 14h15M15 7l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
  renderSkins(sl);const k=sl.querySelector('.knob'),lab=sl.querySelector('.slab');let sx=null,x=0;const max=()=>sl.clientWidth-k.offsetWidth-8;
@@ -1558,11 +1718,19 @@ function closeSheet(){$('#sheetbg').classList.remove('open');document.documentEl
 $('#sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 
 /* ---------- SOS ---------- */
-let sosT=null,sosEnd=0,sosPhase=0;
-function sosOpen(){audio();sosEnd=Date.now()+180000;$('#sos').classList.add('open');sosPhase=0;sosStep();clearInterval(sosT);sosT=setInterval(()=>{const l=sosEnd-Date.now();$('#sosLeft').textContent=clock(l);if(l<=0){clearInterval(sosT);$('#sosT').textContent='You made it';$('#breath').classList.remove('in');tone([523,784],.5)}},500)}
-let sosBreath=null;
-function sosStep(){clearTimeout(sosBreath);if(!$('#sos').classList.contains('open')||Date.now()>=sosEnd)return;const inhale=sosPhase%2===0;const b=$('#breath');b.style.transitionDuration=(inhale?4:6)+'s';b.classList.toggle('in',inhale);$('#sosT').textContent=inhale?'Breathe in':'Breathe out, slowly';sosPhase++;sosBreath=setTimeout(sosStep,inhale?4000:6000)}
-function sosClose(){$('#sos').classList.remove('open');clearInterval(sosT);clearTimeout(sosBreath)}
+/* Craving SOS: breathing 5 s in, 5 s out (the orb's CSS animation; the cue follows it), a 3 minute count,
+   a calming line every 50 s. The orb is the only thing that moves; the theme scene pauses underneath. */
+const SOS_LINES=["It's at its worst now. It will drop.","Cravings usually pass in a few minutes.","Sip some water. Slowly.","You don't have to do anything about it. Just let it pass.","When did you last eat? If it's been a while, eat something small."];
+let sosT=null,sosEnd=0,sosK=0,sosKind=null;
+const SOS_ORB='<svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="122" fill="#16171a" stroke="#ff6a55" stroke-opacity=".7" stroke-width="2"/><circle cx="125" cy="125" r="103" fill="none" stroke="#2c2e33" stroke-width="1.5"/></svg>';
+function sosOpen(){audio();sosEnd=Date.now()+180000;sosK=0;sosKind=null;const v=$('#sos');v.classList.add('open');document.documentElement.classList.add('sheet-open');
+ for(const b of v.querySelectorAll('.q button'))b.setAttribute('aria-pressed','false');
+ const m=themeMod(),f=m&&m.sosOrb;$('#orbw').innerHTML=f?f(250):SOS_ORB;$('#sosLine').textContent=SOS_LINES[0];renderSkins(v);
+ const step=()=>{const l=Math.max(0,sosEnd-Date.now()),s=Math.ceil(l/1000);$('#sosLeft').textContent=l>0?Math.floor(s/60)+':'+pad(s%60)+' left':'You made it';
+  const ph=Math.floor(sosK/5)%2;$('#cue').innerHTML=(ph?'Breathe out':'Breathe in')+'<small>'+(ph?'slowly, through your mouth':'through your nose')+'</small>';
+  if(sosK&&sosK%50===0)$('#sosLine').textContent=SOS_LINES[(sosK/50)%SOS_LINES.length];sosK++;if(l<=0&&sosK<1e9){tone([523,784],.5);sosK=1e9}};
+ clearInterval(sosT);step();sosT=setInterval(step,1000)}
+function sosClose(){$('#sos').classList.remove('open');document.documentElement.classList.remove('sheet-open');clearInterval(sosT)}
 
 /* ---------- actions ---------- */
 const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
@@ -1572,6 +1740,12 @@ const ACT={
  help:()=>helpSheet(),
  backup:()=>{settingsSheet();const b=$('#bk');if(b)b.scrollIntoView({block:'center'})},
  saidNo:()=>{const n=C.logSaidNo(S,Date.now());save([mk(n.t)]);toast('Logged: said no to one. Those count most.',0,undoAdd('n',n))},
+ refillSheet:()=>{const pods=C.pods(S),cur=prod(st().cur),pd=cur&&cur.podId||(pods[0]&&pods[0].id);
+  openSheet('<h2>Refilled</h2>'+(pods.length>1?'<div class="yn" style="border-top:0"><span>Pod</span><div class="two" id="rfPod">'+pods.map(p=>PILL(C.parseOhm(p.pod||p.name)!=null?String(C.parseOhm(p.pod||p.name)):p.name,'rfPod',p.id===pd,' data-id="'+esc(p.id)+'"')).join('')+'</div></div>':'<input type="hidden" id="rfPodOne" value="'+esc(pd||'')+'">')+
+  '<div class="chips" id="rfMl">'+[['Full pod',0],['1.5 ml',1.5],['1 ml',1],['0.5 ml',.5]].map(([t,v],i)=>CHIP(t,'rfMl',i===0,' data-v="'+v+'"')).join('')+'</div>'+BP('Save','refillSave'))},
+ rfPod:b=>pickOne(b),rfMl:b=>pickOne(b),
+ refillSave:()=>{const pb=$('#rfPod [aria-pressed=true]'),pod=pb?pb.dataset.id:($('#rfPodOne')||{}).value||'',mb=$('#rfMl [aria-pressed=true]'),ml=mb?+mb.dataset.v:0;
+  const r=C.logRefill(S,Date.now(),Object.assign({pod},ml?{ml}:{}));save([mk(r.t)]);closeSheet();render();toast('Refilled. '+r.ml+' ml.',0,undoAdd('r',r))},
  refill:()=>{const l=prod(A?A.prod:st().cur)||liquids()[0];const r=C.logRefill(S,Date.now(),{liquid:l?l.id:'',pod:l?l.podId:''});save([mk(r.t)]);
   toast('Refilled'+(l?' '+(C.parseOhm(l.pod)!=null?C.parseOhm(l.pod)+' ':'')+l.name:'')+'. '+r.ml+' ml.',0,undoAdd('r',r))},
  more:()=>openSheet('<h2>More</h2><div class="stack2 mt-3"><button class="btn wide" data-act="saidNo" data-close>Said no to one</button><button class="btn wide" data-act="refill" data-close>Refilled</button><button class="btn wide" data-act="slipAsk">I smoked one</button></div><button class="btn ghost wide mt-3" data-act="closeSheet">Cancel</button>'),
@@ -1590,16 +1764,28 @@ const ACT={
  start:()=>startSession(),endSession:async()=>{await popEnd();endSession()},popOut:()=>popOut(),
  undoPuff:()=>{if(A&&A.puffs.length){A.puffs.pop();persistA();updSession(true,-1);tick();if(A.pop==='notif')bridgeSync()}},
  pickProd:b=>{if(A){A.prod=b.dataset.id;persistA()}st().cur=b.dataset.id;save(['core']);render()},
- tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.tag=b.dataset.tag;s.trigger=C.LEGACY_TRIGGERS[s.tag]||'';save([mk(s.t)])}closeSheet();render()},
+ tagSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(!s){closeSheet();return}s.tag=b.dataset.tag;s.trigger=C.TRIGGERS.includes(s.tag)?s.tag:C.LEGACY_TRIGGERS[s.tag]||'';save([mk(s.t)]);render();
+  const pl=C.plansFor(S,s.trigger)[0];if(pl){openSheet('<h2>'+esc(s.trigger)+'</h2><p>Your plan for this one:</p><div class="plancard">'+esc(pl.text)+'</div>'+BP('OK','closeSheet'))}else{closeSheet();toast('Saved: '+s.trigger+'.')}},
+ noteSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(!s)return;openSheet('<h2>A note on this session</h2><input class="field" id="sNote" maxlength="140" placeholder="Optional, one line" value="'+esc(s.note||'')+'">'+BP('Save','noteSave',' data-id="'+s.id+'"'))},
+ noteSave:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.note=$('#sNote').value.trim().slice(0,140);save([mk(s.t)])}closeSheet()},
  delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();toast('Session deleted.',0,undoDel('s',s))}},
  range:b=>{chartRange=+b.dataset.v;render()},metric:b=>{chartMetric=b.dataset.v;render()},
- sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose()},
- sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session'});save([mk(c.t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35)},
+ sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed',kind:sosKind}).t)]);sosClose()},
+ sosKind:b=>{const on=b.getAttribute('aria-pressed')!=='true';for(const x of document.querySelectorAll('#sos .q button'))x.setAttribute('aria-pressed',x===b&&on);sosKind=on?b.dataset.v:null},
+ sosMove:()=>{const c=C.logSos(S,Date.now(),{outcome:'eased',kind:sosKind});save([mk(c.t)]);sosClose();toast('Go for a walk. Five minutes, then see how it feels.',0,undoAdd('c',c))},
+ sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session',kind:sosKind});save([mk(c.t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35)},
  limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
- toggleChip:b=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true'),
- slipSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent),x=all('x').find(i=>i.id===slipId);closeSheet();if(!x)return;
-  x.note=$('#slipNote').value.trim().slice(0,140);x.trigger=on.map(t=>C.LEGACY_TRIGGERS[t]).find(Boolean)||'';x.hadVape=on.includes('Vape empty')?'empty':null;x.tag=on.join(', ');save([mk(x.t)]);render()},
+ toggleChip:b=>toggle(b),
+ slipCount:b=>{const x=all('x').find(i=>i.id===slipId);if(!x)return;const want=Math.max(1,Math.min(20,1+slipMore.length+(+b.dataset.v)));
+  while(1+slipMore.length<want){const y=C.logSlip(S,x.t,{t:x.t});y.unknownTime=x.unknownTime;slipMore.push(y);save([mk(y.t)])}
+  while(1+slipMore.length>want){const y=slipMore.pop();C.remove(S,'x',y.id);save([mk(y.t)])}$('#slN').textContent=want;render()},
+ slipWhen:b=>{pickOne(b);const late=b.dataset.v==='earlier';for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){if(late)x.unknownTime=true;else delete x.unknownTime;save([mk(x.t)])}},
+ slipNext:b=>slipSheet(+b.dataset.n),
+ slipTagsSave:()=>{const on=[...document.querySelectorAll('#slipTags [aria-pressed=true]')].map(b=>b.textContent);for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){x.tag=on.join(', ');x.trigger=on[0]||'';save([mk(x.t)])}slipSheet(3)},
+ slipVape:b=>{for(const x of [all('x').find(i=>i.id===slipId),...slipMore])if(x){x.hadVape=b.dataset.v;save([mk(x.t)])}slipSheet(4)},
+ slipPlan:b=>{$('#slipNext').value=b.textContent},
+ slipDone:b=>{if(b.dataset.save){const x=all('x').find(i=>i.id===slipId);if(x){x.next=$('#slipNext').value.trim().slice(0,140);save([mk(x.t)])}}closeSheet();render();toast('Your next session is just a normal session.')},
  delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();toast('Cigarette removed.',0,undoDel('x',x))}},
  postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
  advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;confirmSheet('Move on now?',(r.ok?'All the readiness checks are green. ':'Not all readiness checks are green yet: '+r.failing.map(f=>esc(f.text)).join(' ')+' ')+'The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step')},

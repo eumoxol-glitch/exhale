@@ -9,6 +9,7 @@
   const id = p => 'ae' + p + (++uid);
   function rr(x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); return `M${x + r},${y}H${x + w - r}A${r},${r} 0 0 1 ${x + w},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x + w - r},${y + h}H${x + r}A${r},${r} 0 0 1 ${x},${y + h - r}V${y + r}A${r},${r} 0 0 1 ${x + r},${y}Z`; }
   const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none">${body}</svg>`;
+  const pressed = el => el.parentElement.getAttribute('aria-pressed') === 'true';
   const LIME = ['#f4ffbe', '#b6ec3a', '#8fd410', '#58a800', '#e9ff7a', '#3f8a10'];
 
   /* Vista-style lime gel with a hard glare line */
@@ -152,6 +153,7 @@
 
   (window.ExhaleThemes = window.ExhaleThemes || {}).aero = {
     start, stop,
+    sosOrb: w => dewOrb(w, w, true),
     skins: {
       orb: (w, h) => dewOrb(w, h, true),
       start: (w, h) => gel(w, h, 30, LIME),
@@ -162,6 +164,16 @@
       sec: (w, h) => wglass(w, h, 25, '#e8fff8'),
       slide: track,
       knob: (w, h) => gel(w, h, h / 2, LIME),
+      // round 3 screens
+      card: (w, h) => wglass(w, h, 22, '#effffa').replace('<g clip-path', `<path d="${rr(0, 0, w, h, 22)}" fill="#f2fffa" opacity=".5"/><g clip-path`),
+      btnp: (w, h) => gel(w, h, h / 2, LIME),
+      btns: (w, h) => wglass(w, h, h / 2, '#e8fff8'),
+      round: (w, h) => wglass(w, h, h / 2, '#e8fff8'),
+      urgeb: (w, h, el) => pressed(el) ? gel(w, h, 14, LIME) : wglass(w, h, 14, '#e8fff8'),
+      pill: (w, h, el) => pressed(el) ? gel(w, h, h / 2, LIME) : wglass(w, h, h / 2, '#e8fff8'),
+      chip: (w, h, el) => pressed(el) ? gel(w, h, h / 2, LIME) : wglass(w, h, h / 2, '#e8fff8'),
+      segb: (w, h, el) => pressed(el) ? gel(w, h, h / 2, LIME) : wglass(w, h, h / 2, '#e8fff8'),
+      podtile: (w, h) => wglass(w, h, 18, '#effffa'),
     },
   };
 })();

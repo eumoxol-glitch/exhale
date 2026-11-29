@@ -82,3 +82,43 @@
 :root[data-theme="candy"] .sheet h2,:root[data-theme="candy"] .card h2{font-weight:900}
 /* UX review fixes (1.0.6): Log it is a quiet button; Aero sheets opaque; darker unselected pod in Aero */
 :root[data-theme="candy"] .btn.quiet{background:linear-gradient(#fff,#fbf3ec);border:1.3px solid #d8c3b3;color:#3a1606;box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(160,96,58,.2)}
+
+/* ---- round 3 screens: ported by tools/port_r3.py from design/round3/index.html */
+:root[data-theme="candy"] .sbtn{font-weight:900}
+:root[data-theme="candy"] .sticky{background:linear-gradient(rgba(190,50,70,0),rgba(170,45,90,.9) 40%)}
+:root[data-theme="candy"] .h1{color:#fff;font-weight:1000;font-size:34px;text-shadow:0 3px 0 #a83300}
+:root[data-theme="candy"] .card{background:none;border:0}
+:root[data-theme="candy"] .kicker{color:#5e3220;font-weight:900}
+:root[data-theme="candy"] .p{font-weight:700}
+:root[data-theme="candy"] .p.m{color:#5e3220}
+:root[data-theme="candy"] .bign{font-weight:1000;color:#d24e00;text-shadow:0 5px 0 #a83300}
+:root[data-theme="candy"] .rowl{border-color:#f0d9c8;font-weight:800}
+:root[data-theme="candy"] .rowl .v{color:#5e3220}
+:root[data-theme="candy"] .btnp{background:none;color:#2a0800;font-weight:1000;font-size:19px;border-radius:28px}
+:root[data-theme="candy"] .btns{background:none;border:0;font-weight:900;border-radius:26px;color:#3a1606}
+:root[data-theme="candy"] .rule{border-color:#f0d9c8;font-weight:700}
+:root[data-theme="candy"] .stp .n{background:#fff;border-color:#e7c2a8;color:#5e3220;font-weight:900}
+:root[data-theme="candy"] .stp.now .n{background:linear-gradient(#ffc070,#ff8414 55%,#ef5a00);border-color:#b84000;color:#2a0800;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 2px 4px rgba(150,40,0,.35)}
+:root[data-theme="candy"] .stp:not(:last-child)::after{background:#e7c2a8;width:3px;border-radius:2px}
+:root[data-theme="candy"] .stp .t{font-weight:900}
+:root[data-theme="candy"] .track{height:14px;border-radius:7px;background:linear-gradient(#e9d3c4,#f6e8de);box-shadow:inset 0 1px 2px rgba(100,40,10,.3)}
+:root[data-theme="candy"] .track i{border-radius:7px;background:linear-gradient(#ffd08a,#ff8414 55%,#e85500);box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+:root[data-theme="candy"] .plan-if{border-color:#f0d9c8;font-weight:700}
+:root[data-theme="candy"] .sosv{background:#1e0c08}
+:root[data-theme="candy"] .sosv .lead, :root[data-theme="candy"] .sosv .cue{font-weight:900}
+:root[data-theme="candy"] .sosv .btns{background:none;border:0;color:#3a1606;font-size:14.5px;font-weight:800}
+:root[data-theme="candy"] .sosv .acts .btnp{color:#2a0800}
+:root[data-theme="candy"] .foot{color:#3a1606;font-weight:800;align-self:center;padding:6px 14px;border-radius:14px;background:#fff8f2;box-shadow:0 2px 0 rgba(120,30,0,.25)}
+:root[data-theme="candy"] .chip2, :root[data-theme="candy"] .stepper button, :root[data-theme="candy"] .urge button, :root[data-theme="candy"] .yn .two button{border:0;font-weight:900;color:#3a1606}
+:root[data-theme="candy"] .chip2[aria-pressed=true], :root[data-theme="candy"] .urge button[aria-pressed=true], :root[data-theme="candy"] .yn .two button[aria-pressed=true]{background:none;color:#2a0800}
+:root[data-theme="candy"] .yn, :root[data-theme="candy"] .field{border-color:#f0d9c8;font-weight:700}
+:root[data-theme="candy"] .field{background:#fff;box-shadow:inset 0 1px 3px rgba(100,40,10,.2)}
+:root[data-theme="candy"] .urge-l, :root[data-theme="candy"] .ckin .head small, :root[data-theme="candy"] .sheet .stepn{color:#5e3220;font-weight:700}
+:root[data-theme="candy"] .sheet .plancard{background:#fff;border-color:#e7c2a8;font-weight:700}
+:root[data-theme="candy"] .callrow{border-color:#f0d9c8;font-weight:800}
+:root[data-theme="candy"] .callrow .cl small{color:#5e3220}
+:root[data-theme="candy"] .callrow .cbtn{background:linear-gradient(#ffc070,#ff8414 55%,#ef5a00);color:#2a0800;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 2px 4px rgba(150,40,0,.35)}
+:root[data-theme="candy"] .htitle{font-size:26px;font-weight:1000;color:#fff;text-shadow:0 2px 0 #a83300}
+:root[data-theme="candy"] .podt b{font-weight:1000}
+:root[data-theme="candy"] .podt small{color:#5e3220;font-weight:700}
+

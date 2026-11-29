@@ -95,3 +95,36 @@
 :root[data-theme="aero"] .btn.quiet{background:linear-gradient(#fff,#e8fff8);border:1.5px solid #fff;color:#06343a;box-shadow:0 2px 6px rgba(0,60,60,.2)}
 :root[data-theme="aero"] .sheet{background:#f0fffa}
 :root[data-theme="aero"] .pod{color:#123634}:root[data-theme="aero"] .pod small{color:#123634}
+
+/* ---- round 3 screens: ported by tools/port_r3.py from design/round3/index.html */
+:root[data-theme="aero"] .sbtn{background:rgba(255,255,255,.7);border-color:#fff}
+:root[data-theme="aero"] .sticky{background:linear-gradient(rgba(4,60,70,0),rgba(4,60,70,.75) 40%)}
+:root[data-theme="aero"] .h1{color:#fff;font-weight:700;align-self:flex-start;padding:6px 18px 4px;border-radius:20px;background:linear-gradient(rgba(2,40,48,.8),rgba(2,34,42,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14)}
+:root[data-theme="aero"] .card{background:none;border:0}
+:root[data-theme="aero"] .kicker{color:#244f4e;font-weight:700}
+:root[data-theme="aero"] .p{font-weight:600;font-size:16.5px}
+:root[data-theme="aero"] .bign{font-weight:700;color:#0d5a1a}
+:root[data-theme="aero"] .rowl{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .btnp{background:none;color:#0f3300;font-weight:700;font-size:18px;border-radius:28px}
+:root[data-theme="aero"] .btns{background:none;border:0;font-weight:700;border-radius:26px;color:#06343a}
+:root[data-theme="aero"] .rule{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .stp .n{background:rgba(255,255,255,.7);border-color:#fff;color:#244f4e;font-weight:700}
+:root[data-theme="aero"] .stp.now .n{background:radial-gradient(circle at 35% 30%,#f4ffbe,#9be82a 55%,#4fae16);border-color:#fff;color:#123800;box-shadow:0 0 10px rgba(190,255,100,.7)}
+:root[data-theme="aero"] .stp:not(:last-child)::after{background:rgba(255,255,255,.9);width:2px}
+:root[data-theme="aero"] .track{height:14px;border-radius:7px;background:rgba(255,255,255,.45);box-shadow:inset 0 1px 3px rgba(0,60,60,.3)}
+:root[data-theme="aero"] .track i{border-radius:7px;background:linear-gradient(#e9ff9a,#7fd12a 50%,#3f9a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 8px rgba(160,255,80,.6)}
+:root[data-theme="aero"] .plan-if{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .sosv{background:#04232a}
+:root[data-theme="aero"] .sosv .btns{color:#06343a}
+:root[data-theme="aero"] .foot{color:#fff;font-weight:600;align-self:center;padding:6px 14px;border-radius:14px;background:rgba(2,40,48,.8)}
+:root[data-theme="aero"] .chip2, :root[data-theme="aero"] .stepper button, :root[data-theme="aero"] .urge button, :root[data-theme="aero"] .yn .two button{border:0;font-weight:600;color:#06343a}
+:root[data-theme="aero"] .chip2[aria-pressed=true], :root[data-theme="aero"] .urge button[aria-pressed=true], :root[data-theme="aero"] .yn .two button[aria-pressed=true]{background:none;color:#123800}
+:root[data-theme="aero"] .yn{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .field{background:rgba(255,255,255,.75);border-color:#fff;box-shadow:inset 0 1px 3px rgba(0,60,60,.25)}
+:root[data-theme="aero"] .sheet .plancard{background:rgba(255,255,255,.7);border-color:#fff}
+:root[data-theme="aero"] .callrow{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .callrow .cbtn{background:radial-gradient(circle at 40% 30%,#f4ffbe,#9be82a 55%,#4fae16);color:#123800;box-shadow:inset 0 0 0 1.5px #fff,0 2px 6px rgba(0,60,30,.35)}
+:root[data-theme="aero"] .htitle{font-size:24px;font-weight:700;padding:4px 14px 2px;border-radius:16px;background:rgba(2,40,48,.8);color:#fff;margin-right:auto;align-self:center}
+:root[data-theme="aero"] .podt b{font-weight:700}
+:root[data-theme="aero"] .podt small{color:#244f4e}
+

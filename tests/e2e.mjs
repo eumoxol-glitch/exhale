@@ -74,7 +74,7 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('[data-act=start]');
   for (let i = 0; i < 3; i++) await p.click('#pad');
   await p.click('[data-act=endSession]');
-  await p.click('[data-act=tagSession][data-tag=Boredom]');
+  await p.click('[data-act=tagSession][data-tag="Phone/bored"]');
   await p.click('[data-act=sos]');
   await p.click('#sos [data-act=sosClose]');
   await p.click('[data-act=sos]');
@@ -82,9 +82,11 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('nav button[data-tab=progress]');
   await p.click('[data-act=slipAsk]');
   await p.click('[data-act=slipGo]');
-  await p.click('#slipTags button:has-text("Vape empty")');
+  await p.click('[data-act=slipNext][data-n="2"]');
   await p.click('#slipTags button:has-text("Stress")');
-  await p.click('[data-act=slipSave]');
+  await p.click('[data-act=slipTagsSave]');
+  await p.click('[data-act=slipVape][data-v=empty]');
+  await p.click('[data-act=slipDone][data-save="1"]');
   await p.click('nav button[data-tab=plan]');
   await p.click('[data-act=postpone]');
   await p.click('[data-act=advance]');
@@ -218,7 +220,7 @@ await check('undo: ending a session reopens it; slip, delete and step down undo'
   await p.click('nav button[data-tab=progress]');
   await p.click('[data-act=slipAsk]');
   await p.click('[data-act=slipGo]');
-  await p.click('[data-act=slipSave]');
+  await p.click('#sheet [data-act=closeSheet]');
   assert.equal(list(await store(p), 'x').length, 1);
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 'x').length, 0);
@@ -448,6 +450,48 @@ await check('today: said no, refilled, More, slip needs a confirm; old tab names
   assert.equal(await p.locator('#sheetbg.open').count(), 0, 'More closes after the action');
   // no coloured status dots anywhere on Today
   assert.equal(await p.locator('main .dot, header .dot').count(), 0);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('round 3 sheets: slip count and steps, plan after a session, SOS kind and move, refill sheet', async () => {
+  const p = await page();
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('exhale.v1')); s.core.plans = [{ id: 'pl1', trigger: 'Coffee', text: 'Water first, then outside.', t: Date.now() }]; localStorage.setItem('exhale.v1', JSON.stringify(s)); });
+  await p.reload();
+  await p.click('[data-act=start]');
+  await p.click('#pad');
+  await p.click('[data-act=endSession]');
+  await p.click('[data-act=tagSession][data-tag=Coffee]');
+  assert.match(await p.textContent('#sheet .plancard'), /Water first/);
+  await p.click('#sheet [data-act=closeSheet]');
+  assert.equal(list(await store(p), 's')[0].trigger, 'Coffee');
+  // slip: two cigarettes, earlier, a trigger, vape with me, next time
+  await p.click('[data-act=slipAsk]');
+  await p.click('[data-act=slipGo]');
+  await p.click('[data-act=slipCount][data-v="1"]');
+  await p.click('[data-act=slipWhen][data-v=earlier]');
+  await p.click('[data-act=slipNext][data-n="2"]');
+  await p.click('#slipTags button:has-text("Alcohol")');
+  await p.click('[data-act=slipTagsSave]');
+  await p.click('[data-act=slipVape][data-v=yes]');
+  await p.click('#sheet [data-act=slipPlan]');
+  await p.click('[data-act=slipDone][data-save="1"]');
+  const xs = list(await store(p), 'x');
+  assert.equal(xs.length, 2);
+  for (const x of xs) { assert.equal(x.trigger, 'Alcohol'); assert.equal(x.hadVape, 'yes'); assert.equal(x.unknownTime, true); }
+  assert.ok(xs.some(x => x.next === 'Water first, then outside.'));
+  // SOS: kind is optional and recorded; moving counts as eased
+  await p.click('[data-act=sos]');
+  await p.click('#sos [data-act=sosKind][data-v=vape]');
+  await p.click('#sos [data-act=sosMove]');
+  const [c] = list(await store(p), 'c');
+  assert.equal(c.outcome, 'eased'); assert.equal(c.kind, 'vape');
+  // refill sheet with an amount
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'refillSheet'; b.id = 'rfTest'; document.body.appendChild(b); });
+  await p.click('#rfTest');
+  await p.click('#rfMl [data-v="1.5"]');
+  await p.click('[data-act=refillSave]');
+  assert.equal(list(await store(p), 'r')[0].ml, 1.5);
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });

@@ -65,6 +65,7 @@
     <path d="${rr(0, 0, w, h, h / 2)}" fill="url(#${a}t)"/><path d="${rr(0, 0, w, h, h / 2)}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="4" filter="url(#${a}f)"/><path d="${rr(1, h * .5, w - 2, h * .5 - 1, h / 2)}" fill="url(#${a}g)" opacity=".5"/><path d="${rr(.5, .5, w - 1, h - 1, h / 2)}" fill="none" stroke="#fff" stroke-opacity=".55"/>`);
   }
   const checked = el => el.parentElement.getAttribute('aria-checked') === 'true';
+  const pressed = el => el.parentElement.getAttribute('aria-pressed') === 'true';
 
   /* ---------------- scene: gradient (CSS) + sparkles (static SVG) + wave (WebGL strip) ---------------- */
   const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
@@ -157,6 +158,28 @@
       sec: (w, h) => wii(w, h, 25, false),
       slide: slideTrack,
       knob: (w, h) => candy(w, h, 22, TANG, { shadow: false }),
+      // round 3 screens
+      card: sessPanel,
+      btnp: (w, h) => candy(w, h, h / 2, TANG, { chrome: true }),
+      btns: (w, h) => wii(w, h, h / 2, false),
+      round: (w, h) => wii(w, h, h / 2, false),
+      urgeb: (w, h, el) => pressed(el) ? candy(w, h, 14, TANG, { shadow: false }) : wii(w, h, 14, false),
+      pill: (w, h, el) => pressed(el) ? candy(w, h, h / 2, TANG, { shadow: false }) : wii(w, h, h / 2, false),
+      chip: (w, h, el) => pressed(el) ? candy(w, h, h / 2, TANG, { shadow: false }) : wii(w, h, h / 2, false),
+      segb: (w, h, el) => wii(w, h, h / 2, pressed(el)),
+      podtile: (w, h) => wii(w, h, 18, false),
+    },
+    /* the SOS breathing orb: a candy ball in chrome */
+    sosOrb(w) {
+      const a = id('co'), c = w / 2, R = w / 2 - 6;
+      return `<svg viewBox="0 0 ${w} ${w}"><defs><radialGradient id="${a}b" cx=".5" cy=".62" r=".6"><stop offset="0" stop-color="#ffcf7a"/><stop offset=".55" stop-color="#ff7a0e"/><stop offset="1" stop-color="#c84000"/></radialGradient>
+  <linearGradient id="${a}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="${a}c" x1="0" y1="0" x2=".3" y2="1">${CHROME}</linearGradient>
+  <pattern id="${a}p" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="1.4" fill="#fff" opacity=".12"/></pattern>
+  <clipPath id="${a}k"><circle cx="${c}" cy="${c}" r="${R - 6}"/></clipPath></defs>
+  <circle cx="${c}" cy="${c}" r="${R}" fill="url(#${a}c)"/><circle cx="${c}" cy="${c}" r="${R - 6}" fill="url(#${a}b)"/>
+  <g clip-path="url(#${a}k)"><rect width="${w}" height="${w}" fill="url(#${a}p)"/></g>
+  <ellipse cx="${c}" cy="${c - R * .45}" rx="${R * .6}" ry="${R * .3}" fill="url(#${a}g)"/></svg>`;
     },
     /* the puff count bounces like a game score */
     count(el) { el.classList.add('juice'); },
