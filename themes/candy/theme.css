@@ -1,7 +1,82 @@
-/* Candy Gloss extras. PLACEHOLDER: proves the layers work; final skins come from the design. */
-:root[data-theme="candy"] #scene{background:linear-gradient(180deg,#fff6ee,#ffe1c9)}
-:root[data-theme="candy"] #scene canvas{position:absolute;inset:0;width:100%;height:100%}
-/* gloss on buttons: a white highlight across the top half */
-:root[data-theme="candy"] .btn{position:relative;overflow:hidden}
-:root[data-theme="candy"] .btn::before{content:"";position:absolute;left:6%;right:6%;top:2px;height:46%;border-radius:999px;
- background:linear-gradient(180deg,#ffffffd0,#ffffff00);pointer-events:none}
+/* Candy Gloss: component styles. Ported from the approved round 2 Today (design/round2/today.html) by
+   tools/port_theme_css.py, then the extras below. Tokens (colours, fonts) are inline in index.html.
+   Every rule is scoped to :root[data-theme="candy"]. Skins (the SVG plastic, chrome and pills) and the moving
+   wave are in theme.js. */
+:root[data-theme="candy"] .strip{border:0;color:#000;font-weight:800;margin-bottom:2px}
+:root[data-theme="candy"] .strip b{color:#000;font-weight:1000}
+:root[data-theme="candy"] .hdr{color:#fff}
+:root[data-theme="candy"] .word{font-weight:1000;font-size:23px;letter-spacing:-.02em;text-shadow:0 2px 0 rgba(150,40,0,.45)}
+:root[data-theme="candy"] .ib{color:#fff}
+:root[data-theme="candy"] .ib:active{background:rgba(255,255,255,.2)}
+:root[data-theme="candy"] .bkchip span{color:#fff;border:0;background:rgba(70,14,0,.5);box-shadow:inset 0 1px 2px rgba(60,10,0,.4),0 1px 0 rgba(255,255,255,.35);font-weight:800}
+:root[data-theme="candy"] .headline{color:#fff;padding-top:0}
+:root[data-theme="candy"] .big{font-weight:1000;font-size:150px;letter-spacing:-.045em;line-height:.78;color:#fff;
+  text-shadow:0 7px 0 #b33a00,0 9px 0 rgba(120,20,0,.35),0 18px 30px rgba(120,20,0,.35)}
+:root[data-theme="candy"] .lbl{font-weight:900;font-size:23px;line-height:1.02;text-shadow:0 2px 0 rgba(150,40,0,.45)}
+:root[data-theme="candy"] .sub{color:#120300;font-weight:800;text-shadow:none}
+:root[data-theme="candy"] .sub b{color:#000;font-weight:1000}
+:root[data-theme="candy"] .sep{color:#5a1800}
+:root[data-theme="candy"] .strip .sep{color:#1a0500}
+:root[data-theme="candy"] .sess-top .sep{color:#7c2a00}
+:root[data-theme="candy"] .console{margin:auto 0 0;padding:6px 0 10px;gap:12px}
+:root[data-theme="candy"] .pods{background:none;border:0;padding:0;gap:10px;height:50px}
+:root[data-theme="candy"] .pod{font-weight:800;color:#7c4a33;border-radius:25px}
+:root[data-theme="candy"] .pod small{color:#7c4a33;font-weight:700}
+:root[data-theme="candy"] .pod[aria-checked=true]{background:none;box-shadow:none;color:#3a1606}
+:root[data-theme="candy"] .start{background:none;height:140px;border-radius:34px;padding:22px 26px;color:#2a0800}
+:root[data-theme="candy"] .start .t{font-weight:1000;font-size:30px;letter-spacing:-.01em;color:#2a0800;text-shadow:0 1px 0 rgba(255,230,190,.6)}
+:root[data-theme="candy"] .start .s{font-size:17px;font-weight:900;opacity:1;color:#3a0e00;text-shadow:0 1px 0 rgba(255,230,190,.5)}
+:root[data-theme="candy"] .play{color:#2a0800;width:40px;height:40px;filter:drop-shadow(0 1px 0 rgba(255,230,190,.6))}
+:root[data-theme="candy"] .start .go{background:none;right:22px;top:auto;bottom:24px;width:64px;height:64px}
+:root[data-theme="candy"] .sess{background:none;border:0;padding:16px 18px 14px}
+:root[data-theme="candy"] .sess-top{color:#5e3220;font-weight:700}
+:root[data-theme="candy"] .sess-top b{color:#3a1606;font-weight:900}
+:root[data-theme="candy"] .cnt{font-weight:1000;font-size:112px;color:#d24e00;-webkit-text-stroke:0;letter-spacing:-.04em;height:auto;overflow:hidden;padding:4px 10px 16px 2px;margin:-4px 0 -16px;
+  text-shadow:0 5px 0 #a83300,0 8px 14px rgba(160,40,0,.3)}
+:root[data-theme="candy"] .of{font-weight:900;color:#3a1606}
+:root[data-theme="candy"] .of span{font-weight:700}
+:root[data-theme="candy"] .ticks i{height:10px;border-radius:5px;background:linear-gradient(#ffc27a,#ff6a00 60%,#e85500);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 1px rgba(150,40,0,.3)}
+:root[data-theme="candy"] .ticks i.used{background:linear-gradient(#e9d3c4,#f6e8de);box-shadow:inset 0 1px 2px rgba(100,40,10,.25)}
+:root[data-theme="candy"] .sess-line{color:#7c4a33;font-weight:700}
+:root[data-theme="candy"] .undo{color:#5e3220;font-weight:800;text-decoration-color:#e7c2a8}
+:root[data-theme="candy"] .end{background:none;border:0;border-radius:26px;height:54px;font-weight:900;font-size:17px;color:#3a1606}
+:root[data-theme="candy"] .sess-act{flex-direction:column;align-items:stretch;gap:0}
+:root[data-theme="candy"] .sos{background:none;border:0;height:72px;border-radius:36px;color:#fff;font-weight:1000;font-size:23px;text-shadow:0 2px 0 rgba(120,0,30,.5)}
+:root[data-theme="candy"] .sos .ic, :root[data-theme="candy"] .sos .chev{color:#fff}
+:root[data-theme="candy"] .sec{border:0;border-radius:25px;font-weight:800;color:#3a1606}
+:root[data-theme="candy"] .tabs{background:linear-gradient(#fffaf6,#f6e9df);border-top:1px solid #ecd3c0;box-shadow:inset 0 1px 0 #fff}
+:root[data-theme="candy"] .row3{margin-bottom:4px}
+:root[data-theme="candy"] .tab{color:#7c4a33;font-weight:800;z-index:1}
+:root[data-theme="candy"] .tab[aria-current=page]{color:#9a3200}
+:root[data-theme="candy"] .tab[aria-current=page]::before{display:block;top:0;height:4px;left:26%;right:26%;background:linear-gradient(#ffb060,#e86000);border-radius:0 0 4px 4px}
+:root[data-theme="candy"] .tab[aria-current=page]>.tg{position:absolute;inset:7px 14%;z-index:-1}
+:root[data-theme="candy"] .banner, :root[data-theme="candy"] .sheet{background:#fffaf5}
+:root[data-theme="candy"] .banner{font-weight:700;box-shadow:0 10px 30px rgba(120,30,0,.3);border-color:#fff}
+:root[data-theme="candy"] .toast{font-weight:700}
+:root[data-theme="candy"] .sheet h2{font-weight:900}
+:root[data-theme="candy"] .press{transition:transform .5s cubic-bezier(.25,1.9,.4,1)}
+:root[data-theme="candy"] .press:active, :root[data-theme="candy"] .press.down{transform:scale(.94) translateY(3px);transition:transform .07s}
+:root[data-theme="candy"] .tabs>.glass{display:none}
+:root[data-theme="candy"] #app.on .big{font-size:116px}
+@media (max-height:860px){
+  :root[data-theme="candy"] #app.on .big{font-size:96px}
+  :root[data-theme="candy"] .console{padding-top:14px}
+  :root[data-theme="candy"] .sos{height:64px}
+}
+
+/* ---- extras: scene, number "juice", other tabs until their round 3 build */
+:root[data-theme="candy"] #scene{background:linear-gradient(170deg,#e85600,#e24c00 30%,#d63a24 55%,#c22a62 80%,#7a2a90)}
+:root[data-theme="candy"] #scene .sun{position:absolute;inset:0;background:radial-gradient(60% 40% at 85% 5%,rgba(255,176,112,.45),rgba(255,176,112,0))}
+:root[data-theme="candy"] #scene canvas{position:absolute;left:0;width:100%}
+:root[data-theme="candy"] #scene svg{position:absolute;inset:0;width:100%;height:100%}
+:root[data-theme="candy"] .juice{animation:juice .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes juice{0%{transform:scale(1) rotate(0)}20%{transform:scale(1.22) rotate(-5deg)}45%{transform:scale(.96) rotate(2deg)}100%{transform:none}}
+:root[data-theme="candy"] .screen-title,:root[data-theme="candy"] .screen-lead,:root[data-theme="candy"] .group-title{color:#fff;text-shadow:0 2px 0 rgba(150,40,0,.45)}
+:root[data-theme="candy"] .screen-lead.mut{color:#fff4ea}
+:root[data-theme="candy"] .card,:root[data-theme="candy"] details{box-shadow:0 6px 16px rgba(120,30,0,.25),inset 0 1px 0 #fff}
+:root[data-theme="candy"] .btn.pri{background:linear-gradient(#ffb36b,#ff7a1a 55%,#e85500);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 4px rgba(150,40,0,.3)}
+:root[data-theme="candy"] .bkchip.due span{color:#fff;background:rgba(70,14,0,.65)}
+:root[data-theme="candy"] .cslide{background:none;border:0}
+:root[data-theme="candy"] .cslide .slab{color:#f0dcd2;font-weight:900}
+:root[data-theme="candy"] .cslide .knob{background:none;color:#2a0800}
+:root[data-theme="candy"] .sheet h2,:root[data-theme="candy"] .card h2{font-weight:900}

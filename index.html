@@ -159,36 +159,41 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
 
 /* ===================================================================== THEME: Frutiger Aero
-   Placeholder values (glossy sky, aqua, grass green) until the designer's
-   palette lands. Only colours change; type, radii and spacing stay. */
+   Approved round 2 palette: dark teal sky, milky glass surfaces, lime accent, Hind. The scene (aurora,
+   grass, water) and the glass skins are in themes/aero/ (see THEME ENGINE). */
 :root[data-theme="aero"]{
  color-scheme:light;
- --bar-icons:dark;
+ --bar-icons:light;       /* white status bar icons on the dark sky */
 
- --bg:#9fd8f2;
- --surface-1:#d9f1fb;
- --surface-2:#c4e8f7;
- --surface-3:#a9dcf0;
- --surface-sheet:#e2f4fc;
- --surface-toast:#0f4c6e;
- --nav-bg:rgba(200,234,248,.94);
- --line:#9ccfe6;
- --line-nav:#8cc6e0;
- --backdrop:rgba(8,40,62,.45);
+ --font-display:Hind,system-ui,sans-serif;
+ --font-body:Hind,"Segoe UI",system-ui,sans-serif;
 
- --ink:#0b2a40;
- --ink-soft:#173d57;
- --ink-muted:#3f6a85;
- --ink-off:#9cc4d8;
+ --bg:#063a46;
+ --surface-1:rgba(255,255,255,.78);
+ --surface-2:rgba(255,255,255,.75);
+ --surface-3:rgba(255,255,255,.9);
+ --surface-sheet:rgba(240,255,250,.96);
+ --surface-toast:rgba(240,255,250,.96);
+ --nav-bg:#03343c;
+ --line:rgba(255,255,255,.8);
+ --line-2:rgba(255,255,255,.95);
+ --line-nav:rgba(255,255,255,.5);
+ --backdrop:rgba(2,30,36,.5);
+
+ --ink:#06343a;
+ --ink-soft:#244f4e;
+ --ink-muted:#2f5d5c;
+ --ink-off:#9cc4c8;
 
  --calm:#1a9e6e;
- --calm-deep:#7fd6a8;
+ --calm-deep:#c9f5dc;
  --on-calm:#08341f;
  --on-calm-strong:#ffffff;
- --accent:#0a84c6;
- --accent-deep:#bfe3f5;
- --on-accent:#ffffff;
- --accent-line:#0a84c688;
+ --accent:#5fb800;
+ --accent-deep:#e4ffc0;
+ --on-accent:#123800;
+ --accent-line:#5fb80088;
+ --sos:#0a8f9a;--sos-bg:rgba(255,255,255,.8);--sos-line:#ffffff;--sos-ink:#03363e;
  --alert:#e0533d;
  --alert-soft:#c0402c;
  --alert-line:#e0533d88;
@@ -196,61 +201,62 @@ d.dataset.motion=r?'reduce':'full'})()</script>
  --danger-bg:#f6c9bf;
  --on-danger:#7a1f10;
 
- --ring-track:#bfe3f3;
+ --ring-track:rgba(255,255,255,.5);
  --gauge-track:#b4dcee;
- --gauge-body-1:#f2fbff;
- --gauge-body-2:#b8e2f5;
+ --gauge-body-1:#e9fff6;
+ --gauge-body-2:#5fd47a;
  --gauge-done-1:#fde3dc;
  --gauge-done-2:#f3b9aa;
 
  --bubble-track:#b4dcee;
- --bubble-hold-1:#d4f5e2;
+ --bubble-hold-1:#eaffd8;
  --bubble-hold-2:#8fdcb4;
- --bubble-shadow:#0a3a5866;
+ --bubble-shadow:#00303040;
  --bubble-trash:#0f4c6ecc;
  --bubble-trash-hot:#e0533dee;
 
- --grad-brand:radial-gradient(circle at 35% 35%,#ffffff,#5ec8f2 55%,#0a84c6);
- --grad-pad:linear-gradient(180deg,#f2fbff,#c4e8f7);
- --pad-border:#8cc6e0;
- --grad-pad-hold:linear-gradient(180deg,#d4f5e2,#8fdcb4);
- --grad-sos:radial-gradient(circle at 50% 40%,#d4f5e2,#7cc8e8 70%);
- --grad-limit:radial-gradient(circle at 50% 40%,#fde3dc,#7cc8e8 70%);
- --grad-breath:radial-gradient(circle,#1a9e6e55,#1a9e6e11 70%);
- --shadow-start:0 0 0 10px #c4e8f7,0 0 0 11px #8cc6e0,0 30px 60px -20px #0a3a5866;
+ --grad-brand:radial-gradient(circle at 35% 35%,#ffffff,#9be532 55%,#2f8a10);
+ --grad-breath:radial-gradient(circle,#5fb80055,#5fb80011 70%);
+ --grad-sos:radial-gradient(circle at 50% 40%,#0a3a40,#02171c 70%);
+ --grad-limit:radial-gradient(circle at 50% 40%,#0a3a40,#02171c 70%);
 }
 
 /* ===================================================================== THEME: Candy Gloss
-   Placeholder values (warm cream plastic, tangerine, hot orange, rust, pink) until the designer's palette
-   lands. Gloss, chrome and the colour wave are extras in themes/candy/ (see THEME ENGINE). */
+   Approved round 2 palette: hot orange page, white candy surfaces, Nunito. Gloss, chrome and the colour
+   wave are in themes/candy/ (see THEME ENGINE). */
 :root[data-theme="candy"]{
  color-scheme:light;
- --bar-icons:dark;
+ --bar-icons:light;       /* white status bar icons on the orange */
 
- --bg:#fff1e4;
- --surface-1:#fffaf4;
- --surface-2:#ffe9d6;
- --surface-3:#ffd9bb;
- --surface-sheet:#fff6ee;
- --surface-toast:#5a1e12;
- --nav-bg:rgba(255,241,228,.94);
- --line:#f3cfb2;
- --line-nav:#efc3a1;
+ --font-display:Nunito,system-ui,sans-serif;
+ --font-body:Nunito,system-ui,sans-serif;
+
+ --bg:#e24c00;
+ --surface-1:#ffffff;
+ --surface-2:#fff5ec;
+ --surface-3:#ffe6d2;
+ --surface-sheet:#fffaf5;
+ --surface-toast:#fff8f2;
+ --nav-bg:#fffaf6;
+ --line:#f0d9c8;
+ --line-2:#e7c2a8;
+ --line-nav:#ecd3c0;
  --backdrop:rgba(70,20,10,.45);
 
- --ink:#3a1208;
- --ink-soft:#4f2014;
- --ink-muted:#8a4a34;
+ --ink:#3a1606;
+ --ink-soft:#7c4a33;
+ --ink-muted:#a07560;
  --ink-off:#e9c3a8;
 
- --calm:#e0571f;
+ --calm:#d24e00;
  --calm-deep:#ffd2b5;
  --on-calm:#5a1e0a;
  --on-calm-strong:#ffffff;
- --accent:#ff6a13;
+ --accent:#ff6a00;
  --accent-deep:#ffd9c2;
  --on-accent:#ffffff;
- --accent-line:#ff6a1388;
+ --accent-line:#ff6a0088;
+ --sos:#ffffff;--sos-bg:#d01640;--sos-line:#9a0026;--sos-ink:#ffffff;
  --alert:#c8321e;
  --alert-soft:#b0291a;
  --alert-line:#c8321e88;
@@ -260,27 +266,22 @@ d.dataset.motion=r?'reduce':'full'})()</script>
 
  --ring-track:#ffd9bb;
  --gauge-track:#ffcfae;
- --gauge-body-1:#fffaf4;
- --gauge-body-2:#ffc79c;
+ --gauge-body-1:#ffcf7a;
+ --gauge-body-2:#c84000;
  --gauge-done-1:#ffd6cf;
  --gauge-done-2:#f08a78;
 
- --bubble-track:#ffcfae;
+ --bubble-track:#4a2a1a;
  --bubble-hold-1:#ffe1c9;
  --bubble-hold-2:#ff9a5c;
- --bubble-shadow:#5a1e1266;
+ --bubble-shadow:#5a180080;
  --bubble-trash:#5a1e12cc;
  --bubble-trash-hot:#c8321eee;
 
  --grad-brand:radial-gradient(circle at 35% 30%,#ffffff,#ff9a4d 50%,#d9420f);
- --grad-start:radial-gradient(circle at 50% 30%,#ffffff,#ffc79c 70%);
- --grad-pad:linear-gradient(180deg,#fffaf4,#ffd9bb);
- --pad-border:#efc3a1;
- --grad-pad-hold:linear-gradient(180deg,#ffe1c9,#ff9a5c);
- --grad-sos:radial-gradient(circle at 50% 40%,#ffe1c9,#ffb38a 70%);
- --grad-limit:radial-gradient(circle at 50% 40%,#ffd6cf,#f08a78 70%);
  --grad-breath:radial-gradient(circle,#ff6a1355,#ff6a1311 70%);
- --shadow-start:0 0 0 10px #ffe9d6,0 0 0 11px #efc3a1,0 30px 60px -20px #5a1e1266;
+ --grad-sos:radial-gradient(circle at 50% 40%,#3a1a10,#1a0a06 70%);
+ --grad-limit:radial-gradient(circle at 50% 40%,#3a1a10,#1a0a06 70%);
 }
 
 /* ===================================================================== BASE */
@@ -348,8 +349,8 @@ main::-webkit-scrollbar{display:none}
 .sub b{font-weight:500;color:var(--ink)}
 .sep{padding:0 6px;color:var(--ink-muted)}
 .orb,.lblwrap{display:contents}
-#app:not(.on) .big{font-size:min(184px,20dvh)}
-#app:not(.on) .lbl{font-size:23px;padding-bottom:10px}
+:root[data-theme="main"] #app:not(.on) .big{font-size:min(184px,20dvh)}
+:root[data-theme="main"] #app:not(.on) .lbl{font-size:23px;padding-bottom:10px}
 .strip{margin-top:auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 4px;font-size:15px;color:var(--ink-soft);border-top:1px solid var(--line);text-align:left;width:100%}
 .strip b{font-weight:500;color:var(--ink)}
 .on .strip{display:none}
@@ -398,7 +399,7 @@ main::-webkit-scrollbar{display:none}
  .cnt{font-size:92px;height:76px}
  .sess{padding-top:12px}
  .screen-today{gap:10px}
- #app:not(.on) .big{font-size:min(150px,18dvh)}
+ :root[data-theme="main"] #app:not(.on) .big{font-size:min(150px,18dvh)}
  .on .sess-line{display:none}
  .on .headline{padding-bottom:4px}
 }
@@ -1548,8 +1549,9 @@ function confirmSheet(title,msg,act,label){openSheet('<h2>'+title+'</h2><p class
 let pendingRestore=null;
 
 /* ---------- sheets ---------- */
-function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheetbg').classList.add('open')}
-function closeSheet(){$('#sheetbg').classList.remove('open')}
+/* sheet-open on <html> lets a theme pause its scene while a sheet covers it. */
+function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheetbg').classList.add('open');document.documentElement.classList.add('sheet-open');renderSkins($('#sheet'))}
+function closeSheet(){$('#sheetbg').classList.remove('open');document.documentElement.classList.remove('sheet-open')}
 $('#sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 
 /* ---------- SOS ---------- */
