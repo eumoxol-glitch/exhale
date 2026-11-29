@@ -90,7 +90,8 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('nav button[data-tab=plan]');
   await p.click('[data-act=postpone]');
   await p.click('[data-act=advance]');
-  assert.match(await p.textContent('#sheet'), /Not all readiness checks are green yet/);
+  assert.match(await p.textContent('#sheet'), /Not ready yet/);
+  assert.equal(await p.getAttribute('#readyNow', 'class'), 'btns', 'secondary while any check is not ready');
   await p.click('[data-act=advanceGo]');
   await p.click('nav button[data-tab=kit]');
   await p.click('[data-act=fitted] >> nth=0');
@@ -494,6 +495,29 @@ await check('round 3 sheets: slip count and steps, plan after a session, SOS kin
   await p.click('#rfMl [data-v="1.5"]');
   await p.click('[data-act=refillSave]');
   assert.equal(list(await store(p), 'r')[0].ml, 1.5);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('plan: if-then plans add and remove with undo, step back after a step down', async () => {
+  const p = await page();
+  await p.click('nav button[data-tab=plan]');
+  assert.match(await p.textContent('main'), /Ready to step down\?/);
+  await p.click('[data-act=planAdd]');
+  await p.click('#plTrig button:has-text("Stress")');
+  await p.fill('#plText', 'go for a short walk first');
+  await p.click('[data-act=planSave]');
+  assert.deepEqual((await store(p)).core.plans.map(x => [x.trigger, x.text]), [['Stress', 'go for a short walk first']]);
+  assert.match(await p.textContent('main .plan-if'), /stress, then go for a short walk first/i);
+  await p.click('#readyNow');
+  await p.click('#sheet [data-act=advanceGo]');
+  assert.equal((await store(p)).core.plan.history.length, 2);
+  await p.click('[data-act=stepBack]');
+  await p.click('#sheet [data-act=stepBackGo]');
+  const h = (await store(p)).core.plan.history;
+  assert.equal(h[h.length - 1].step, h[0].step, 'back on the first step');
+  await p.click('[data-act=nightsOut]');
+  assert.match(await p.textContent('#sheet'), /Leaving early is fine/);
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });

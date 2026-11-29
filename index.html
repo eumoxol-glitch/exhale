@@ -639,7 +639,7 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .ms.done i::after{content:"";width:8px;height:5px;border:2px solid var(--on-calm-strong);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 
 /* ===================================================================== PLAN SCREEN */
-.card .phase-title{font-size:28px;margin:4px 0 6px}
+.checklist{padding-left:20px;margin:8px 0 0;line-height:1.45}.checklist li{margin:8px 0}
 .phases{margin-top:12px;padding-left:6px}
 .phase{border-left:3px solid var(--surface-3);padding:4px 0 14px 16px;position:relative}
 .phase::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--surface-3)}
@@ -1630,22 +1630,29 @@ function buildSlide(sl,label,done){if(!sl)return;sl.innerHTML='<div class="skin"
  k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)}
 
 /* ---------- plan tab ---------- */
-function rPlan(){
- const ph=phases(),c=curPhase(),nx=ph[c.i+1],now=Date.now();
- const prog=c.open?1:Math.min(1,(now-c.s)/(c.e-c.s));
- const cards=ph.map(p=>{const cls=p.id===c.id?'now':p.i<c.i?'past':'';return '<div class="phase '+cls+'"><div class="row sp"><h3>'+esc(p.name)+'</h3><span class="mg">'+esc(p.mg)+' mg</span></div><div class="xs mut phase-meta">'+dShort(p.s)+(p.open?' onwards':' to '+dShort(p.e))+' · '+(p.target?'up to '+esc(p.target)+' sessions a day':'no sessions')+(p.post?' · postponed '+p.post+'×':'')+(p.skippable?' · skippable':'')+'</div><div class="sm">'+esc(p.note)+'</div>'+(editingPhases?'<button class="btn sm mt-2" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button>':'')+'</div>'}).join('');
- return '<div class="card"><div class="xs mut">Now · phase '+(c.i+1)+' of '+ph.length+'</div><h2 class="phase-title">'+esc(c.name)+' <span class="mg">'+esc(c.mg)+' mg</span></h2><p class="sm m-0 mb-4">'+esc(c.note)+'</p>'+
- (c.open?'<p class="sm mut">No more steps. Keep the habits that worked.</p>':'<div class="xs mut">Next step in</div><div class="cd num" id="pCd">–</div><div class="xs mut mt-1 mb-3">on '+dLong(c.e)+'</div><div class="prog"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div>'+
- (nx?'<div class="card subcard m-0 mt-4"><div class="xs mut">What comes next</div><h3 class="my-1">'+esc(nx.name)+' <span class="mg">'+esc(nx.mg)+' mg</span></h3><div class="sm">'+esc(nx.note)+'</div><div class="xs mut mt-2">'+(nx.target?'Aim for up to '+esc(nx.target)+' sessions a day.':'')+'</div></div>':'')+
- '<div class="two mt-4"><button class="btn calm" data-act="postpone">Postpone a week</button><button class="btn ghost" data-act="advance">I\'m ready now</button></div>')+'</div>'+
- '<div class="card"><div class="row sp"><h2>The whole plan</h2><button class="btn sm '+(editingPhases?'pri':'')+'" data-act="toggleEdit">'+(editingPhases?'Done':'Edit')+'</button></div><div class="phases">'+cards+'</div>'+(editingPhases?'<div class="two mt-2"><button class="btn sm" data-act="addPhase">Add step</button><button class="btn sm ghost" data-act="resetPlan">Reset to default</button></div>':'')+'</div>'+
- '<details><summary>Why these defaults</summary><div class="body"><ul>'+
- '<li><b>12 weeks at 20 mg first.</b> Switching from cigarettes is the big change. No step down until 12 weeks without a cigarette.</li>'+
- '<li><b>Then 20, 10 or 12, 6, 3 (skippable), 0 mg.</b> Each drop is noticeable but manageable.</li>'+
- '<li><b>3 to 4 weeks per step, when you\'re ready.</b> A step waits until your check-ins say it\'s a good time. For many people, cravings after a drop ease within one to two weeks.</li>'+
- '<li><b>Sessions shrink too, about a quarter per step.</b> Lower nicotine tempts you to puff more. Your session and puff counts will show whether you\'re compensating.</li>'+
- '<li><b>One change at a time.</b> If a step feels rough, postpone rather than white-knuckle it. Many people find the 0.6 Ω pod more satisfying on lower strengths, since it makes more vapour per puff.</li>'+
- '<li>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</li></ul></div></details>'}
+/* ---------- plan tab (round 3) ---------- */
+const RULE_ICON={green:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+ amber:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--wait)" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="4 3"/><path d="M8 12h8"/></svg>',
+ red:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--no)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r=".6" fill="var(--no)"/></svg>'};
+const RULE_WORD={green:'Ready',amber:'Too early to tell',red:'Not yet'},RULE_CLS={green:'pass',amber:'wait',red:'no'};
+function rPlan(){const now=Date.now(),cur=C.current(S),{entry,index,step,next,plan}=cur,inStep=C.dayDiff(entry.start,now),r=C.canStepDown(S,now),due=C.dueAt(S);
+ const need=index===0?Math.max(step.minDays,C.RULES.settleDays):step.minDays,frac=Math.min(1,(inStep+1)/Math.max(1,need)),todo=r.rules.filter(x=>!x.ok).length;
+ const mg=entry.mg!=null?entry.mg:step.mg;
+ const steps=plan.steps.map((p,i)=>'<div class="stp'+(i===index?' now':i<index?' done':'')+'"><span class="n">'+(p.final?'✓':esc(p.mg))+'</span><span class="t">'+esc(p.name)+'<small>'+esc(p.note||'')+'</small></span><span class="w">'+(i===index?'now':i===index+1&&next?'from '+dShort(due):i<index?'done':'')+'</span></div>').join('');
+ return '<h1 class="h1">Plan</h1>'+
+ CARD(KICK('Now')+'<div style="display:flex;align-items:baseline;gap:10px"><div class="bign" style="font-size:44px">'+esc(step.name)+'</div><p class="p m">'+esc(mg)+' mg</p></div><div class="track"><i style="width:'+(frac*100).toFixed(1)+'%"></i></div>'+
+  '<p class="p m">Day '+(inStep+1)+' of at least '+need+'. Guide: about '+st().limP+' puffs a session, a guide and not a limit.</p>'+
+  (next?'<p class="p" style="margin-top:10px">'+(index===0?'First step down':'Next step')+': '+dLong(due)+' at the earliest, and only when you\'re ready.</p>':'<p class="p" style="margin-top:10px">This is the last step.</p>'))+
+ (next?CARD(KICK('Ready to step down?')+'<p class="p" style="margin-bottom:6px">'+(todo?'Not yet. '+todo+(todo===1?' check':' checks')+' to go.':'All checks read Ready.')+'</p>'+
+  r.rules.map(x=>'<div class="rule '+RULE_CLS[x.status]+'">'+RULE_ICON[x.status]+'<div><b>'+RULE_WORD[x.status]+'</b>'+esc(x.text)+'</div></div>').join('')+ROW('Why these checks?','','whyChecks',' style="border-top:1px solid var(--line);margin-top:2px"')):'')+
+ '<div class="btnrow">'+(next?BS('Postpone a week','postpone'):'')+(index>0?BS('Step back','stepBack'):'')+'</div>'+
+ CARD(KICK('The steps')+'<div class="steps">'+steps+'</div>'+ROW('Adjust the steps','','adjustSteps',' style="border-top:1px solid var(--line);margin-top:6px"'))+
+ CARD(KICK('My if-then plans')+S.core.plans.map(p=>'<p class="plan-if"><b>If</b> '+esc(p.trigger?p.trigger.toLowerCase():'it')+', <b>then</b> '+esc(p.text)+'</p>').join('')+
+  (S.core.plans.length?'':'<p class="p m">One sentence each, for the moments that catch you out. Up to 3.</p>')+
+  (S.core.plans.length<C.RULES.maxPlans?ROW('Add a plan',S.core.plans.length+' of '+C.RULES.maxPlans,'planAdd',' style="border-top:1px solid var(--line)"'):ROW('Edit plans','3 of 3','planEdit',' style="border-top:1px solid var(--line)"')))+
+ CARD(ROW('Nights out checklist','','nightsOut')+ROW('Stopping the vape, later','','stopVape'))+
+ (next?'<div class="sticky">'+(todo?BS('I\'m ready now','advance',' id="readyNow"'):BP('I\'m ready now','advance',' id="readyNow"'))+'</div>':'')}
+const WHY_CHECKS='<ul><li><b>12 weeks without a cigarette first.</b> Switching from cigarettes is the big change. No step down until then.</li><li><b>Then 20, 10 or 12, 6, 3 (can be skipped), 0 mg.</b> Each drop is noticeable but manageable.</li><li><b>At least 3 to 4 weeks per step, and only when you\'re ready.</b> The checks use your check-ins: urges, confidence, stressful days, and whether you puff more after a drop.</li><li><b>Amber never passes.</b> "Too early to tell" means not enough check-ins yet.</li><li><b>Stepping down early is your call.</b> Waiting usually makes it easier. Stepping back has no penalty.</li></ul>';
 function phaseSheet(id){const p=S.core.plan.steps.find(x=>x.id===id);if(!p)return;
  openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">At least this many days<input type="number" id="phW" inputmode="numeric" min="0" max="365" value="'+esc(p.minDays)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" class="prose" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
 
@@ -1806,7 +1813,20 @@ const ACT={
  slipDone:b=>{if(b.dataset.save){const x=all('x').find(i=>i.id===slipId);if(x){x.next=$('#slipNext').value.trim().slice(0,140);save([mk(x.t)])}}closeSheet();render();toast('Your next session is just a normal session.')},
  delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();if($('#sheetbg').classList.contains('open'))ACT.listSlips();toast('Cigarette removed.',0,undoDel('x',x))}},
  postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
- advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;confirmSheet('Move on now?',(r.ok?'All the readiness checks are green. ':'Not all readiness checks are green yet: '+r.failing.map(f=>esc(f.text)).join(' ')+' ')+'The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step')},
+ advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;
+  if(r.ok)confirmSheet('Move on now?','All the readiness checks are green. The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step');
+  else openSheet('<h2>Not ready yet</h2><p>These checks aren\'t there yet:</p><div class="plancard">'+r.failing.map(f=>esc(f.text)).join('<br>')+'</div><p style="margin-top:12px">Stepping down early is your call. Waiting usually makes it easier.</p><div class="row2">'+BS('Step down anyway','advanceGo')+BP('Wait','closeSheet')+'</div>')},
+ stepBack:()=>confirmSheet('Step back?','Go back to the previous strength for now. No penalty: many people need one or two goes at a step.','stepBackGo','Step back'),
+ stepBackGo:()=>{const u=undoCore(),e=C.applyStepBack(S,Date.now());closeSheet();if(!e)return;save(['core']);render();toast('Back to '+C.current(S).step.name+'. Take the time you need.',0,u)},
+ whyChecks:()=>openSheet('<h2>Why these checks?</h2>'+WHY_CHECKS+BS('Close','closeSheet',' style="margin-top:10px"')),
+ adjustSteps:()=>{const pl=S.core.plan.steps;openSheet('<h2>Adjust the steps</h2><p>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</p><div class="list mt-2">'+pl.map(p=>'<div class="li"><div class="grow"><b>'+esc(p.name)+'</b> <span class="mut sm">'+esc(p.mg)+' mg · at least '+esc(p.minDays)+' days</span></div><button class="btn sm ghost" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button></div>').join('')+'</div><div class="row2">'+BS('Add a step','addPhase')+BS('Reset to default','resetPlan')+'</div>'+BS('Done','closeSheet',' style="margin-top:10px"'))},
+ planAdd:()=>openSheet('<h2>Add an if-then plan</h2><p>When it happens:</p><div class="chips" id="plTrig">'+C.TRIGGERS.map((t,i)=>CHIP(t,'plTrig',i===0)).join('')+'</div><p style="margin-top:12px">Then I\'ll...</p><input class="field" id="plText" maxlength="200" placeholder="e.g. take the vape outside and drink a glass of water first">'+BP('Save','planSave')),
+ plTrig:b=>pickOne(b),
+ planSave:()=>{const t=$('#plTrig [aria-pressed=true]'),text=$('#plText').value.trim();if(!text){toast('Write what you\'ll do first.');return}const p=C.addPlan(S,Date.now(),{trigger:t?t.textContent:'',text});if(p){save(['core']);closeSheet();render();toast('Plan saved.',0,()=>{S.core.plans=S.core.plans.filter(x=>x.id!==p.id);save(['core']);render()})}},
+ planEdit:()=>openSheet('<h2>My if-then plans</h2><div class="list mt-2">'+S.core.plans.map(p=>'<div class="li"><div class="grow"><b>'+esc(p.trigger||'Any time')+'</b><div class="xs mut">'+esc(p.text)+'</div></div><button class="btn sm ghost" data-act="planDel" data-id="'+esc(p.id)+'">Remove</button></div>').join('')+'</div>'+BS('Done','closeSheet',' style="margin-top:10px"')),
+ planDel:b=>{const p=S.core.plans.find(x=>x.id===b.dataset.id);if(!p)return;S.core.plans=S.core.plans.filter(x=>x!==p);save(['core']);render();ACT.planEdit();toast('Plan removed.',0,()=>{S.core.plans.push(p);save(['core']);render()})},
+ nightsOut:()=>openSheet('<h2>Nights out checklist</h2><ul class="checklist"><li>Vape charged. Cold drains the battery, so keep it in an inside pocket.</li><li>Spare pod.</li><li>Ready answer: "No thanks, I\'ve stopped."</li><li>Decided before the first drink: no cigarettes tonight.</li><li>No cigarettes or lighter in my pockets or bag.</li><li>Know where the smokers will be.</li><li>Leaving early is fine.</li></ul>'+BS('Close','closeSheet',' style="margin-top:10px"')),
+ stopVape:()=>{const mg=C.current(S).step.mg;openSheet('<h2>Stopping the vape, later</h2><ul class="checklist"><li>Two ways from here: stretch the gaps over about 12 weeks, or stop in one go. Your call.</li><li>Or ask at the Apotheke about nicotine gum, lozenges or mouth spray to bridge the last weeks. They\'re stepped down too.</li>'+(mg>0?'<li>If you stop from a nicotine strength, expect 1 to 4 weeks of hunger, short temper and poor sleep. That\'s withdrawal, not your life getting worse.</li>':'<li>No nicotine left to miss. What\'s left is habit: the hand, the throat hit, the routine. That fades with each day you don\'t do it.</li>')+'</ul>'+BS('Close','closeSheet',' style="margin-top:10px"'))},
  advanceGo:()=>{const u=undoCore(),e=C.applyStepDown(S,Date.now());closeSheet();if(!e)return;save(['core']);render();toast(C.current(S).step.name+' started. '+e.mg+' mg. The first week is usually the hardest.',0,u)},
  toggleEdit:()=>{editingPhases=!editingPhases;render()},
  editPhase:b=>phaseSheet(b.dataset.id),
