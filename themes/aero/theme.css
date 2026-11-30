@@ -4,18 +4,17 @@
    scene are in theme.js. Performance rule from the phone test: backdrop blur only on Today's console and the tab
    bar, and nothing that moves sits under them. */
 
-/* ---- scene layers (see theme.js) */
+/* ---- scene layers (see theme.js): the photo, the light-mode aurora, the small orbs */
 :root[data-theme="aero"] #scene>*,:root[data-theme="aero"] #scene .layer>svg{position:absolute;inset:0;width:100%;height:100%}
-:root[data-theme="aero"] #scene .layer.aurora{inset:0 0 auto 0;overflow:visible;will-change:transform}
+:root[data-theme="aero"] #scene .photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+:root[data-theme="aero"] #scene .layer.aurora{inset:0 0 auto 0;overflow:visible;will-change:transform;mix-blend-mode:screen}
 :root[data-theme="aero"][data-motion="full"] #scene .aurora{animation:aur 22s ease-in-out infinite alternate}
 @keyframes aur{from{transform:translateX(-12px)}to{transform:translateX(12px)}}
 :root[data-theme="aero"].sheet-open #scene *{animation-play-state:paused!important}
 
 /* ---- sheets, toast, banner */
-:root[data-theme="aero"] .banner,:root[data-theme="aero"] .toast{background:rgba(240,255,250,.96);color:#06343a;border-color:#fff}
-:root[data-theme="aero"] .sheet{background:rgba(240,255,250,.98);color:#06343a;border-radius:30px 30px 0 0;padding:10px 16px calc(18px + var(--safe-bottom));box-shadow:inset 0 1px 0 #fff,0 -10px 40px rgba(0,30,30,.35)}
 :root[data-theme="aero"] .sheet h2{font-size:22px;font-weight:700;margin:0 4px 10px}
-:root[data-theme="aero"] .grab{background:rgba(0,70,70,.25);margin:0 auto 14px}
+:root[data-theme="aero"] .grab{background:var(--hair);margin:0 auto 12px}
 :root[data-theme="aero"] .toast-undo{color:#2f6b00;text-decoration:underline;text-underline-offset:3px}
 
 /* ---- buttons */
@@ -23,9 +22,6 @@
 :root[data-theme="aero"] .btn.quiet{background:linear-gradient(#fff,#e8fff8);border:1.5px solid #fff;color:#06343a;box-shadow:0 2px 6px rgba(0,60,60,.2)}
 :root[data-theme="aero"] .btnp{background:none;color:#0f3300;font-weight:700;font-size:18px;border-radius:28px}
 :root[data-theme="aero"] .btns{background:none;border:0;font-weight:700;border-radius:26px;color:#06343a}
-:root[data-theme="aero"] .cslide{background:none;border:0;margin:4px 0 0}
-:root[data-theme="aero"] .cslide .slab{color:#e8fff6;font-size:17px}
-:root[data-theme="aero"] .cslide .knob{background:none;color:#123800}
 
 /* ---- content inside panels and sheets */
 :root[data-theme="aero"] .card{border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(0,40,40,.25)}
@@ -44,3 +40,10 @@
 :root[data-theme="aero"] .callrow .cbtn{background:radial-gradient(circle at 40% 30%,#f4ffbe,#9be82a 55%,#4fae16);color:#123800;box-shadow:inset 0 0 0 1.5px #fff,0 2px 6px rgba(0,60,30,.35)}
 :root[data-theme="aero"] .track{height:14px;border-radius:7px;background:rgba(0,70,70,.1);box-shadow:inset 0 1px 3px rgba(0,60,60,.3)}
 :root[data-theme="aero"] .track i{border-radius:7px;background:linear-gradient(#e9ff9a,#7fd12a 50%,#3f9a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+
+/* ---- toast and banner follow the scheme */
+:root[data-theme="aero"] .banner,:root[data-theme="aero"] .toast{background:rgba(248,255,253,.97);color:#082c44;border-color:#fff}
+:root[data-theme="aero"][data-scheme="dark"] .banner,:root[data-theme="aero"][data-scheme="dark"] .toast{background:rgba(10,42,58,.97);color:#eafff8;border-color:rgba(150,255,225,.45)}
+:root[data-theme="aero"][data-scheme="dark"] .toast-undo{color:#d6ff7a}
+:root[data-theme="aero"][data-scheme="dark"] .kicker{color:var(--ink-soft)}
+:root[data-theme="aero"][data-scheme="dark"] .bign{color:#c8ff6a}

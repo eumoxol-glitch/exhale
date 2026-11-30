@@ -23,7 +23,8 @@ import kotlin.math.sin
  *
  * The Frutiger Aero liquid bubble (the app's only look): a glass drop whose liquid level drops one step
  * per puff, under a fixed milky disc that carries the number (design: design/round2/today.html,
- * liquidBubble()). Colours come from the palette the page sends (see BubblePalette).
+ * liquidBubble()). Colours come from the palette the page sends (see BubblePalette); when the page is in
+ * its dark scheme (Aero night, round 5) the glass is darker with a cyan glow and the disc is dimmer.
  * Only gradients, paths and text: it runs on a hardware layer (about 4x cheaper per frame than the old
  * software layer on the owner's phone). With Android's animations off it snaps instead of animating.
  */
@@ -221,10 +222,15 @@ class BubbleView(ctx: Context) : View(ctx) {
         val (sx, sy) = bounce(st)
         c.save()
         c.scale(sx, sy, cx, cy)
+        val night = pal.night                             // Aero night (the page is dark): dark glass, cyan glow
         fill.shader = null
-        fill.color = 0x40003030
+        if (night) {
+            ring.shader = null; ring.strokeWidth = 7f * u; ring.color = 0x2E6EFFC8
+            c.drawCircle(cx, cy, r + 2f * u, ring)
+        }
+        fill.color = if (night) 0x66000000 else 0x40003030
         c.drawCircle(cx, cy + 3f * u, r, fill)
-        fill.color = 0x59E9FFF6
+        fill.color = if (night) 0x8C0C2A3C.toInt() else 0x59E9FFF6
         c.drawCircle(cx, cy, r, fill)
 
         // liquid: level = puffs left / guide; slosh after a puff
@@ -286,7 +292,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         c.save(); c.rotate(-40f, cx + r * .5f, cy + r * .5f)
         oval.set(cx + r * .5f - r * .12f, cy + r * .5f - r * .07f, cx + r * .5f + r * .12f, cy + r * .5f + r * .07f); c.drawOval(oval, fill)
         c.restore()
-        ring.strokeWidth = 1.4f * u; ring.color = 0xF2FFFFFF.toInt()
+        ring.strokeWidth = 1.4f * u; ring.color = if (night) 0xD9B4FFEE.toInt() else 0xF2FFFFFF.toInt()
         c.drawCircle(cx, cy, r, ring)
         ring.strokeWidth = 1f; ring.color = 0x59063C3C
         c.drawCircle(cx, cy, r + 1f * u, ring)
@@ -297,7 +303,11 @@ class BubbleView(ctx: Context) : View(ctx) {
             c.drawCircle(cx, cy, r + 3f * u, ring)
         }
         // fixed milky disc with the number, readable at full, half and empty
-        fill.color = if (st.holding) 0xF5EAFFD8.toInt() else 0xF5F6FFFB.toInt()
+        fill.color = when {
+            st.holding -> if (night) 0xD9DDF2CC.toInt() else 0xF5EAFFD8.toInt()
+            night -> 0xD9E6F5F0.toInt()                   // about 15% less glare at night
+            else -> 0xF5F6FFFB.toInt()
+        }
         c.drawCircle(cx, cy, r * .5f, fill)
         ring.strokeWidth = 1.2f * u; ring.color = 0xFFFFFFFF.toInt()
         c.drawCircle(cx, cy, r * .5f, ring)

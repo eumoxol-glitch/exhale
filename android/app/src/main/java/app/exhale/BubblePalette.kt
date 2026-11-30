@@ -14,7 +14,7 @@ import org.json.JSONObject
  */
 data class BubblePalette(
     val theme: String,
-    val night: Boolean = false, // the page's scheme is dark (Aero night); BubbleView gets a night palette with round 5
+    val night: Boolean = false, // the page is in its dark scheme (Aero night): BubbleView draws its night variant
     val calm: Int,       // --calm: rim while plenty of puffs are left, "drawing" label
     val accent: Int,     // --accent: rim when 20% or less is left; notification tint
     val alert: Int,      // --alert: rim at the limit
@@ -57,7 +57,7 @@ data class BubblePalette(
             shadow = 0x40003030.toInt(),
             trash = 0xCC0F4C6E.toInt(),
             trashHot = 0xEEE0533D.toInt(),
-            bg = 0xFF063A46.toInt(),
+            bg = 0xFF218CD5.toInt(),
         )
 
         /** Never throws: bad JSON gives DEFAULT, a bad colour gives that colour's default. */

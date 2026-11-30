@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF063A46</color>
+    <color name="bg">#FF218CD5</color>
     <style name="Theme.Exhale" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <!-- The app draws edge to edge: the page pads itself using the bar sizes MainActivity passes it. -->

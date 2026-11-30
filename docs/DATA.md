@@ -66,7 +66,8 @@ shape: `core.set`, `core.plan.phases` (week-based), `core.prods` and month lists
 | `limP`, `limM` | 12, 10 | session soft guide: puffs, minutes (advisory, never a cap) |
 | `vib`, `snd`, `sosHaptics` | true | feedback |
 | `popMode` | `auto` | web pop-out counter style |
-| `scheme` | `auto` | light or dark: `auto` follows the phone (Android night mode, or `prefers-color-scheme` on the web); `light` / `dark` fix it. Applied before the first paint as `data-scheme` on `<html>`. No setting row yet: the dark palette comes with the round 5 skin |
+| `scheme` | `auto` | appearance: `auto` = dark from sunset to sunrise at `place` (sun times worked out on the phone, `ExhaleSun` in `<head>`), `light` / `dark` fixed. Settings > Appearance. Applied before the first paint as `data-scheme` on `<html>`; re-checked at the next sunrise or sunset and on every return to the app |
+| `place` | `null` | where the sun times are for: `null` = the time zone's own city (`ExhaleSun.ZONES`, e.g. Europe/Berlin is Berlin; unknown zones use the UTC offset); else `{name, lat, lon}` from the bundled city list, or "My location" (coarse Android location or the browser's, rounded to 0.1°, asked only when the user taps it). Never leaves the phone except in a backup |
 | `motion` | `auto` | `auto` follows the phone; `reduce` = the app's "Less motion" |
 | `poison` | `bonn` | poison centre shown in Guide > Urgent help (ids in `POISON_CENTRES`) |
 | `cur` | first liquid | liquid in use |

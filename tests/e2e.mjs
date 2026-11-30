@@ -17,7 +17,7 @@ if (!pw) { console.log('SKIPPED: playwright-core not found. Set PLAYWRIGHT_CORE.
 
 // Serve the repo over HTTP like the real app (fonts need it: file:// blocks font loads).
 const root = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.webp': 'image/webp' };
 const server = createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   if (!f.startsWith(root) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
@@ -359,14 +359,16 @@ await check('look: Aero only, before the first paint, whatever look was saved; n
     });
   } });
   await p.reload();
-  assert.deepEqual(await p.evaluate(() => window.__first), { theme: 'aero', sheet: true, bg: 'rgb(6, 58, 70)', js: true });
+  const f = await p.evaluate(() => window.__first);
+  assert.ok(['rgb(33, 140, 213)', 'rgb(6, 12, 34)'].includes(f.bg), 'day or night sky: ' + f.bg); delete f.bg;
+  assert.deepEqual(f, { theme: 'aero', sheet: true, js: true });
   assert.ok(!('theme' in (await store(p)).core.set), 'saved candy dropped');
-  await p.waitForSelector('#scene .aurora', { state: 'attached' });
+  await p.waitForSelector('#scene .photo img', { state: 'attached' });
   await p.waitForSelector('main .skin svg', { state: 'attached' });
   assert.equal(await p.locator('script[src*="candy"], link[href*="candy"]').count(), 0);
   await menu(p, 'settings');
   assert.equal(await p.locator('[data-act=theme], #sTh').count(), 0, 'no look picker');
-  assert.ok(await p.isVisible('[data-act=motionSheet]'), 'Motion stays');
+  assert.ok(await p.isVisible('[data-act=motionFlip]'), 'Less motion stays');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -379,8 +381,9 @@ await check('motion: phone setting, Android animations off and the app setting a
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   await p.waitForFunction(() => document.documentElement.dataset.motion === 'full');
   await menu(p, 'settings');
-  await p.click('[data-act=motionSheet]');
-  await p.click('[data-act=motion][data-v=reduce]');
+  assert.equal(await p.getAttribute('[data-act=motionFlip]', 'aria-checked'), 'false');
+  await p.click('[data-act=motionFlip]');
+  assert.equal(await p.getAttribute('[data-act=motionFlip]', 'aria-checked'), 'true');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'reduce');
   await p.reload();
   assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'reduce', 'kept, and set before first paint');
@@ -391,34 +394,80 @@ await check('motion: phone setting, Android animations off and the app setting a
   assert.equal(await q.evaluate(() => document.documentElement.dataset.motion), 'reduce');
   await q.waitForFunction(() => !!window.__pal);
   assert.equal(await q.evaluate(() => window.__pal.theme), 'aero');
-  assert.equal(await q.evaluate(() => window.__pal.colors.bg), '#FF063A46', 'bubble gets the Aero colours');
-  assert.equal(await q.locator('#scene .aurora').count() > 0 && await q.evaluate(() => getComputedStyle(document.querySelector('#scene .aurora')).animationName), 'none', 'scene still under reduced motion');
+  assert.equal(await q.evaluate(() => window.__pal.colors.bg), await q.evaluate(() => document.documentElement.dataset.scheme === 'dark' ? '#FF060C22' : '#FF218CD5'), 'bubble gets the Aero colours');
+  assert.ok(await q.evaluate(() => [...document.querySelectorAll('#scene .aurora, .slide6 .win')].every(e => getComputedStyle(e).animationName === 'none')), 'nothing moves under reduced motion');
   assert.deepEqual(q.errs, []);
   await q.context().close();
 });
 
-await check('scheme: follows the phone before the first paint, a saved choice wins, Android night mode, bubble told', async () => {
+await check('appearance: Auto by sunrise and sunset at the time zone\'s city before the first paint; Light/Dark win; place; bubble told', async () => {
   const first = () => window.__first;
   const init = () => document.addEventListener('DOMContentLoaded', () => { window.__first = document.documentElement.dataset.scheme; });
-  const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'dark' });
-  const p = await ctx.newPage(); await p.addInitScript(init); await p.goto(url);
-  assert.equal(await p.evaluate(first), 'dark');
-  await p.emulateMedia({ colorScheme: 'light' });
-  await p.waitForFunction(() => document.documentElement.dataset.scheme === 'light');
-  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('exhale.v1')); s.core.set.scheme = 'light'; localStorage.setItem('exhale.v1', JSON.stringify(s)); });
-  await p.emulateMedia({ colorScheme: 'dark' });
+  // Berlin, 21 Dec 2026: sunrise about 08:15, sunset about 15:54 local time
+  const at = async (iso, tz = 'Europe/Berlin') => {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', timezoneId: tz });
+    const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.clock.install({ time: new Date(iso) }); await p.addInitScript(init); await p.goto(url);
+    return p;
+  };
+  let p = await at('2026-12-21T12:00:00+01:00');
+  assert.equal(await p.evaluate(first), 'light', 'noon in Berlin');
+  await p.context().close();
+  p = await at('2026-12-21T17:00:00+01:00');
+  assert.equal(await p.evaluate(first), 'dark', 'after sunset in Berlin');
+  // the timer switches at sunrise
+  await p.clock.setFixedTime(new Date('2026-12-22T08:20:00+01:00'));
+  await p.evaluate(() => window.exhaleScheme());
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.scheme), 'light');
+  // Settings: the switch times for today and the place
+  await menu(p, 'settings');
+  assert.match(await p.textContent('#sunLine'), /Auto: light from 08:1\d, dark from 15:5\d today in Berlin\./);
+  // a fixed choice wins over the sun, kept before the first paint
+  await p.click('[data-act=scheme][data-v=dark]');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.scheme), 'dark');
   await p.reload();
-  assert.equal(await p.evaluate(first), 'light', 'saved choice wins over the phone');
-  await ctx.close();
-  const q = await page({ fn: () => { window.__night = true; window.ExhaleNative = { insets: () => '{"t":0,"r":0,"b":0,"l":0}', barIcons: () => {}, theme: j => { window.__pal = JSON.parse(j); },
-    canOverlay: () => true, version: () => 'test', saveFile: () => true, session: () => {}, takeQueue: () => '[]', nightMode: () => window.__night };
-    document.addEventListener('DOMContentLoaded', () => { window.__first = document.documentElement.dataset.scheme; }); } });
-  assert.equal(await q.evaluate(first), 'dark', 'Android night mode');
-  await q.waitForFunction(() => window.__pal && window.__pal.scheme === 'dark');
-  await q.evaluate(() => { window.__night = false; window.exhaleScheme(); });
-  assert.equal(await q.evaluate(() => [document.documentElement.dataset.scheme, window.__pal.scheme].join()), 'light,light');
+  assert.equal(await p.evaluate(first), 'dark');
+  assert.equal((await store(p)).core.set.scheme, 'dark');
+  // another place
+  await menu(p, 'settings');
+  await p.click('[data-act=scheme][data-v=auto]');
+  await p.click('[data-act=placeSheet]');
+  await p.fill('#plQ', 'köln');
+  assert.deepEqual(await p.$$eval('#plList .gr', bs => bs.map(b => b.textContent)), ['Köln']);
+  await p.click('#plList [data-act=placePick]');
+  assert.deepEqual((await store(p)).core.set.place, { name: 'Köln', lat: 50.94, lon: 6.96 });
+  await p.click('[data-act=placeSheet]');
+  await p.click('#sheet [data-act=placeZone]');
+  assert.equal((await store(p)).core.set.place, null);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+  // London's own zone, at 16:30 in December: after sunset (15:53)
+  p = await at('2026-12-21T16:30:00Z', 'Europe/London');
+  assert.equal(await p.evaluate(first), 'dark');
+  await p.context().close();
+  // Android: the bubble is told the scheme, and "Use my location" answers through exhaleLocation (coarse, rounded)
+  const q = await page({ fn: () => { window.ExhaleNative = { insets: () => '{"t":0,"r":0,"b":0,"l":0}', barIcons: () => {}, theme: j => { window.__pal = JSON.parse(j); },
+    canOverlay: () => true, version: () => 'test', saveFile: () => true, session: () => {}, takeQueue: () => '[]', requestLocation: () => { setTimeout(() => window.exhaleLocation(50.7374, 7.0982), 10); } }; } });
+  await q.waitForFunction(() => !!window.__pal);
+  assert.equal(await q.evaluate(() => window.__pal.scheme), await q.evaluate(() => document.documentElement.dataset.scheme));
+  await menu(q, 'settings');
+  await q.click('[data-act=scheme][data-v=dark]');
+  await q.waitForFunction(() => window.__pal.scheme === 'dark');
+  await q.click('[data-act=placeSheet]');
+  await q.click('#sheet [data-act=placeLoc]');
+  await q.waitForFunction(() => JSON.parse(localStorage.getItem('exhale.v1')).core.set.place);
+  assert.deepEqual((await store(q)).core.set.place, { name: 'My location', lat: 50.7, lon: 7.1 });
   assert.deepEqual(q.errs, []);
   await q.context().close();
+});
+
+await check('about: image credits and licences', async () => {
+  const p = await page();
+  await menu(p, 'settings');
+  await p.click('[data-act=aboutSheet]');
+  assert.match(await p.textContent('#sheet'), /Poly Haven[\s\S]*CC0[\s\S]*Hind[\s\S]*Open Font License/);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
 });
 
 await check('help: urgent numbers first, 112, 116 117 and the chosen poison centre as tel: links; back returns', async () => {

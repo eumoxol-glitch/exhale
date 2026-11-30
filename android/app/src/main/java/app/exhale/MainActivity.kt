@@ -7,6 +7,8 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.location.Location
+import android.location.LocationManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -40,6 +42,7 @@ class MainActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         private const val REQ_FILE = 11
         private const val REQ_NOTIF = 12
+        private const val REQ_LOC = 13
         const val ACT_SOS = "app.exhale.SOS"
         const val ACT_START = "app.exhale.START"
     }
@@ -272,6 +275,47 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * "Use my location" for sunrise and sunset: coarse location only, asked only now, sent to the page rounded to
+     * 0.1° (about 10 km) through window.exhaleLocation(lat, lon), or exhaleLocation(null) if it isn't available.
+     */
+    fun requestLocation() {
+        runOnUiThread {
+            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOC)
+            } else readLocation()
+        }
+    }
+
+    @Suppress("MissingPermission")
+    private fun readLocation() {
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        val known = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER, LocationManager.GPS_PROVIDER)
+            .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }
+            .maxByOrNull { it.time }
+        if (known != null) { sendLocation(known); return }
+        if (Build.VERSION.SDK_INT >= 30 && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            try {
+                lm.getCurrentLocation(LocationManager.NETWORK_PROVIDER, null, mainExecutor) { sendLocation(it) }
+                return
+            } catch (e: Exception) {
+            }
+        }
+        sendLocation(null)
+    }
+
+    private fun sendLocation(l: Location?) {
+        val js = if (l == null) "null" else "%.1f,%.1f".format(java.util.Locale.ROOT, l.latitude, l.longitude)
+        if (::web.isInitialized) web.evaluateJavascript("window.exhaleLocation&&window.exhaleLocation($js)", null)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_LOC) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) readLocation() else sendLocation(null)
+        }
+    }
+
     private fun askPermissions() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -378,7 +422,11 @@ class Bridge(private val a: MainActivity) {
         a.onThemeChanged()
     }
 
-    /** True when the phone is in dark mode (night mode). The page's "Auto" scheme follows it. */
+    /** Coarse location for sunrise and sunset, only when the user asks; the answer comes to window.exhaleLocation. */
+    @JavascriptInterface
+    fun requestLocation() = a.requestLocation()
+
+    /** True when the phone is in dark mode. Not used for Auto any more (Auto follows sunrise and sunset). */
     @JavascriptInterface
     fun nightMode(): Boolean =
         (a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

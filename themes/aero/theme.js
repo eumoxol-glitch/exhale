@@ -115,79 +115,41 @@
   }
 
 
-  /* ---------------- scene ---------------- */
-  const hill = (x, w, gy) => { const u = x / w; return gy + Math.sin(u * Math.PI * 1.1 + .2) * -16 + Math.sin(u * 9) * 2.5; };
-  function hillPath(w, h, gy, shine) {
-    let d = `M0,${h}`;
-    for (let i = 0; i <= 40; i++) { const x = i / 40 * w; d += `L${x.toFixed(1)},${hill(x, w, gy).toFixed(1)}`; }
-    if (shine) { let e = ''; for (let i = 40; i >= 0; i--) { const x = i / 40 * w; e += `L${x.toFixed(1)},${(hill(x, w, gy) + 12).toFixed(1)}`; } return `M0,${hill(0, w, gy)}` + d.slice(d.indexOf('L')) + e + 'Z'; }
-    return d + `L${w},${h}Z`;
-  }
+  /* ---------------- scene (round 5) ----------------
+     One static photo per screen: img/day.webp or img/night.webp on Today and the session, the pre-blurred "-soft"
+     copy behind pages. Light mode adds a faint lime aurora (one SVG layer, transform only, in the sky above the
+     blurred panel); night has none (Adam: a starry sky). Small static orbs on Today and the session. */
+  const dark = () => document.documentElement.dataset.scheme === 'dark';
   function smallOrb(cx, cy, r) {
     const a = id('so');
     return `<defs><radialGradient id="${a}" cx=".5" cy=".6" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".85" stop-color="#d8fff0" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></radialGradient></defs>
   <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${a})" stroke="#fff" stroke-opacity=".8" stroke-width=".8"/><ellipse cx="${cx - r * .3}" cy="${cy - r * .42}" rx="${r * .42}" ry="${r * .22}" transform="rotate(-25 ${cx - r * .3} ${cy - r * .42})" fill="#fff" opacity=".85"/><circle cx="${cx + r * .45}" cy="${cy + r * .45}" r="${r * .1}" fill="#fff" opacity=".8"/>`;
   }
-  /* Where the grass starts and what sits on it, from the layout of the screen on show (#app[data-scr]). */
-  function layout(app, w, h) {
-    const scr = app.dataset.scr || 'page', top = sel => { const e = app.querySelector(sel); return e ? e.getBoundingClientRect() : null; };
-    const hd = top('.hdr'), hb = hd ? hd.bottom : 68, hm = hd ? (hd.top + hd.bottom) / 2 : 34; // decorative orbs keep clear of the header buttons
-    if (scr === 'today') {
-      const con = top('.console'), sv = top('.hero .saved'), ct = con ? con.top : h * .58, hb = sv ? sv.bottom : ct - 120;
-      const gy = Math.max(Math.min(ct - 77, ct - 30), Math.min(hb + 40, ct - 30)), few = !!app.querySelector('.prompt');
-      return { scr, gy, water: gy + 110, daisies: few ? [[.1, 0], [.9, 3]] : [[.1, 0], [.26, 2], [.72, 0], [.9, 3]], orbs: [[w * .856, hb + 28, 10]].concat(few ? [] : [[w * .097, Math.min(gy - 40, hb + 182), 7]]) };
-    }
-    if (scr === 'session') { const o = top('.ofline'), gy = (o ? o.bottom : h * .52) + 22; return { scr, gy, water: gy + 90, daisies: [[.08, 0], [.93, 2]], orbs: [[w * .876, hb + 22, 9]] }; }
-    if (scr === 'vape') { const c = top('.vwrap'), gy = (c ? c.top : 76) + 74; return { scr, gy, water: gy + 100, daisies: [[.12, 0], [.84, 2]], orbs: [[w * .73, hm, 8]] }; }
-    const p = top('.panel'), gy = (p ? p.top : 128) - 10;
-    return { scr, gy, water: h + 50, daisies: [[.84, 0]], orbs: [[w * .73, hm, 8]] };
+  function layout(app) {
+    const scr = app.dataset.scr || 'page', full = scr === 'today' || scr === 'session', hd = app.querySelector('.hdr'), hb = hd ? hd.getBoundingClientRect().bottom : 68;
+    return { scr, full, hb, key: scr + ':' + (dark() ? 'd' : 'l') + ':' + innerWidth + 'x' + innerHeight };
   }
   let S = null;
   function build(el, env) {
-    const w = innerWidth, h = innerHeight, L = layout(env.app || document.body, w, h), gy = L.gy;
-    const sky = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>
-   <linearGradient id="aesky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#022a3a"/><stop offset="${(gy * .42 / h).toFixed(3)}" stop-color="#05515e"/><stop offset="${(gy * .8 / h).toFixed(3)}" stop-color="#0d8a7c"/><stop offset="${Math.min(1, gy / h).toFixed(3)}" stop-color="#7fd99a"/></linearGradient>
-   <radialGradient id="aesun" cx=".84" cy=".06" r=".5"><stop offset="0" stop-color="#fbffd8" stop-opacity=".9"/><stop offset=".25" stop-color="#e6ff8a" stop-opacity=".4"/><stop offset="1" stop-color="#e6ff8a" stop-opacity="0"/></radialGradient></defs>
-   <rect width="${w}" height="${h}" fill="url(#aesky)"/><rect width="${w}" height="${Math.max(gy * 1.3, 200)}" fill="url(#aesun)"/>
-   ${L.orbs.map(([x, y, r]) => smallOrb(x, y, r)).join('')}</svg>`;
-    const ah = Math.max(gy * .9, 110);
-    const aurora = `<div class="layer aurora" style="height:${ah.toFixed(0)}px"><svg viewBox="0 0 ${w} ${ah}" preserveAspectRatio="none" style="overflow:visible"><defs>
+    const w = innerWidth, h = innerHeight, L = layout(env.app || document.body), D = dark();
+    const photo = `<div class="layer photo"><img alt="" src="img/${D ? 'night' : 'day'}${L.full ? '' : '-soft'}.webp" decoding="async"></div>`;
+    const ah = Math.min(300, h * .36);
+    const aurora = D ? '' : `<div class="layer aurora" style="height:${ah.toFixed(0)}px;opacity:.3"><svg viewBox="0 0 ${w} ${ah}" preserveAspectRatio="none" style="overflow:visible"><defs>
    <linearGradient id="aeau1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8ff3a" stop-opacity="0"/><stop offset=".55" stop-color="#c2ff2a" stop-opacity=".7"/><stop offset=".8" stop-color="#9dff6a" stop-opacity=".4"/><stop offset="1" stop-color="#3fe0c0" stop-opacity="0"/></linearGradient>
    <linearGradient id="aeau2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7affd0" stop-opacity="0"/><stop offset=".6" stop-color="#52ffc8" stop-opacity=".45"/><stop offset="1" stop-color="#52ffc8" stop-opacity="0"/></linearGradient>
    <filter id="aeb18" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="16"/></filter></defs>
    <path d="M${-w * .2},${ah * .04} C${w * .2},${ah * .36} ${w * .35},${ah * .06} ${w * .6},${ah * .26} S${w * 1.1},${ah * .14} ${w * 1.2},${ah * .44} L${w * 1.2},${ah * .8} C${w * .9},${ah * .58} ${w * .6},${ah * .84} ${w * .3},${ah * .62} S${-w * .1},${ah * .66} ${-w * .2},${ah * .54}Z" fill="url(#aeau1)" filter="url(#aeb18)"/>
    <path d="M${-w * .2},${ah * .36} C${w * .1},${ah * .22} ${w * .4},${ah * .54} ${w * .7},${ah * .36} S${w * 1.1},${ah * .44} ${w * 1.2},${ah * .26} L${w * 1.2},${ah * .66} C${w * .8},${ah * .8} ${w * .5},${ah * .66} ${w * .2},${ah * .84} S${-w * .1},${ah * .76} ${-w * .2},${ah * .8}Z" fill="url(#aeau2)" filter="url(#aeb18)"/></svg></div>`;
-    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    let blades = '';
-    for (let i = 0; i < 170; i++) {
-      const x = rnd() * w, yb = hill(x, w, gy) + 4 + rnd() * 10, hh = 9 + rnd() * 22, lean = (rnd() - .5) * 14;
-      blades += `<path d="M${(x - 1.6).toFixed(1)},${yb.toFixed(1)} Q${(x + lean * .4).toFixed(1)},${(yb - hh * .6).toFixed(1)} ${(x + lean).toFixed(1)},${(yb - hh).toFixed(1)} Q${(x + lean * .3 + 1).toFixed(1)},${(yb - hh * .5).toFixed(1)} ${(x + 1.6).toFixed(1)},${yb.toFixed(1)}Z" fill="${['#4fae16', '#7fd12a', '#3a9410', '#a6e83c'][i % 4]}"/>`;
-    }
-    let ds = '';
-    L.daisies.forEach(([fx, dy]) => {
-      const x = fx * w, y = hill(x, w, gy) - 4 + dy; let p = '';
-      for (let j = 0; j < 10; j++) p += `<ellipse cx="${x}" cy="${y - 6}" rx="2.4" ry="6" fill="#fff" transform="rotate(${j * 36} ${x} ${y})"/>`;
-      ds += `<g>${p}<circle cx="${x}" cy="${y}" r="3.2" fill="#ffd21a"/><circle cx="${x - .8}" cy="${y - .8}" r="1.2" fill="#fff6a0"/></g>`;
-    });
-    const wy = L.water;
-    let caus = ''; if (wy < h) for (let i = 0; i < 12; i++) { const y = wy + 20 + i * 26, x = (i * 67) % w; caus += `<path d="M${x - 60},${y} q30,-6 60,0 t60,0" stroke="#d9fff6" stroke-opacity=".45" stroke-width="1.4" fill="none"/>`; }
-    const ground = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>
-   <linearGradient id="aegr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be532"/><stop offset=".08" stop-color="#4fae16"/><stop offset=".3" stop-color="#1f6a0e"/></linearGradient>
-   <linearGradient id="aehs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-   <linearGradient id="aewa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe0d0"/><stop offset=".3" stop-color="#14a6b0"/><stop offset="1" stop-color="#05546e"/></linearGradient></defs>
-   <path d="${hillPath(w, h, gy)}" fill="url(#aegr)"/>
-   ${wy < h ? `<path d="M0,${wy} C${w * .3},${wy - 8} ${w * .7},${wy + 6} ${w},${wy - 4} L${w},${h} L0,${h}Z" fill="url(#aewa)"/><g opacity=".6">${caus}</g>` : ''}
-   <path d="${hillPath(w, h, gy, true)}" fill="url(#aehs)" opacity=".5"/>${blades}${ds}</svg>`;
-    el.innerHTML = sky + aurora + ground;
-    return L.scr + ':' + Math.round(gy) + ':' + w + 'x' + h + ':' + L.daisies.length;
+    const fx = L.full ? `<div class="layer"><svg viewBox="0 0 ${w} ${h}">${smallOrb(w * .856, L.hb + 30, 10)}${smallOrb(w * .097, L.hb + 184, 7)}${smallOrb(w * .905, L.hb + 262, 5)}</svg></div>` : '';
+    el.innerHTML = photo + aurora + fx;
+    return L.key;
   }
   function start(el, env) {
     S = { key: build(el, env), el, env };
-    // rebuild the static layers when the screen or its layout changes (tab, session start and end, prompt, resize)
-    S.redo = () => { clearTimeout(S.t); S.t = setTimeout(() => { if (!S) return; const app = env.app || document.body, w = innerWidth, h = innerHeight, L = layout(app, w, h);
-      if (L.scr + ':' + Math.round(L.gy) + ':' + w + 'x' + h + ':' + L.daisies.length !== S.key) S.key = build(el, env); }, 60); };
+    // rebuild when the screen kind, the scheme or the size changes (Today/session use the full photo, pages the soft one)
+    S.redo = () => { clearTimeout(S.t); S.t = setTimeout(() => { if (!S) return; const k = layout(env.app || document.body).key; if (k !== S.key) S.key = build(el, env); }, 30); };
     addEventListener('resize', S.redo);
-    S.mo = new MutationObserver(S.redo); S.mo.observe(document.getElementById('main'), { childList: true, subtree: true });
+    S.mo = new MutationObserver(S.redo); S.mo.observe(document.getElementById('main'), { childList: true });
   }
   function stop() { if (!S) return; clearTimeout(S.t); removeEventListener('resize', S.redo); S.mo.disconnect(); S = null; }
 
@@ -196,17 +158,19 @@
     sosOrb: w => dewOrb(w, w, true),
     bottle: l => bottle(flavourColour(l)),
     skins: {
-      orb: (w, h) => dewOrb(w, h, true),
-      start: (w, h) => gel(w, h, 30, LIME),
+      // night: about 15 to 20% less glare on the Start gel's highlight (UX review); the gel stays lime
+      // night: the milky centre stays bright behind the number; only the top highlight is dimmed (final round 5 notes)
+      orb: (w, h) => dark() ? dewOrb(w, h, true).replace('<stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/>', '<stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>') : dewOrb(w, h, true),
+      start: (w, h) => dark() ? gel(w, h, 30, LIME).replace(/(V[\d.]+C[^"]+Z" fill="url\(#[^)]+g\)" opacity=")\.75/, '$1.55').replace('stop-color="#f4ffbe"', 'stop-color="#dcf2a0"') : gel(w, h, 30, LIME),
       btnp: (w, h) => gel(w, h, h / 2, LIME),
       knob: (w, h) => gel(w, h, h / 2, LIME),
       slide: track,
-      sos: (w, h) => wglass(w, h, h / 2, '#a8f0ff'),
-      end: (w, h) => wglass(w, h, h / 2, '#d8fff0'),
+      sos: (w, h) => wglass(w, h, h / 2, dark() ? '#7fdcec' : '#a8f0ff'),
+      end: (w, h) => wglass(w, h, h / 2, dark() ? '#9fe6ef' : '#d8fff0'),
       sec: (w, h) => wglass(w, h, h / 2, '#e8fff8'),
       btns: (w, h) => wglass(w, h, h / 2, '#e8fff8'),
       sostone: (w, h) => wglass(w, h, h / 2, '#9fe8f0'),
-      next: (w, h) => wglass(w, h, 26, '#e6fff4'),
+      next: (w, h) => wglass(w, h, 26, dark() ? '#a8f0e8' : '#e6fff4'),
       seg: (w, h) => wglass(w, h, h / 2, '#e8fff8', false),
       menu: menuBtn,
       pfill: (w, h) => gel(w, h, h / 2, LIME),

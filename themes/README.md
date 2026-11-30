@@ -29,12 +29,18 @@ setting, or Android's animations off) stops them.
 The Android bubble is drawn natively in `BubbleView.kt` (the Aero liquid bubble); the page sends the colours
 from the `--bubble-*` and role tokens at startup (`bubblePalette()`).
 
-## Light and dark
+## Light and dark (round 5)
 
-`<html data-scheme="light|dark">` is set before the first paint (the `<head>` script) from `set.scheme`: `auto`
-follows the phone (Android: `ExhaleNative.nightMode()`, and `window.exhaleScheme()` is called when the phone
-switches; web: `prefers-color-scheme`), `light` / `dark` fix it. `schemeNow()` / `applyScheme()` in the main script
-keep it current and resend the bubble palette, which carries `"scheme"` (BubblePalette.night on Android).
-A dark palette goes in a `:root[data-scheme="dark"]` token block next to `:root` in `index.html`, plus scoped
-rules in `aero/theme.css` and a night variant of the scene in `aero/theme.js` (read `data-scheme` in `build()`);
-the scene is rebuilt on a scheme change. Keep component styles on tokens so the dark palette only swaps tokens.
+`<html data-scheme="light|dark">` is set before the first paint from `set.scheme`: `light` / `dark` fixed, or `auto`,
+which is dark from sunset to sunrise at `set.place` or the time zone's city (`ExhaleSun`, the NOAA equations in the
+first `<script>` of `index.html`). `applyScheme()` keeps it current with a timer to the next sunrise or sunset and on
+every return to the app, repaints the skins, rebuilds the scene and resends the bubble palette with `"scheme"`
+(`BubblePalette.night` makes `BubbleView` draw its night glass).
+
+- Tokens: `:root` is light, `:root[data-scheme="dark"]` overrides (inks, read glass, bars, chips, surfaces).
+- Glass: `.glass` (clear) and `.read` (more opaque, for text); both have dark variants. Backdrop blur (6 px) only on
+  Today's `.console`, the tab bar and an open sheet; the console's blur is off while a sheet is open.
+- Scene (`aero/theme.js`): one static photo per screen (`img/day.webp` / `img/night.webp`, the `-soft` copies behind
+  pages), a faint aurora in light mode only (none at night), small static orbs on Today and the session.
+- Skins read the scheme when they paint: at night the Start gel and the orb's top highlight are a little dimmer.
+- Image credits: `CREDITS.md` and Settings > About.
