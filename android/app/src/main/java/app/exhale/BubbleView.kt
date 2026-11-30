@@ -19,7 +19,7 @@ import kotlin.math.sin
 
 /**
  * The floating circle: puffs left against the session guide. Each puff: the circle bounces, a ripple
- * spreads out, the number slides to the new value. While held: shows the seconds of the draw.
+ * spreads out, the liquid level eases down; the number changes in place. While held: shows the seconds of the draw.
  *
  * The Frutiger Aero liquid bubble (the app's only look): a glass drop whose liquid level drops one step
  * per puff, under a fixed milky disc that carries the number (design: design/round2/today.html,
@@ -141,13 +141,13 @@ class BubbleView(ctx: Context) : View(ctx) {
         return St(t, left <= 0, left < 0, holdStart > 0L, (currentRim() / lim).coerceIn(0f, 1f), col)
     }
 
-    /** Bounce after a puff (a damped spring), squash while pressed. Returns the scale for x and y. */
+    /** After a puff a quick squash and recover of the glass (about 250 ms); squash while pressed. Returns the scale for x and y. */
     private fun bounce(st: St): Pair<Float, Float> {
         var sx = 1f
         var sy = 1f
-        if (animating && down && st.t < 600f) {
-            val p = st.t / 600f
-            val k = sin(p * PI * 3).toFloat() * (1f - p) * 0.08f
+        if (animating && down && st.t < 260f) {
+            val p = st.t / 260f
+            val k = sin(p * PI * 1.5).toFloat() * (1f - p) * 0.09f
             sx = 1f + k
             sy = 1f - k * 0.8f
         }
@@ -166,7 +166,7 @@ class BubbleView(ctx: Context) : View(ctx) {
         }
     }
 
-    /** "9" / "done" / "+2", or the seconds while held; the number slides up after a puff, down after an undo. */
+    /** "9" / "done" / "+2", or the seconds while held. The number never moves. */
     private fun texts(c: Canvas, st: St, cx: Float, cy: Float, r: Float, numCol: Int, labCol: Int, bold: Boolean, shadow: Int) {
         num.typeface = Typeface.create(if (bold) "sans-serif-black" else "sans-serif-medium", Typeface.NORMAL)
         if (shadow != 0) num.setShadowLayer(1.5f * dp, 0f, 2f * dp, shadow) else num.clearShadowLayer()
@@ -182,24 +182,10 @@ class BubbleView(ctx: Context) : View(ctx) {
         }
         fun txt(v: Int) = when { v > 0 -> v.toString(); v == 0 -> "done"; else -> "+${-v}" }
         fun size(s: String) = if (s == "done") r * 0.4f else r * 0.82f
-        val baseY = cy
-        if (animating && st.t < 320f) {
-            val p = ease(st.t / 320f)
-            val dy = r * 0.6f * (if (down) -1f else 1f)
-            val a = txt(from)
-            num.textSize = size(a)
-            num.alpha = ((1f - p) * 255f).toInt()
-            c.drawText(a, cx, baseY + num.textSize * 0.36f + dy * p, num)
-            val b = txt(to)
-            num.textSize = size(b)
-            num.alpha = (p * 255f).toInt()
-            c.drawText(b, cx, baseY + num.textSize * 0.36f - dy * (1f - p), num)
-            num.alpha = 255
-        } else {
-            val s = txt(left)
-            num.textSize = size(s)
-            c.drawText(s, cx, baseY + num.textSize * 0.36f, num)
-        }
+        // the number changes in place (owner: no moving or sliding number); the glass does the animating
+        val s = txt(left)
+        num.textSize = size(s)
+        c.drawText(s, cx, cy + num.textSize * 0.36f, num)
     }
 
     override fun onDraw(c: Canvas) {

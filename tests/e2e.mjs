@@ -766,6 +766,13 @@ await check('session: the bubble takes over Today, SOS and Log hidden, liquid le
   await p.click('#pad'); await p.click('#pad'); await p.click('#pad');
   assert.equal(await p.getAttribute('#bubSkin', 'data-level'), '0.750');
   assert.match(await p.textContent('#of'), /9 left of about 12/);
+  // the number changes in place: one text node, nothing sliding; the glass pops instead (full motion only)
+  assert.equal(await p.textContent('#cntBox'), '9');
+  assert.equal(await p.locator('#cntBox > *').count(), 0, 'no moving number elements');
+  await p.click('#pad');
+  assert.ok(await p.evaluate(() => document.getElementById('pad').classList.contains('pop')), 'the bubble pops');
+  assert.equal(await p.textContent('#cntBox'), '8');
+  await p.click('[data-act=undoPuff]');
   assert.match(await p.textContent('#undoP'), /back to 10/);
   await p.setViewportSize({ width: 360, height: 600 });
   await p.waitForTimeout(300);

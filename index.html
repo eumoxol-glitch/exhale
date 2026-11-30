@@ -331,8 +331,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-
 .bigbub{position:relative;width:var(--bub,270px);height:var(--bub,270px);border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none}
 .bigbub .cnum{position:absolute;inset:0;display:grid;place-items:center;z-index:1;pointer-events:none}
 .bigbub .cnt{display:block;font-family:var(--font-display);font-weight:700;font-size:calc(var(--bub,270px) * .29 * var(--fz,1));line-height:1;color:#0d5a1a;letter-spacing:-.03em;margin-top:10px;font-variant-numeric:tabular-nums;position:relative}
-.bigbub .cnt .n{display:inline-block}
-.bigbub .cnt .slideup-out,.bigbub .cnt .slidedn-out{position:absolute;left:0;right:0;top:0}
+/* a puff: squash and recover, plus a soft ripple (transform and opacity only; full motion only) */
+.bigbub .rip{position:absolute;inset:14px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 14px rgba(214,255,122,.6);opacity:0;pointer-events:none}
+:root[data-motion="full"] .bigbub.pop{animation:bubpop .26s ease-out}
+:root[data-motion="full"] .bigbub.pop .rip{animation:bubrip .55s ease-out}
+@keyframes bubpop{0%{transform:none}35%{transform:scale(1.06,.94)}70%{transform:scale(.98,1.02)}100%{transform:none}}
+@keyframes bubrip{from{transform:scale(1);opacity:.85}to{transform:scale(1.32);opacity:0}}
 .ofline{flex:none;text-align:center;padding:0 12px}
 .screen-session .console{align-self:stretch;padding-top:14px}
 .end{position:relative;width:100%;height:60px;border-radius:30px;font-weight:700;font-size:19px;color:#06343a}
@@ -1464,7 +1468,7 @@ function rToday(){if(A)return rSession();
 /* The session takes over Today: the puff bubble (tap = puff, hold = timed puff), End session, Undo puff. */
 function rSession(){const l=prod(A.prod);
  return '<div class="sesstop"><span class="dchip">Session'+(l?' · '+podName(l):'')+' · <span id="aMin">'+span(Date.now()-A.t)+'</span></span></div>'+
-  '<div class="bubwrap"><button class="bigbub" id="pad" aria-label="Tap for a puff, or press and hold while you draw"><div class="skin" data-skin="bub" id="bubSkin" data-level="1"></div><div class="cnum"><span class="cnt" id="cntBox"><span class="n"></span></span></div></button></div>'+
+  '<div class="bubwrap"><button class="bigbub" id="pad" aria-label="Tap for a puff, or press and hold while you draw"><span class="rip" aria-hidden="true"></span><div class="skin" data-skin="bub" id="bubSkin" data-level="1"></div><div class="cnum"><span class="cnt" id="cntBox"></span></div></button></div>'+
   '<div class="ofline"><span class="dchip" id="of" aria-live="polite"></span></div><div class="sgap"></div>'+
   '<section class="console glass"><button class="end press" data-act="endSession"><div class="skin" data-skin="end"></div><span class="lay">End session</span></button><button class="undo" data-act="undoPuff" id="undoP" hidden>Undo puff</button></section>'}
 
@@ -1473,16 +1477,15 @@ function rSession(){const l=prod(A.prod);
 let holdShown='';
 const setText=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v},setHtml=(el,v)=>{if(el&&el.innerHTML!==v)el.innerHTML=v};
 function updSession(anim,dir){if(!A||!$('#cntBox'))return;const g=st().limP,n=A.puffs.length,left=g-n;
- swapNum($('#cntBox'),left>=0?String(left):'+'+(-left),anim,dir);const pad=$('#pad');if(pad.dataset.puffs!=n)pad.dataset.puffs=n;
+ setText($('#cntBox'),left>=0?String(left):'+'+(-left));const pad=$('#pad');if(pad.dataset.puffs!=n)pad.dataset.puffs=n;
  const sk=$('#bubSkin'),lv=(Math.max(0,left)/g).toFixed(3),ov=left<0?'1':'0';if(sk&&(sk.dataset.level!==lv||sk.dataset.over!==ov)){sk.dataset.level=lv;sk.dataset.over=ov;reskin(pad)}
  setHtml($('#of'),holdShown?esc(holdShown):(left>=0?'<b>'+left+'</b> left of about '+g:'<b>'+(-left)+'</b> over the guide of '+g)+' · '+(left<=0?'that\'s your session':'tap the bubble for a puff'));
  const u=$('#undoP');if(u.hidden!==!n)u.hidden=!n;setText(u,n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff');
  setText($('#aMin'),span(Date.now()-A.t))}
-/* Swap the number in host for val; with anim, the old one slides out and the new one in. */
-function swapNum(host,val,anim,dir){const old=host.querySelector('.n:not(.out)');if(old&&old.textContent===val)return;
- const n=document.createElement('span');n.className='n';n.textContent=val;
- if(!anim||!old||old.textContent===''||document.documentElement.dataset.motion==='reduce'){host.replaceChildren(n);return}
- old.classList.add('out',dir<0?'slidedn-out':'slideup-out');setTimeout(()=>old.remove(),320);n.classList.add(dir<0?'slidedn-in':'slideup-in');host.appendChild(n);themeHook('count',n)}
+/* A puff: the glass squashes and recovers (about 250 ms) with a soft ripple; the number itself never moves
+   (owner). Only under full motion; with less motion the liquid level just steps down. */
+function bubPop(){const b=$('#pad');if(!b||document.documentElement.dataset.motion==='reduce')return;
+ b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');clearTimeout(bubPop.t);bubPop.t=setTimeout(()=>b.classList.remove('pop'),600)}
 let bannerT=0;
 function banner(t){const b=$('#banner');b.textContent=t;b.classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),3600)}
 
@@ -1589,7 +1592,7 @@ function drawChart(){
 function startSession(){audio();A={t:Date.now(),puffs:[],prod:st().cur,warned:false,snooze:0,alerted:false};persistA();buzz(30);render();
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{A&&(A._wl=1);wl=l}).catch(()=>{})}catch(e){}}
 let wl=null;
-function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();updSession(true,1);themeHook('puff',$('#pad'));tick();checkLimit();if(A&&A.pop==='notif')bridgeSync()}
+function addPuff(d){if(!A)return;A.puffs.push({t:Date.now(),d});persistA();updSession(true,1);bubPop();tick();checkLimit();if(A&&A.pop==='notif')bridgeSync()}
 function sessionProgress(){if(!A)return 0;const s=st();return Math.max(A.puffs.length/s.limP,(Date.now()-A.t)/(s.limM*6e4))}
 function checkLimit(){if(!A)return;const p=sessionProgress();
  if(p>=.8&&!A.warned){A.warned=true;persistA();tone([660],.3);buzz(80);banner('Nearly there. A couple more and put it down.')}
