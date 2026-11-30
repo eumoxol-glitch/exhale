@@ -131,15 +131,16 @@
   /* Where the grass starts and what sits on it, from the layout of the screen on show (#app[data-scr]). */
   function layout(app, w, h) {
     const scr = app.dataset.scr || 'page', top = sel => { const e = app.querySelector(sel); return e ? e.getBoundingClientRect() : null; };
+    const hd = top('.hdr'), hb = hd ? hd.bottom : 68, hm = hd ? (hd.top + hd.bottom) / 2 : 34; // decorative orbs keep clear of the header buttons
     if (scr === 'today') {
       const con = top('.console'), sv = top('.hero .saved'), ct = con ? con.top : h * .58, hb = sv ? sv.bottom : ct - 120;
       const gy = Math.max(Math.min(ct - 77, ct - 30), Math.min(hb + 40, ct - 30)), few = !!app.querySelector('.prompt');
-      return { scr, gy, water: gy + 110, daisies: few ? [[.1, 0], [.9, 3]] : [[.1, 0], [.26, 2], [.72, 0], [.9, 3]], orbs: [[w * .856, Math.min(96, gy * .25), 10]].concat(few ? [] : [[w * .097, Math.min(gy - 40, 250), 7]]) };
+      return { scr, gy, water: gy + 110, daisies: few ? [[.1, 0], [.9, 3]] : [[.1, 0], [.26, 2], [.72, 0], [.9, 3]], orbs: [[w * .856, hb + 28, 10]].concat(few ? [] : [[w * .097, Math.min(gy - 40, hb + 182), 7]]) };
     }
-    if (scr === 'session') { const o = top('.ofline'), gy = (o ? o.bottom : h * .52) + 22; return { scr, gy, water: gy + 90, daisies: [[.08, 0], [.93, 2]], orbs: [[w * .876, 90, 9]] }; }
-    if (scr === 'vape') { const c = top('.vwrap'), gy = (c ? c.top : 76) + 74; return { scr, gy, water: gy + 100, daisies: [[.12, 0], [.84, 2]], orbs: [[w * .73, 40, 8]] }; }
+    if (scr === 'session') { const o = top('.ofline'), gy = (o ? o.bottom : h * .52) + 22; return { scr, gy, water: gy + 90, daisies: [[.08, 0], [.93, 2]], orbs: [[w * .876, hb + 22, 9]] }; }
+    if (scr === 'vape') { const c = top('.vwrap'), gy = (c ? c.top : 76) + 74; return { scr, gy, water: gy + 100, daisies: [[.12, 0], [.84, 2]], orbs: [[w * .73, hm, 8]] }; }
     const p = top('.panel'), gy = (p ? p.top : 128) - 10;
-    return { scr, gy, water: h + 50, daisies: [[.84, 0]], orbs: [[w * .73, 40, 8]] };
+    return { scr, gy, water: h + 50, daisies: [[.84, 0]], orbs: [[w * .73, hm, 8]] };
   }
   let S = null;
   function build(el, env) {
