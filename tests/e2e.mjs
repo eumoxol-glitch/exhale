@@ -422,6 +422,7 @@ await check('appearance: Auto by sunrise and sunset at the time zone\'s city bef
   // Settings: the switch times for today and the place
   await menu(p, 'settings');
   assert.match(await p.textContent('#sunLine'), /Auto: light from 08:1\d, dark from 15:5\d today in Berlin\./);
+  assert.match(await p.textContent('[data-act=placeSheet]'), /Berlin \(time zone\)/, 'the default reads as a guess');
   // a fixed choice wins over the sun, kept before the first paint
   await p.click('[data-act=scheme][data-v=dark]');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.scheme), 'dark');
@@ -436,6 +437,8 @@ await check('appearance: Auto by sunrise and sunset at the time zone\'s city bef
   assert.deepEqual(await p.$$eval('#plList .gr', bs => bs.map(b => b.textContent)), ['Köln']);
   await p.click('#plList [data-act=placePick]');
   assert.deepEqual((await store(p)).core.set.place, { name: 'Köln', lat: 50.94, lon: 6.96 });
+  assert.match(await p.textContent('[data-act=placeSheet]'), /Köln/);
+  assert.doesNotMatch(await p.textContent('[data-act=placeSheet]'), /time zone/);
   await p.click('[data-act=placeSheet]');
   await p.click('#sheet [data-act=placeZone]');
   assert.equal((await store(p)).core.set.place, null);

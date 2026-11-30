@@ -169,7 +169,7 @@
       end: (w, h) => wglass(w, h, h / 2, dark() ? '#9fe6ef' : '#d8fff0'),
       sec: (w, h) => wglass(w, h, h / 2, '#e8fff8'),
       btns: (w, h) => wglass(w, h, h / 2, '#e8fff8'),
-      sostone: (w, h) => wglass(w, h, h / 2, '#9fe8f0'),
+      sostone: (w, h) => wglass(w, h, h / 2, '#c4f3f7'),
       next: (w, h) => wglass(w, h, 26, dark() ? '#a8f0e8' : '#e6fff4'),
       seg: (w, h) => wglass(w, h, h / 2, '#e8fff8', false),
       menu: menuBtn,
