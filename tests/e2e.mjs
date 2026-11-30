@@ -52,8 +52,15 @@ async function check(name, fn) {
   try { await fn(); passed++; console.log('ok   ' + name); }
   catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).toString().split('\n').slice(0, 12).join('\n     ')); }
 }
+// the menu (top right) opens Help, My vape, Backup and Settings
+async function menu(p, t) {
+  await p.click('.hdr [data-act=menu]');
+  await p.click(t === 'backup' ? '#sheet [data-act=backup]' : '#sheet [data-act=page][data-t=' + t + ']');
+}
+// "I smoked one" without the slide: the plain button screen readers use
+const logSlip = async p => { await p.click('[data-act=logSheet]'); await p.dispatchEvent('#sheet [data-act=slipGo]', 'click'); };
 async function restore(p, text) {
-  await p.click('[data-act=backup]');
+  await menu(p, 'backup');
   await p.fill('#rs', text);
   await p.click('[data-act=restore]');
 }
@@ -62,10 +69,20 @@ await check('first run: no errors, schema v2 stored, every tab renders', async (
   const p = await page();
   const S = await store(p);
   assert.equal(S.core.v, 2);
-  for (const t of ['today', 'progress', 'plan', 'kit']) {
+  assert.equal(await p.locator('nav button[data-tab]').count(), 3);
+  for (const t of ['today', 'stats', 'plan']) {
     await p.click('nav button[data-tab=' + t + ']');
     assert.equal(await p.getAttribute('main section', 'data-screen'), t);
   }
+  for (const t of ['help', 'vape', 'settings']) {
+    await menu(p, t);
+    assert.equal(await p.getAttribute('main section', 'data-screen'), t);
+    assert.ok(await p.isVisible('.hdr [data-act=back]'));
+  }
+  await p.click('[data-act=tab][data-t=items]').catch(() => {});
+  await p.click('nav button[data-tab=stats]');
+  await p.click('[data-act=tab][data-t=more]');
+  assert.equal(await p.getAttribute('main section', 'data-screen'), 'more');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -81,22 +98,24 @@ await check('session, SOS, slip, postpone, step down, kit flows write v2 records
   await p.click('#sos [data-act=sosClose]');
   await p.click('[data-act=sos]');
   await p.click('#sos [data-act=sosEnd][data-ok="1"]');
+  await p.click('#sheet [data-act=closeSheet]');
   await p.click('nav button[data-tab=today]');
-  await p.click('[data-act=slipAsk]');
-  await p.click('[data-act=slipGo]');
+  await logSlip(p);
   await p.click('[data-act=slipNext][data-n="2"]');
   await p.click('#slipTags button:has-text("Stress")');
   await p.click('[data-act=slipTagsSave]');
   await p.click('[data-act=slipVape][data-v=empty]');
   await p.click('[data-act=slipDone][data-save="1"]');
   await p.click('nav button[data-tab=plan]');
-  await p.click('[data-act=postpone]');
-  await p.click('[data-act=advance]');
-  assert.match(await p.textContent('#sheet'), /Not ready yet/);
+  await p.click('[data-act=nextSheet]');
+  await p.click('#sheet [data-act=postpone]');
+  await p.click('[data-act=nextSheet]');
   assert.equal(await p.getAttribute('#readyNow', 'class'), 'btns', 'secondary while any check is not ready');
+  await p.click('#readyNow');
+  assert.match(await p.textContent('#sheet'), /Not ready yet/);
   await p.click('[data-act=advanceGo]');
-  await p.click('nav button[data-tab=kit]');
-  await p.click('[data-act=fitted] >> nth=0');
+  await menu(p, 'vape');
+  await p.click('[data-act=vapeNewPod] >> nth=0');
   const S = await store(p);
   const [s] = list(S, 's');
   assert.equal(s.p, 3);
@@ -123,7 +142,7 @@ await check('backup round trip restores the same data', async () => {
   await p.click('#pad');
   await p.click('[data-act=endSession]');
   await p.click('[data-act=closeSheet] >> nth=0');
-  await p.click('[data-act=backup]');
+  await menu(p, 'backup');
   const text = await p.inputValue('#bk');
   const bk = JSON.parse(text);
   assert.equal(bk.app, 'exhale');
@@ -172,7 +191,7 @@ await check('restore a backup from the original web app (main)', async () => {
   assert.equal(list(S, 's').length, 1);
   assert.equal(list(S, 's')[0].tag, 'Boredom');
   assert.equal(S.core.legacy.plan.phases.length, 5);
-  for (const t of ['today', 'progress', 'plan', 'kit']) await p.click('nav button[data-tab=' + t + ']');
+  for (const t of ['today', 'stats', 'plan']) await p.click('nav button[data-tab=' + t + ']');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -215,7 +234,8 @@ await check('undo: ending a session reopens it; slip, delete and step down undo'
   await p.click('[data-act=endSession]');
   await p.click('[data-act=closeSheet] >> nth=0');
   assert.equal(list(await store(p), 's')[0].p, 3);
-  await p.click('nav button[data-tab=progress]');
+  await p.click('nav button[data-tab=stats]');
+  await p.click('[data-act=tab][data-t=more]');
   await p.click('[data-act=listSessions]');
   await p.click('[data-act=delSession]');
   assert.equal(list(await store(p), 's').length, 0);
@@ -223,20 +243,21 @@ await check('undo: ending a session reopens it; slip, delete and step down undo'
   assert.equal(list(await store(p), 's').length, 1);
   await p.click('#sheet [data-act=closeSheet]');
   await p.click('nav button[data-tab=today]');
-  await p.click('[data-act=slipAsk]');
-  await p.click('[data-act=slipGo]');
+  await logSlip(p);
   await p.click('#sheet [data-act=closeSheet]');
   assert.equal(list(await store(p), 'x').length, 1);
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 'x').length, 0);
   await p.click('nav button[data-tab=plan]');
-  await p.click('[data-act=advance]');
+  await p.click('[data-act=nextSheet]');
+  await p.click('#readyNow');
   await p.click('[data-act=advanceGo]');
   assert.equal((await store(p)).core.plan.history.length, 2);
   await p.click('#toast [data-act=undo]');
   assert.equal((await store(p)).core.plan.history.length, 1);
   // the undo button goes away after 6 s
-  await p.click('[data-act=postpone]');
+  await p.click('[data-act=nextSheet]');
+  await p.click('#sheet [data-act=postpone]');
   await p.waitForTimeout(6300);
   assert.equal(await p.locator('#toast.show').count(), 0);
   assert.deepEqual(p.errs, []);
@@ -251,18 +272,16 @@ await check('return after days away: question first, then those days count', asy
   } });
   assert.match(await p.textContent('#sheet'), /Welcome back\.[\s\S]*paused, not at zero: 5 days/);
   await p.click('[data-act=awayLater]');
-  // "Not now" holds for the rest of the day: not asked again on reload, the card stays
+  // "Not now" holds for the rest of the day: not asked again on reload, Today's prompt row stays
   await p.reload();
   assert.equal(await p.locator('#sheetbg.open').count(), 0);
-  await p.click('nav button[data-tab=progress]');
-  assert.equal(await p.locator('[data-act=away]').count(), 1);
+  assert.equal(await p.locator('.prompt [data-act=away]').count(), 1);
   // a new day asks again
   await p.evaluate(() => localStorage.setItem('exhale.awayLater', '2000-01-01'));
   await p.reload();
   assert.equal(await p.locator('#sheetbg.open').count(), 1);
   await p.click('[data-act=awayLater]');
-  await p.click('nav button[data-tab=progress]');
-  assert.equal(await p.textContent('#fDays'), '16');
+  assert.equal(await p.textContent('#days'), '16');
   await p.click('[data-act=away]');
   await p.click('[data-act=awayYes]');
   await p.fill('#sheet input[data-day] >> nth=1', '2');
@@ -271,14 +290,14 @@ await check('return after days away: question first, then those days count', asy
   assert.equal(S.core.away.length, 0);
   assert.equal(list(S, 'x').length, 2);
   assert.ok(list(S, 'x').every(x => x.unknownTime));
-  assert.equal(await p.textContent('#fDays'), '20');
-  assert.match(await p.textContent('main'), /Last cigarette 4 days ago/);
+  assert.equal(await p.textContent('#days'), '20');
   await p.click('#toast [data-act=undo]');
   assert.equal((await store(p)).core.away.length, 1);
   assert.equal(list(await store(p), 'x').length, 0);
   await p.click('[data-act=away]');
   await p.click('[data-act=awayNo]');
-  assert.equal(await p.textContent('#fDays'), '21');
+  assert.equal(await p.textContent('#days'), '21');
+  assert.equal(await p.locator('.prompt [data-act=away]').count(), 0);
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -342,10 +361,10 @@ await check('look: Aero only, before the first paint, whatever look was saved; n
   await p.reload();
   assert.deepEqual(await p.evaluate(() => window.__first), { theme: 'aero', sheet: true, bg: 'rgb(6, 58, 70)', js: true });
   assert.ok(!('theme' in (await store(p)).core.set), 'saved candy dropped');
-  await p.waitForSelector('#scene .aur', { state: 'attached' });
+  await p.waitForSelector('#scene .aurora', { state: 'attached' });
   await p.waitForSelector('main .skin svg', { state: 'attached' });
   assert.equal(await p.locator('script[src*="candy"], link[href*="candy"]').count(), 0);
-  await p.click('[data-act=settings]');
+  await menu(p, 'settings');
   assert.equal(await p.locator('[data-act=theme], #sTh').count(), 0, 'no look picker');
   assert.ok(await p.isVisible('[data-act=motionSheet]'), 'Motion stays');
   assert.deepEqual(p.errs, []);
@@ -359,7 +378,7 @@ await check('motion: phone setting, Android animations off and the app setting a
   await p.waitForFunction(() => document.documentElement.dataset.motion === 'reduce');
   await p.emulateMedia({ reducedMotion: 'no-preference' });
   await p.waitForFunction(() => document.documentElement.dataset.motion === 'full');
-  await p.click('[data-act=settings]');
+  await menu(p, 'settings');
   await p.click('[data-act=motionSheet]');
   await p.click('[data-act=motion][data-v=reduce]');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), 'reduce');
@@ -373,20 +392,19 @@ await check('motion: phone setting, Android animations off and the app setting a
   await q.waitForFunction(() => !!window.__pal);
   assert.equal(await q.evaluate(() => window.__pal.theme), 'aero');
   assert.equal(await q.evaluate(() => window.__pal.colors.bg), '#FF063A46', 'bubble gets the Aero colours');
-  assert.equal(await q.locator('#scene .aur').count() > 0 && await q.evaluate(() => getComputedStyle(document.querySelector('#scene .aur')).animationName), 'none', 'scene still under reduced motion');
+  assert.equal(await q.locator('#scene .aurora').count() > 0 && await q.evaluate(() => getComputedStyle(document.querySelector('#scene .aurora')).animationName), 'none', 'scene still under reduced motion');
   assert.deepEqual(q.errs, []);
   await q.context().close();
 });
 
-await check('help: urgent row, 112, 116 117 and the chosen poison centre as tel: links', async () => {
+await check('help: urgent numbers first, 112, 116 117 and the chosen poison centre as tel: links; back returns', async () => {
   const p = await page();
-  await p.click('[data-act=help]');
+  await menu(p, 'help');
   assert.equal(await p.textContent('#htitle'), 'Help');
-  assert.ok(!(await p.isVisible('.hdr [data-act=help]')), 'no ? on Help itself');
-  assert.ok(await p.isVisible('.hdr [data-act=settings]'));
   const hrefs = () => p.$$eval('main a[href^="tel:"]', as => as.map(a => a.getAttribute('href')));
-  assert.deepEqual([...new Set(await hrefs())], ['tel:022819240', 'tel:08008313131', 'tel:112', 'tel:116117']);
-  assert.match(await p.textContent('main .urgent-top'), /Swallowed e-liquid\?[\s\S]*Bonn[\s\S]*24 h[\s\S]*0228 19240/);
+  assert.deepEqual([...new Set(await hrefs())], ['tel:022819240', 'tel:112', 'tel:116117', 'tel:08008313131']);
+  assert.match(await p.textContent('main .callrow >> nth=0'), /Swallowed e-liquid\?[\s\S]*Bonn[\s\S]*24 h[\s\S]*0228 19240/);
+  assert.equal((await p.textContent('main')).match(/0228 19240/g).length, 1, 'poison number once');
   await p.click('[data-act=urgentSheet]');
   assert.match(await p.textContent('#sheet'), /If a pet swallows it, call a vet now/);
   await p.click('#sheet [data-act=closeSheet]');
@@ -394,43 +412,66 @@ await check('help: urgent row, 112, 116 117 and the chosen poison centre as tel:
   await p.selectOption('#sGI', 'muenchen');
   await p.click('[data-act=poisonSave]');
   assert.ok((await hrefs()).includes('tel:08919240'));
-  assert.doesNotMatch(await p.textContent('main .urgent-top'), /24 h/, 'only for confirmed centres');
+  assert.doesNotMatch(await p.textContent('main .callrow >> nth=0'), /24 h/, 'only for confirmed centres');
   assert.equal((await store(p)).core.set.poison, 'muenchen');
   await p.click('[data-act=back]');
   assert.equal(await p.getAttribute('main section', 'data-screen'), 'today');
+  // the menu: Help first, then My vape, Backup, Settings
+  await p.click('.hdr [data-act=menu]');
+  assert.deepEqual(await p.$$eval('#sheet .mrow b', bs => bs.map(b => b.textContent)), ['Help and urgent numbers', 'My vape', 'Backup', 'Settings']);
+  assert.match(await p.textContent('#sheet .mrow >> nth=1'), /Pods and liquid/);
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
 
-await check('today: said no, refilled, More, slip needs a confirm; old tab names map to the new tabs', async () => {
+await check('today: 4 things, pod chip, Log something sheet (slide, hold, said no with a reason, refill); old tab names map', async () => {
   const p = await page({ fn: () => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('exhale.tab', 'free'); sessionStorage.setItem('seeded', '1'); } } });
-  assert.equal(await p.getAttribute('main section', 'data-screen'), 'progress', 'saved "free" opens Progress');
+  assert.equal(await p.getAttribute('main section', 'data-screen'), 'stats', 'saved "free" opens Stats');
   await p.click('nav button[data-tab=today]');
-  assert.match(await p.textContent('.headline'), /smoke-free/);
-  assert.match(await p.textContent('.start'), /Guide: about 12 puffs/);
-  await p.click('[data-act=saidNo]');
+  assert.match(await p.textContent('.hero'), /smoke-free/);
+  assert.match(await p.textContent('.hero .saved'), /saved/);
+  assert.equal(await p.locator('main [data-act=saidNo], main [data-act=help], .hdr [data-act=settings], #bkChip').count(), 0, 'no log buttons, no help/settings icons, no backup chip');
+  assert.match(await p.textContent('.podchip'), /Citrus\s*0\.6/);
+  await p.click('.podchip');
+  assert.equal((await store(p)).core.set.cur, 'liq-tobacco');
+  assert.match(await p.textContent('.podchip'), /Red tobacco/);
+  await p.click('.podchip');
+  // Log something: nothing logged until the slide
+  await p.click('[data-act=logSheet]');
+  assert.match(await p.textContent('#sheet'), /Can't slide\? Tap and hold\./);
+  await p.click('#sheet [data-act=saidNo]');
   assert.equal(list(await store(p), 'n').length, 1);
-  await p.click('#toast [data-act=undo]');
-  assert.equal(list(await store(p), 'n').length, 0);
-  await p.click('[data-act=refill]');
+  assert.match(await p.textContent('#sheet'), /Said no\. What was it\?/);
+  await p.click('#sheet [data-act=reasonPick][data-tag=Stress]');
+  assert.equal(list(await store(p), 'n')[0].trigger, 'Stress');
+  await p.click('[data-act=logSheet]');
+  await p.click('#sheet [data-act=refillSheet]');
+  await p.click('[data-act=refillSave]');
   const [r] = list(await store(p), 'r');
-  assert.ok(r && r.ml > 0 && r.liquid, 'refill logged for the liquid in use');
-  await p.click('[data-act=slipAsk]');
+  assert.ok(r && r.ml > 0 && r.liquid, 'refill logged');
+  await p.click('[data-act=logSheet]');
   assert.equal(list(await store(p), 'x').length, 0, 'nothing logged before the confirm');
-  await p.click('#sheet [data-act=closeSheet]');
-  assert.equal(list(await store(p), 'x').length, 0, 'cancel logs nothing');
+  await p.click('#sheet [data-act=closeSheet] >> nth=-1');
+  assert.equal(list(await store(p), 'x').length, 0, 'close logs nothing');
   // the slide: drag the knob to the end
-  await p.click('[data-act=slipAsk]');
+  await p.click('[data-act=logSheet]');
   const k = await p.locator('#cslide .knob').boundingBox(), t = await p.locator('#cslide').boundingBox();
   await p.mouse.move(k.x + 20, k.y + 20); await p.mouse.down();
   await p.mouse.move(t.x + t.width - 10, k.y + 20, { steps: 8 }); await p.mouse.up();
   assert.equal(list(await store(p), 'x').length, 1, 'slide logs it');
   await p.click('#sheet [data-act=closeSheet]');
-  // More sheet (shown when the row is folded) reaches the same actions
-  await p.evaluate(() => document.querySelector('[data-act=more]').click());
-  await p.click('#sheet [data-act=saidNo]');
-  assert.equal(list(await store(p), 'n').length, 1);
-  assert.equal(await p.locator('#sheetbg.open').count(), 0, 'More closes after the action');
+  // tap and hold the knob for a second
+  await p.click('[data-act=logSheet]');
+  const k2 = await p.locator('#cslide .knob').boundingBox();
+  await p.mouse.move(k2.x + 20, k2.y + 20); await p.mouse.down(); await p.waitForTimeout(400); await p.mouse.up();
+  assert.equal(list(await store(p), 'x').length, 1, 'a short press does nothing');
+  await p.mouse.down(); await p.waitForTimeout(1200); await p.mouse.up();
+  assert.equal(list(await store(p), 'x').length, 2, 'hold logs it');
+  await p.click('#sheet [data-act=closeSheet]');
+  // a plain button for screen readers
+  await p.click('[data-act=logSheet]');
+  assert.equal(await p.textContent('#sheet .sr[data-act=slipGo]'), 'I smoked one: log a cigarette');
+  await p.click('#sheet [data-act=closeSheet] >> nth=-1');
   // no coloured status dots anywhere on Today
   assert.equal(await p.locator('main .dot, header .dot').count(), 0);
   assert.deepEqual(p.errs, []);
@@ -451,8 +492,7 @@ await check('round 3 sheets: slip count and steps, plan after a session, SOS kin
   await p.click('#sheet [data-act=closeSheet]');
   assert.equal(list(await store(p), 's')[0].trigger, 'Coffee');
   // slip: two cigarettes, earlier, a trigger, vape with me, next time
-  await p.click('[data-act=slipAsk]');
-  await p.click('[data-act=slipGo]');
+  await logSlip(p);
   await p.click('[data-act=slipCount][data-v="1"]');
   await p.click('[data-act=slipWhen][data-v=earlier]');
   await p.click('[data-act=slipNext][data-n="2"]');
@@ -465,12 +505,24 @@ await check('round 3 sheets: slip count and steps, plan after a session, SOS kin
   assert.equal(xs.length, 2);
   for (const x of xs) { assert.equal(x.trigger, 'Alcohol'); assert.equal(x.hadVape, 'yes'); assert.equal(x.unknownTime, true); }
   assert.ok(xs.some(x => x.next === 'Water first, then outside.'));
-  // SOS: kind is optional and recorded; moving counts as eased
+  // SOS: no smoke/vape question; after It passed, an optional reason (with its plan); Urgent help opens Help
   await p.click('[data-act=sos]');
-  await p.click('#sos [data-act=sosKind][data-v=vape]');
-  await p.click('#sos [data-act=sosMove]');
+  assert.equal(await p.locator('#sos [data-act=sosKind], #sos [data-act=sosMove]').count(), 0);
+  assert.match(await p.textContent('#sosLeft'), /^3:00 left$/);
+  await p.click('#sos [data-act=sosEnd][data-ok="1"]');
+  await p.click('#sheet [data-act=reasonPick][data-tag=Coffee]');
+  assert.match(await p.textContent('#sheet .plancard'), /Water first/);
+  await p.click('#sheet [data-act=closeSheet]');
   const [c] = list(await store(p), 'c');
-  assert.equal(c.outcome, 'eased'); assert.equal(c.kind, 'vape');
+  assert.equal(c.outcome, 'passed'); assert.equal(c.trigger, 'Coffee'); assert.equal(c.kind, null);
+  await p.click('[data-act=sos]');
+  await p.click('#sos [data-act=sosEnd][data-ok="0"]');
+  await p.click('#sheet [data-act=closeSheet]');
+  assert.equal(list(await store(p), 'c')[1].trigger, '', 'skip leaves no reason');
+  await p.click('[data-act=sos]');
+  await p.click('#sos [data-act=sosHelp]');
+  assert.equal(await p.getAttribute('main section', 'data-screen'), 'help');
+  assert.equal(list(await store(p), 'c')[2].outcome, 'closed');
   // refill sheet with an amount
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'refillSheet'; b.id = 'rfTest'; document.body.appendChild(b); });
   await p.click('#rfTest');
@@ -481,20 +533,31 @@ await check('round 3 sheets: slip count and steps, plan after a session, SOS kin
   await p.context().close();
 });
 
-await check('plan: if-then plans add and remove with undo, step back after a step down', async () => {
+await check('plan: short screen, checks in a sheet, ladder notes, if-then plans with undo, step back after a step down', async () => {
   const p = await page();
   await p.click('nav button[data-tab=plan]');
-  assert.match(await p.textContent('main'), /Ready to step down\?/);
-  await p.click('[data-act=planAdd]');
+  assert.match(await p.textContent('main .next'), /Next step: not before \w{3} \d+ \w{3}[\s\S]*checks? to go/);
+  assert.equal(await p.locator('main .rule').count(), 0, 'no checks list on the screen');
+  assert.equal(await p.locator('main .ladder tr').count(), 6);
+  await p.click('main .ladder tr.cur .lmg button');
+  assert.match(await p.textContent('#sheet'), /Settle/);
+  await p.click('#sheet [data-act=closeSheet]');
+  await p.click('[data-act=planEdit]');
+  await p.click('#sheet [data-act=planAdd]');
   await p.click('#plTrig button:has-text("Stress")');
   await p.fill('#plText', 'go for a short walk first');
   await p.click('[data-act=planSave]');
   assert.deepEqual((await store(p)).core.plans.map(x => [x.trigger, x.text]), [['Stress', 'go for a short walk first']]);
-  assert.match(await p.textContent('main .plan-if'), /stress, then go for a short walk first/i);
+  assert.match(await p.textContent('#sheet .plan-if'), /stress, then go for a short walk first/i);
+  await p.click('#sheet [data-act=closeSheet]');
+  assert.match(await p.textContent('main'), /1 of 3/);
+  await p.click('[data-act=nextSheet]');
+  assert.match(await p.textContent('#sheet'), /Ready to step down\?/);
   await p.click('#readyNow');
   await p.click('#sheet [data-act=advanceGo]');
   assert.equal((await store(p)).core.plan.history.length, 2);
-  await p.click('[data-act=stepBack]');
+  await p.click('[data-act=nextSheet]');
+  await p.click('#sheet [data-act=stepBack]');
   await p.click('#sheet [data-act=stepBackGo]');
   const h = (await store(p)).core.plan.history;
   assert.equal(h[h.length - 1].step, h[0].step, 'back on the first step');
@@ -504,63 +567,120 @@ await check('plan: if-then plans add and remove with undo, step back after a ste
   await p.context().close();
 });
 
-await check('kit: pod tiles, stock count, refill log with remove and undo', async () => {
-  const p = await page();
-  await p.click('nav button[data-tab=kit]');
-  assert.equal(await p.locator('.podt').count(), 2);
-  await p.click('.podt >> nth=1');
-  assert.match(await p.textContent('[data-act=fitted]'), /New pod in the 0\.8/);
-  await p.click('[data-act=stockSheet] >> nth=0');
-  await p.fill('#stB', '3');
-  await p.click('[data-act=stockSave]');
-  assert.match(await p.textContent('main'), /3 bottles/);
-  await p.click('.sticky [data-act=refillSheet]');
-  await p.click('[data-act=refillSave]');
-  assert.equal(list(await store(p), 'r').length, 1);
-  await p.click('[data-act=delRefillAsk]');
-  await p.click('#sheet [data-act=delRefill]');
-  assert.equal(list(await store(p), 'r').length, 0);
-  await p.click('#toast [data-act=undo]');
-  assert.equal(list(await store(p), 'r').length, 1);
-  assert.match(await p.textContent('main .foot'), /out of reach of children/);
+await check('stats: reasons per kind with Smoked badge, bands and busiest day, tiles, all time, More numbers', async () => {
+  const p = await page({ fn: () => {
+    if (sessionStorage.getItem('seeded')) return; const s = JSON.parse(localStorage.getItem('exhale.v1') || 'null'); if (!s) return; sessionStorage.setItem('seeded', '1');
+    const now = new Date(), at = (dd, h) => { const d = new Date(now); d.setDate(d.getDate() - dd); d.setHours(h, 0, 0, 0); return d.getTime(); };
+    const mk = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+    const put = (l, it) => { const m = s.months[mk(it.t)] = s.months[mk(it.t)] || { u: 0, del: [], s: [], x: [], c: [], b: [], k: [], r: [], n: [], p: [] }; m[l].push(it); };
+    s.core.set.quit = at(30, 0);
+    const ago = m => Date.now() - m * 6e4;
+    for (const [i, tr] of ['Coffee', 'Coffee', 'Stress', ''].entries()) put('s', { id: 's' + i, t: ago(40 - i * 5), e: ago(39 - i * 5), p: 4, d: 0, prod: '', pod: '', mg: 20, tag: tr, trigger: tr });
+    put('x', { id: 'x1', t: ago(10), tag: 'Alcohol, With smokers', trigger: 'Alcohol', note: '', hadVape: 'empty', next: '' });
+    put('n', { id: 'n1', t: ago(8), trigger: 'Stress' });
+    for (const m of Object.values(s.months)) for (const l of ['s', 'x', 'n']) m[l].sort((a, b) => a.t - b.t);
+    localStorage.setItem('exhale.v1', JSON.stringify(s));
+  } });
+  await p.reload();
+  await p.click('nav button[data-tab=stats]');
+  assert.equal(await p.getAttribute('[data-act=statsK][data-v=s]', 'aria-pressed'), 'true', 'opens on Vaped');
+  const rows = () => p.$$eval('main .grp:nth-of-type(1) .bars .l', ls => ls.map(l => l.textContent));
+  assert.deepEqual(await rows(), ['Coffee', 'Stress']);
+  assert.match(await p.textContent('main'), /1 session had no reason/);
+  assert.match(await p.textContent('[data-act=statsK][data-v=x]'), /Smoked\s*1/, 'badge with the count');
+  await p.click('[data-act=statsK][data-v=x]');
+  assert.deepEqual(await rows(), ['Alcohol', 'With smokers']);
+  assert.match(await p.textContent('main'), /1 of 1 when the vape was empty or not with you/);
+  await p.click('[data-act=statsK][data-v=n]');
+  assert.deepEqual(await rows(), ['Stress']);
+  await p.click('[data-act=statsK][data-v=s]');
+  assert.match(await p.textContent('main'), /Morning\s*4 to 11[\s\S]*Night\s*23 to 4/);
+  assert.match(await p.textContent('main .tiles'), /Smoke-free[\s\S]*Cigarettes: 1 this week/);
+  assert.equal(await p.locator('main .wk i').count(), 7);
+  await p.click('[data-act=statsP][data-v=all]');
+  assert.equal(await p.locator('main .wk i').count(), 28);
+  await p.click('[data-act=tab][data-t=more]');
+  assert.match(await p.textContent('main'), /Puffs per session[\s\S]*Nicotine this week[\s\S]*Milestones/);
+  await p.click('[data-act=back]');
+  assert.equal(await p.getAttribute('main section', 'data-screen'), 'stats');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
 
-await check('check-in card: shown until saved, no urge preselected, cigarettes become slips, Start is a bar meanwhile', async () => {
+await check('my vape: a card per liquid, new pod with undo, count stock, refilled; refill log in More numbers', async () => {
+  const p = await page();
+  await menu(p, 'vape');
+  assert.equal(await p.locator('.vcard').count(), 2);
+  assert.match(await p.textContent('.vcard.inuse'), /Citrus[\s\S]*In use[\s\S]*Pod[\s\S]*fitted/);
+  const pods = list(await store(p), 'p').length;
+  await p.click('.vcard >> nth=1 >> [data-act=vapeNewPod]');
+  assert.equal(list(await store(p), 'p').length, pods + 1);
+  assert.match(await p.textContent('#toast'), /Fresh coil noted/);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'p').length, pods);
+  await p.click('.vcard >> nth=0 >> [data-act=stockSheet]');
+  await p.fill('#stB', '3');
+  await p.click('[data-act=stockSave]');
+  assert.match(await p.textContent('.vcard >> nth=0'), /about 30 ml/);
+  await p.click('.vcard >> nth=1 >> [data-act=vapeRefill]');
+  await p.click('[data-act=refillSave]');
+  assert.equal(list(await store(p), 'r').length, 1);
+  assert.equal(list(await store(p), 'r')[0].pod, 'pod-08', 'refill for that card\'s pod');
+  assert.match(await p.textContent('main .vsafe'), /out of reach of children/);
+  await p.click('[data-act=tab][data-t=items]');
+  assert.equal(await p.textContent('#htitle'), 'Liquids and pods');
+  await p.click('nav button[data-tab=stats]');
+  await p.click('[data-act=tab][data-t=more]');
+  await p.click('[data-act=listRefills]');
+  await p.click('#sheet [data-act=delRefill]');
+  assert.equal(list(await store(p), 'r').length, 0);
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'r').length, 1);
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('check-in: a prompt row on Today, the questions in a sheet, cigarettes become slips, × holds for the day', async () => {
   const p = await page({ checkin: true });
-  await p.setViewportSize({ width: 411, height: 839 });
-  await p.reload();
-  assert.equal(await p.locator('.ckin').count(), 1);
-  assert.ok(!(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-row'))), 'full card fits at 411x839');
-  assert.equal(await p.locator('.ckUrge [aria-pressed=true]').count(), 0, 'no urge default');
-  assert.ok(await p.evaluate(() => document.getElementById('app').classList.contains('ckin-open')));
-  assert.equal(await p.evaluate(() => document.querySelector('.start').getBoundingClientRect().height), 64);
-  await p.click('[data-act=ckCig][data-v="1"]');
-  assert.equal(await p.getAttribute('.ckin .ckflag[data-f=stress]', 'aria-label'), 'Stressful day');
-  await p.click('.ckin .ckflag[data-f=stress]');
-  assert.equal(await p.getAttribute('.ckin .ckflag[data-f=stress]', 'aria-pressed'), 'true');
-  await p.click('[data-act=ckSave]');
+  assert.equal(await p.locator('.prompt [data-act=ckSheet]').count(), 1);
+  assert.match(await p.textContent('.prompt'), /How was yesterday\?\s*about 10 seconds/);
+  await p.click('.prompt [data-act=ckSheet]');
+  assert.equal(await p.locator('#sheet .ckUrge [aria-pressed=true]').count(), 0, 'no urge default');
+  await p.click('#sheet [data-act=ckCig][data-v="1"]');
+  await p.click('#sheet .ckflag[data-f=stress]');
+  assert.equal(await p.getAttribute('#sheet .ckflag[data-f=stress]', 'aria-pressed'), 'true');
+  await p.click('#sheet [data-act=ckSave]');
   const S = await store(p), k = list(S, 'k')[0];
   assert.equal(k.cigs, 1); assert.equal(k.urge, null, 'empty urge saves as not answered'); assert.equal(k.stress, true); assert.equal(k.close, false);
   assert.equal(list(S, 'x').length, 1);
   assert.ok(list(S, 'x')[0].unknownTime);
-  assert.equal(await p.locator('.ckin').count(), 0);
+  assert.equal(await p.locator('.prompt [data-act=ckSheet]').count(), 0);
   await p.click('#toast [data-act=undo]');
   assert.equal(list(await store(p), 'k').length, 0);
   assert.equal(list(await store(p), 'x').length, 0);
-  // a short screen: the card becomes one row that opens the same questions in a sheet
-  await p.setViewportSize({ width: 412, height: 640 });
-  await p.waitForFunction(() => document.getElementById('app').classList.contains('ckin-row'));
-  await p.click('.ckin [data-act=ckSheet]');
-  await p.click('#sheet [data-act=ckPick][data-v="2"]');
-  await p.click('#sheet [data-act=ckSave]');
-  assert.equal(list(await store(p), 'k')[0].urge, 2);
-  await p.click('#toast [data-act=undo]');
-  await p.setViewportSize({ width: 411, height: 839 });
-  await p.click('.ckin .ckform [data-act=ckLater]');
+  await p.click('.prompt [data-act=ckLater]');
   await p.reload();
-  assert.equal(await p.locator('.ckin').count(), 0, 'Not now holds for the day');
+  assert.equal(await p.locator('.prompt [data-act=ckSheet]').count(), 0, 'Not now holds for the day');
+  assert.deepEqual(p.errs, []);
+  await p.context().close();
+});
+
+await check('session: the bubble takes over Today, SOS and Log hidden, liquid level drops, short screen still fits', async () => {
+  const p = await page();
+  await p.click('[data-act=start]');
+  assert.equal(await p.locator('main [data-act=sos], main [data-act=logSheet]').count(), 0);
+  assert.equal(await p.getAttribute('#bubSkin', 'data-level'), '1.000');
+  await p.click('#pad'); await p.click('#pad'); await p.click('#pad');
+  assert.equal(await p.getAttribute('#bubSkin', 'data-level'), '0.750');
+  assert.match(await p.textContent('#of'), /9 left of about 12/);
+  assert.match(await p.textContent('#undoP'), /back to 10/);
+  await p.setViewportSize({ width: 360, height: 600 });
+  await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const n = document.getElementById('nav').getBoundingClientRect().top, u = document.getElementById('undoP').getBoundingClientRect(), b = document.getElementById('pad').getBoundingClientRect(); return { u: u.bottom <= n, b: b.top > 60 && b.width >= 110 }; });
+  assert.deepEqual(r, { u: true, b: true });
+  await p.click('[data-act=endSession]');
+  await p.click('#sheet [data-act=closeSheet]');
+  assert.equal(await p.locator('main [data-act=sos]').count(), 1);
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });

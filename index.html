@@ -170,140 +170,221 @@ button{cursor:pointer;border:0;background:none}
 h1,h2,h3{font-family:var(--font-display);font-weight:var(--fw-display);line-height:1.1;margin:0;text-wrap:balance}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ===================================================================== APP SHELL: header, screen, tab bar
-   #app fills the screen as a column: header, the scrolling <main>, the tab bar. Today pins its console to the
-   bottom of <main>; the other tabs scroll inside it. Classes on #app: "on" while a session runs, tightL and
-   tight1 to tight4 from fit() when large text needs room (see fit()). */
+/* ===================================================================== APP SHELL (round 4, design/round4)
+   #app is a column: header, <main>, the tab bar. Today and the session draw over the scenery; Stats, Plan and the
+   menu pages put one pale .panel over it that scrolls by itself. #app[data-scr] says which (today, session, page,
+   vape) so the scene can place the ground. Blur only on Today's .console and the tab bar (phone perf test). */
 body{padding:0;min-height:0;height:100dvh;overflow:hidden}
 body::before{display:none}
-#app{height:100dvh;display:flex;flex-direction:column;padding:0 var(--safe-right) 0 var(--safe-left);position:relative;user-select:none;-webkit-user-select:none}
-.hdr{flex:none;height:56px;margin-top:var(--safe-top);display:flex;align-items:center;gap:2px;padding:0 8px 0 20px;position:relative;z-index:3}
-.word{font:600 19px/1 var(--font-display);letter-spacing:-.01em;margin-right:auto}
-.bkchip{height:48px;display:flex;align-items:center;padding:0 10px;min-width:0;flex-shrink:1}
-.bkchip span{height:28px;display:block;line-height:26px;padding:0 11px;border-radius:14px;font-size:13px;font-weight:500;color:var(--ink-soft);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bkchip.due span{color:var(--accent);border-color:var(--accent-line)}
-.ib{width:48px;min-width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;color:var(--ink-soft);border-radius:50%}
-/* the header icon of the screen you're on is hidden there */
-#app[data-sub=help] .hdr [data-act=help],#app[data-sub=settings] .hdr [data-act=settings]{display:none}
-.hdr .htitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ib:active{background:var(--surface-2)}
-main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;position:relative;z-index:2;scrollbar-width:none}
-main::-webkit-scrollbar{display:none}
-.screen{padding:6px var(--gutter) 24px;width:100%;max-width:var(--content-max);margin:0 auto;flex:1 0 auto}
-/* each tab renders one <section class="screen screen-NAME" data-screen="NAME"> into main */
-.screen-title{margin:10px 4px 4px;font-size:26px}
-.screen-lead{margin:0 4px 6px}
-.group-title{margin:22px 4px 0;font-size:20px}
-.tabs{flex:none;height:calc(64px + var(--safe-bottom));padding-bottom:var(--safe-bottom);display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line-nav);background:var(--nav-bg);position:relative;z-index:3}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:500;color:var(--ink-muted);position:relative}
-.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tab[aria-current=page]{color:var(--ink)}
-.tab[aria-current=page]::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--accent);border-radius:0 0 2px 2px}
-/* Theme skins: an absolutely placed layer inside a component that a theme fills with SVG (see renderSkins()).
-   .lay lifts the component's own content above it. .glass is a frosted layer some themes turn on. */
+#app{height:100dvh;display:flex;flex-direction:column;padding:0 var(--safe-right) 0 var(--safe-left);position:relative;user-select:none;-webkit-user-select:none;--hair:rgba(0,70,70,.14);--panel:rgba(240,255,250,.93)}
+.hdr{flex:none;height:68px;margin-top:var(--safe-top);display:flex;align-items:center;gap:10px;padding:0 16px 0 16px;position:relative;z-index:4}
+.word{font-family:var(--font-display);font-size:26px;font-weight:400;color:#fff;letter-spacing:.01em;margin:0 auto 0 4px;text-shadow:0 0 12px rgba(160,255,120,.55),0 1px 2px rgba(0,40,40,.55)}
+.word b{font-weight:700;color:#d6ff7a}
+.title{display:none;color:#fff;font-weight:700;font-size:24px;line-height:1.3;padding:6px 18px 3px;border-radius:22px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background:linear-gradient(rgba(2,40,48,.8),rgba(2,34,42,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14)}
+#app[data-page] .word{display:none}#app[data-page] .title{display:block}
+.mbtn{position:relative;flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:#04363c}
+.mbtn .ic{position:relative;z-index:1}
+.mbtn.back{display:none}#app[data-sub] .mbtn.back{display:grid}
+main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:2;overflow:hidden}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:var(--content-max);margin:0 auto}
+.tabs{flex:none;height:calc(64px + var(--safe-bottom));padding-bottom:var(--safe-bottom);display:flex;position:relative;z-index:5;
+ margin:0 calc(-1 * var(--safe-right)) 0 calc(-1 * var(--safe-left));
+ backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);background:linear-gradient(rgba(3,52,60,.74),rgba(2,34,44,.88));border-top:1px solid rgba(255,255,255,.45)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#e6fff6;font-weight:600;font-size:14px;position:relative}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;position:relative}
+.tab span{position:relative}
+.tab[aria-current=page]{color:#d6ff7a}
+.tab[aria-current=page]::before{content:"";position:absolute;inset:7px 22%;border-radius:20px;background:rgba(214,255,122,.14);box-shadow:inset 0 0 0 1px rgba(214,255,122,.35)}
 .skin{position:absolute;inset:0;pointer-events:none;z-index:0}
 .skin svg{width:100%;height:100%;overflow:visible;display:block}
 .skin:empty{display:none}
 .lay{position:relative;z-index:1}
-.glass{display:none;position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0}
 .press{transition:transform .12s}
 .press:active,.press.down{transform:scale(.975)}
+.chev{flex:none}
+/* dark glass label for text over scenery */
+.dchip{display:inline-block;color:#e8fff6;font-weight:600;font-size:17px;line-height:1.35;padding:7px 16px 5px;border-radius:20px;background:linear-gradient(rgba(2,40,48,.74),rgba(2,34,42,.8));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12)}
+.dchip b{color:#e4ff9e;font-weight:700}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* ===================================================================== TODAY */
-.screen-today{display:flex;flex-direction:column;gap:12px;padding:6px 16px 12px;max-width:none}
-.headline{padding:6px 4px 10px;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:end;position:relative}
-.big{font:600 128px/.8 var(--font-display);letter-spacing:-.055em;font-variant-numeric:tabular-nums lining-nums;margin-left:-6px;padding-top:12px;transition:font-size .35s cubic-bezier(.2,.8,.2,1)}
-.big .n{display:inline-block}
-.lbl{font-size:21px;font-weight:500;line-height:1.1;padding-bottom:6px;letter-spacing:-.01em}
-.sub{grid-column:1/-1;margin:16px 0 0;font-size:15px;line-height:1.45;color:var(--ink-soft)}
-.sub b{font-weight:500;color:var(--ink)}
-.sep{padding:0 6px;color:var(--ink-muted)}
-.orb,.lblwrap{display:contents}
-.strip{margin-top:auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 4px;font-size:15px;color:var(--ink-soft);border-top:1px solid var(--line);text-align:left;width:100%}
-.strip b{font-weight:500;color:var(--ink)}
-.on .strip{display:none}
-#app:not(.on) .strip+.console{margin-top:0}
-.console{display:flex;flex-direction:column;gap:12px;margin-top:auto;position:relative}
-.pods{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:56px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);padding:3px;position:relative}
-.pod{position:relative;border-radius:11px;font-size:15px;font-weight:500;color:var(--ink-soft);display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px}
-.pod small{font-size:15px;font-weight:400;color:var(--ink-muted)}
-.pod[aria-checked=true]{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
-.pod[aria-checked=true] small{color:var(--ink-soft)}
-.start{position:relative;height:136px;border-radius:28px;background:var(--accent);color:var(--on-accent);text-align:left;padding:22px 24px;display:flex;flex-direction:column;justify-content:flex-end;width:100%}
-.start .t{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1}
-.start .s{font-size:15px;margin-top:8px;opacity:.78;font-weight:500}
-.start .go{position:absolute;right:20px;top:20px;width:52px;height:52px;border-radius:50%;background:rgba(27,12,0,.14);display:grid;place-items:center}
-.on .idle{display:none!important}
-/* while the check-in card is open, Start is a 64px bar so SOS and the small buttons stay above the tabs */
-/* check-in card, compact (round 3 spec, fits at 411x839): 48px rows, the two yes/no questions as chips */
-.card.ckin{padding:12px 16px}.ckin .head{margin-bottom:2px}.ckin .ckrow1{min-height:48px;border-top:0}
-.ckin .ckurge{border-top:1px solid var(--line);padding-top:8px;font-size:16px}.ckin .urge button{height:48px}.ckin .urge-l{font-size:14px}
-.ckflags{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.ckflags .chip2{height:48px;width:100%;padding:0 8px}
-/* on: a tick before the label, so the state never depends on colour alone */
-.ckflag[aria-pressed=true] .lay::before{content:"";display:inline-block;width:5px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-2px);margin-right:8px}
-.ckin .acts{margin-top:10px}.ckin .acts .btns,.ckin .acts .btnp{height:52px}
-.sheet .ckform .ckrow1{border-top:0}
-/* large text: the check-in collapses to one row that opens the same questions in a sheet */
-.ckin .ckrow{display:none}.ckin-row .ckin .ckform,.ckin-row .ckin .head{display:none}.ckin-row .ckin .ckrow{display:flex}.ckin-row .ckin{padding-top:4px;padding-bottom:4px}
-#app.ckin-open .start{height:64px!important;justify-content:center;padding:0 24px!important}#app.ckin-open .start .s{display:none}#app.ckin-open .start .go{top:8px!important;bottom:auto!important;right:10px!important;width:48px!important;height:48px!important}
-.sess{position:relative;border-radius:28px;background:var(--surface-1);border:1px solid var(--line);padding:16px 18px 12px}
-.sess-top{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-soft);min-height:22px;flex-wrap:wrap}
-.sess-top b{color:var(--ink);font-weight:600}
-.pad{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:14px;width:100%;text-align:left;padding:10px 0 4px;border-radius:18px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.cnt{font:600 104px/.82 var(--font-display);white-space:nowrap;letter-spacing:-.05em;color:var(--accent);font-variant-numeric:tabular-nums;overflow:visible;min-width:64px;position:relative;padding-bottom:.04em} /* no fixed height: Android text zoom scales the digits but not em or px heights */
-.cnt .n{display:inline-block}
-.of{font-size:17px;line-height:1.25;padding-bottom:2px;color:var(--ink)}
-.of span{display:block;color:var(--ink-soft);font-size:14px;margin-top:4px}
-.ticks{display:flex;gap:4px;margin:14px 0 0}
-.ticks i{flex:1;height:6px;border-radius:3px;background:var(--accent);transition:background .3s}
-.ticks i.used{background:var(--line-2)}
-.ticks i.over{background:var(--ink-soft)}
-.sess-line{font-size:15px;color:var(--ink-soft);margin:0;min-height:21px;line-height:1.4}
-.sess-act{display:flex;flex-direction:column;align-items:stretch;margin-top:12px;gap:8px}
-.undo{display:block;height:48px;font-size:15px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-2);padding:0 2px;text-align:left}
-.undo:disabled{opacity:.45}
-.end{position:relative;width:100%;height:52px;padding:0 22px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line-2);font-size:16px;font-weight:600}
-.popout{font-size:14px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:4px;min-height:48px;text-align:left}
-.sos{position:relative;height:68px;border-radius:20px;background:var(--sos-bg);border:1.5px solid var(--sos-line);color:var(--sos-ink);display:flex;align-items:center;gap:14px;padding:0 20px;font-size:20px;font-weight:600;letter-spacing:-.01em;width:100%;text-align:left}
-.sos .ic{color:var(--sos);flex:none}
-.sos .chev{margin-left:auto;flex:none}
-.row3{display:grid;grid-template-columns:1.1fr .8fr 1.05fr;gap:8px;margin-top:6px}
-.sec{position:relative;height:50px;border-radius:14px;border:1px solid var(--line);font-size:14.5px;font-weight:500;color:var(--ink);padding:0 6px}
-.sec.more{display:none;grid-column:1/-1}
-.tight2 .row3 .sec{display:none}.tight2 .row3 .sec.more{display:block}
-.on .big{font-size:104px}
-.on .headline .sub{margin-top:12px}
-@media (max-height:860px){
- .on .big{font-size:84px}
- .on .of span{display:none}
- .cnt{font-size:92px}
- .sess{padding-top:12px}
- .screen-today{gap:10px}
- .on .sess-line{display:none}
- .on .headline{padding-bottom:4px}
-}
-/* fit(): large text or a short screen. L: the label goes under the number. 1: smaller hero, no session sentence.
-   2: the three small buttons fold into More. 3: no stats line, smaller count. 4: no hero. */
-.tightL .headline{grid-template-columns:1fr}.tightL .lbl br{display:none}.tightL .lbl{padding-bottom:0;margin-top:8px}
-.measuring,.measuring *{transition:none!important}
-.tight1 .big{font-size:64px!important}
-.tight1 .headline{grid-template-columns:auto 1fr;padding-top:0}
-.tight1 .lbl{font-size:18px!important;padding-bottom:2px!important}
-.tight1 .sub{font-size:14px;margin-top:8px!important}
-.tight1 .sess-line,.tight1 .of span,.tight1 .strip{display:none}
-.tight3 .cnt{font-size:68px!important}
-.tight3 .sess{padding-top:10px!important;padding-bottom:6px!important}
-.tight3 .ticks{margin-top:8px}
-.tight3 .headline .sub{display:none}
-.tight3 .end{height:48px!important}
-.tight4 .headline{display:none}
+.screen-today{justify-content:flex-end}
+.hero{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:4px}
+.hero .orb{position:relative;width:var(--orb,214px);height:var(--orb,214px);display:grid;place-items:center;flex:none}
+.hero .orb .skin{inset:-6px}
+.orb .num{position:relative;z-index:1;text-align:center;color:#04363c;line-height:1;margin-top:calc(var(--orb,214px) * .065)}
+.orb .num b{display:block;font-family:var(--font-display);font-weight:700;font-size:calc(var(--orb,214px) * .486);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.orb .num span{display:block;font-weight:600;font-size:16px;color:#1f4f4c;margin-top:-4px}
+.hero .saved{margin-top:12px}
+.console{flex:none;position:relative;padding:22px 16px 14px;border-radius:32px 32px 0 0;margin:0 -1px;
+ backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);
+ background:linear-gradient(rgba(236,255,248,.40),rgba(214,250,240,.58));box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 -8px 30px rgba(0,40,40,.18)}
+.console>*+*{margin-top:12px}
+.start{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:112px;padding:0 18px 0 24px;border-radius:30px;color:#0f3300;text-align:left}
+.start .t{font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.05;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.start{padding:0 18px 0 0}
+.startb{position:relative;z-index:1;flex:1;align-self:stretch;display:flex;align-items:center;padding:0 4px 0 24px;border-radius:30px;color:inherit;text-align:left;transition:transform .12s}
+.start .t{font-size:clamp(22px,7.4vw,30px)}
+.startb:active{transform:scale(.985)}
+.start .podchip{z-index:2;margin-left:auto}
+.hero .orb{border-radius:50%}
+.vl .count{background:none;border:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0;text-align:left}
+.podchip{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:2px 14px 0 16px;border-radius:22px;font-weight:600;font-size:16px;color:#143400;
+ background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.7),0 1px 3px rgba(40,90,0,.25)}
+.podchip b{font-weight:700}
+.sos{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:64px;padding:0 20px;border-radius:32px;color:#03363e;font-weight:700;font-size:21px}
+.sos .chev{margin-left:auto;color:#2f6f70}
+.logrow{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:2px 8px 0 10px;color:var(--ink);font-weight:600;font-size:17px;border-top:1px solid rgba(255,255,255,.7);text-align:left}
+.logrow small{color:var(--ink-muted);font-weight:400;font-size:15px;margin-left:auto}
+.logrow .chev{color:var(--ink-muted)}
+.prompt{display:flex;align-items:stretch;width:100%;min-height:50px;border-radius:25px;background:rgba(255,255,255,.82);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,50,40,.15)}
+.prompt .pmain{flex:1;display:flex;align-items:center;gap:6px;padding:4px 6px 2px 18px;text-align:left;color:var(--ink);font-size:16px;line-height:1.25;min-height:50px}
+.prompt .pmain b{font-weight:700}
+.prompt .pmain span{color:var(--ink-muted)}
+.prompt .pmain .chev{margin-left:auto;color:var(--ink-soft)}
+.prompt .x{flex:none;width:48px;display:grid;place-items:center;color:var(--ink-muted);border-left:1px solid var(--hair);border-radius:0 25px 25px 0}
+
+/* ===================================================================== SESSION (Today while a session runs) */
+.screen-session{align-items:center}
+.sesstop{flex:none;text-align:center;padding:8px 16px 0}
+.bubwrap{flex:none;display:grid;place-items:center;width:100%;padding:22px 0 14px}
+.sgap{flex:1;min-height:0}
+.bigbub{position:relative;width:var(--bub,270px);height:var(--bub,270px);border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none}
+.bigbub .cnum{position:absolute;inset:0;display:grid;place-items:center;z-index:1;pointer-events:none}
+.bigbub .cnt{display:block;font-family:var(--font-display);font-weight:700;font-size:calc(var(--bub,270px) * .29);line-height:1;color:#0d5a1a;letter-spacing:-.03em;margin-top:10px;font-variant-numeric:tabular-nums;position:relative}
+.bigbub .cnt .n{display:inline-block}
+.bigbub .cnt .slideup-out,.bigbub .cnt .slidedn-out{position:absolute;left:0;right:0;top:0}
+.ofline{flex:none;text-align:center;padding:0 12px}
+.screen-session .console{width:calc(100% + 2px);padding-top:20px}
+.end{position:relative;width:100%;height:60px;border-radius:30px;font-weight:700;font-size:19px;color:var(--ink)}
+.undo{display:block;margin:4px auto 0;min-height:44px;padding:0 16px;color:var(--ink-soft);font-size:16px;text-decoration:underline;text-decoration-color:rgba(0,60,60,.35);text-underline-offset:4px}
+.undo[hidden]{display:block;visibility:hidden}
+
+/* ===================================================================== PAGES: Stats, Plan, Help, Settings, More numbers */
+.panel{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-top:52px;border-radius:30px 30px 0 0;background:var(--panel);box-shadow:inset 0 1px 0 #fff,0 -6px 24px rgba(0,40,40,.2);padding:18px 18px 26px;scrollbar-width:none;color:var(--ink)}
+.panel::-webkit-scrollbar{display:none}
+.grp+.grp{margin-top:22px;padding-top:20px;border-top:1px solid var(--hair)}
+.grp h2,.panel .kicker{font-family:var(--font-display);font-size:19px;font-weight:700;color:var(--ink);line-height:1.2;margin:0 0 10px}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.shead h2{margin:0}
+.shead .r{color:var(--ink-muted);font-size:15px;font-weight:600;text-align:right}
+.seg{position:relative;display:flex;padding:3px;border-radius:24px;background:rgba(0,70,70,.08);box-shadow:inset 0 1px 3px rgba(0,60,60,.18)}
+.seg button{position:relative;flex:1;min-height:42px;padding:2px 14px 0;border-radius:21px;font-weight:600;font-size:16px;color:var(--ink-soft);white-space:nowrap}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.seg button .skin{display:none}.seg button[aria-pressed=true] .skin{display:block}
+.seg.wide{margin:0 auto 18px;width:max-content}
+.seg.small button{min-height:42px;font-size:15px;padding:2px 10px 0}
+.badge{display:inline-block;min-width:22px;height:22px;line-height:23px;margin-left:6px;border-radius:11px;background:#0a6a70;color:#fff;font-size:13px;font-weight:700;text-align:center;padding:0 6px}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:10px 12px;align-items:center}
+.bars .l{font-size:16px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.bars .l small{color:var(--ink-muted);font-weight:400;font-size:14px;margin-left:4px}
+.bars .trk{height:12px;border-radius:6px;background:rgba(0,70,70,.09);min-width:40px}
+.bars .fill{height:100%;border-radius:6px;background:#57b000}
+.bars .fill.top{background:#3f9600}
+.bars .c{font-size:17px;font-weight:700;color:var(--ink);text-align:right;min-width:24px;font-variant-numeric:tabular-nums}
+.pfoot{margin-top:12px;color:var(--ink-muted);font-size:15px;line-height:1.4}
+.pfoot button{color:var(--ink);font-weight:600;min-height:44px;padding:0}
+.empty{color:var(--ink-muted);font-size:15.5px;line-height:1.45;margin:0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border-radius:22px;padding:14px 14px 12px;background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.9),0 1px 4px rgba(0,60,60,.12);text-align:left;color:var(--ink)}
+.tile h3{font-size:16px;font-weight:700;color:var(--ink-soft);margin:0}
+.tile .n{font-family:var(--font-display);font-size:46px;font-weight:700;line-height:1;margin-top:8px;color:#0d5a1a;letter-spacing:-.02em;white-space:nowrap}
+.tile p{font-size:14px;color:var(--ink-muted);margin:4px 0 0;line-height:1.3}
+.wk{display:flex;gap:4px;margin-top:10px}
+.wk i{flex:1;height:22px;border-radius:7px;border:1.5px solid rgba(0,90,80,.3)}
+.wk i.ok{background:#8fd410;border-color:#5aa800}
+.wk i.slip{border-color:#a3261a;border-style:dashed}
+.wk i.paused{border-style:dotted}
+.wk i.before{opacity:.35}
+.wk i.today{border-color:#0a6a70;border-width:2px}
+.wk.dots{flex-wrap:wrap;gap:4px}.wk.dots i{flex:none;width:calc((100% - 24px) / 7);height:12px;border-radius:6px}
+.lrow{display:flex;align-items:center;gap:10px;min-height:56px;padding:2px 2px 0;color:var(--ink);font-size:17px;font-weight:600;width:100%;text-align:left}
+.lrow+.lrow{border-top:1px solid var(--hair)}
+.lrow .d{margin-left:auto;color:var(--ink-muted);font-weight:400;font-size:15px;text-align:right}
+.lrow .chev{color:var(--ink-muted)}
+.lrow .d+.chev{margin-left:0}
+.lrow>.chev:only-of-type{margin-left:auto}
+/* old round 3 cards inside a panel: plain sections with dividers, no glass */
+.panel .card{background:none;border:0;padding:0;border-radius:0;box-shadow:none;margin:0}
+.panel .card>.skin{display:none}
+.panel .card+.card,.panel .grp+.card,.panel .card+.grp{margin-top:22px;padding-top:20px;border-top:1px solid var(--hair)}
+.panel .foot{background:none;color:var(--ink-muted);font-weight:400;padding:20px 0 0;text-align:center;font-size:14px}
+/* plan */
+.now .k{color:var(--ink-muted);font-size:15px;font-weight:600}
+.now .st{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.05;margin-top:2px}
+.now .st small{font-size:19px;color:var(--ink-soft);margin-left:6px}
+.ptrack{position:relative;height:16px;border-radius:8px;margin:14px 0 8px;background:rgba(0,70,70,.1);box-shadow:inset 0 1px 3px rgba(0,60,60,.25)}
+.ptrack .f{position:absolute;left:0;top:0;bottom:0;border-radius:8px;overflow:hidden;min-width:16px}
+.now p{font-size:16px;color:var(--ink-soft);margin:0}
+.next{position:relative;display:flex;align-items:center;width:100%;min-height:70px;padding:6px 16px 4px 20px;border-radius:26px;text-align:left;margin-top:18px;color:var(--ink)}
+.next .lay b{display:block;font-size:18px;font-weight:700;line-height:1.25}
+.next .lay span{font-size:15px;color:var(--ink-muted)}
+.next .chev{margin-left:auto;position:relative;z-index:1;color:var(--ink-muted)}
+.ladder{width:100%;border-collapse:collapse;margin-top:6px}
+.ladder td{height:44px;font-size:16px;padding:2px 0 0;border-top:1px solid var(--hair)}
+.ladder tr:first-child td{border-top:0}
+.ladder .lmg{width:70px;font-weight:700;color:var(--ink-soft);padding-left:12px}
+.ladder .w{color:var(--ink-muted);text-align:right;font-size:15px;padding-right:12px}
+.ladder tr{cursor:pointer}
+.ladder tr.cur td{font-weight:700;color:var(--ink);background:rgba(143,212,16,.2)}
+.ladder tr.cur td:first-child{border-radius:12px 0 0 12px}.ladder tr.cur td:last-child{border-radius:0 12px 12px 0}
+.ladder tr.cur+tr td{border-top:0}
+.ladder tr.cur .w{color:#2f7a00;font-weight:700}
+.ladder tr.cur .lmg{color:var(--ink)}
+.ladder td button{all:unset;display:block;width:100%;min-height:44px;line-height:44px;cursor:pointer}
+.offer{border-radius:18px;padding:12px 14px;margin-top:14px;background:#fff1d6;box-shadow:inset 0 0 0 1.5px #f0b25a;color:#6e3500;font-size:15.5px;line-height:1.4}
+.offer button{font-weight:700;color:#6e3500;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0;margin-right:14px}
+
+/* ===================================================================== MY VAPE (menu page) */
+.vwrap{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:64px 16px 18px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+.vwrap::-webkit-scrollbar{display:none}
+.vcard{border-radius:26px;padding:14px 14px 6px;background:var(--panel);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.9),0 6px 20px rgba(0,40,40,.22);color:var(--ink)}
+.vcard.inuse{box-shadow:inset 0 1px 0 #fff,inset 0 0 0 2px #8fd410,0 6px 20px rgba(0,40,40,.22)}
+.vh{display:flex;align-items:center;gap:12px;padding:0 2px 10px;width:100%;text-align:left;color:var(--ink)}
+.vh .vpod{flex:none;display:grid;place-items:center;width:40px}
+.vh b{display:block;font-size:20px;font-weight:700;line-height:1.15}
+.vh .sub{display:block;font-size:15px;color:var(--ink-muted)}
+.vh .tag{margin-left:auto;font-size:14px;font-weight:700;color:#2f6a00;background:rgba(143,212,16,.25);border-radius:12px;padding:4px 11px 2px}
+.vl{display:flex;align-items:center;gap:10px;min-height:64px;padding:6px 2px;border-top:1px solid var(--hair)}
+.vl>span{flex:1}
+.vl small{display:block;font-size:14px;color:var(--ink-muted);font-weight:600}
+.vl b{display:block;font-size:17px;font-weight:600;color:var(--ink);line-height:1.25}
+.vl .count{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0}
+.vl.warn{margin:0 -8px;padding:6px 10px;border-top-color:transparent;border-radius:16px;background:#fff1d6;box-shadow:inset 0 0 0 1.5px #f0b25a}
+.vl.warn small{color:#8a4a00}.vl.warn b{color:#6e3500;font-weight:700}
+.chipb{position:relative;flex:none;min-height:46px;padding:2px 18px 0;border-radius:23px;font-weight:700;font-size:16px;color:var(--ink)}
+.vedit{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:2px 20px 0;border-radius:24px;background:var(--panel);box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(0,40,40,.2);font-weight:600;font-size:17px;color:var(--ink);text-align:left}
+.vedit .chev{color:var(--ink-muted)}
+.vsafe{text-align:center;margin:4px 0 0}.vsafe .dchip{font-size:15px}
+
+/* ===================================================================== MENU, LOG SHEET, CHIP SHEETS */
+.sheetbg.menu{align-items:flex-start;justify-content:flex-end}
+.sheetbg.menu .sheet{margin:calc(var(--safe-top) + 10px) 10px 0 46px;width:auto;flex:1;max-width:420px;border-radius:28px;padding:8px 16px 10px;box-shadow:inset 0 1px 0 #fff,0 16px 50px rgba(0,30,30,.45)}
+.sheetbg.menu .grab{display:none}
+.mh{display:flex;align-items:center;justify-content:space-between;min-height:56px;margin:0 -6px 4px 4px}
+.mh b{font-size:19px}
+.mh button{width:48px;height:48px;display:grid;place-items:center;color:var(--ink)}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:6px 2px 4px;text-align:left;border-top:1px solid var(--hair);color:var(--ink)}
+.mrow .mi{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(0,120,120,.1)}
+.mrow .mi.urg{background:#c8f0ff}
+.mrow b{display:block;font-size:17px;font-weight:700}
+.mrow .s{display:block;font-size:14px;color:var(--ink-muted);line-height:1.3;margin-top:1px}
+.mrow .chev{margin-left:auto;color:var(--ink-muted)}
+.lbtn{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:2px 20px 0 22px;border-radius:29px;font-weight:700;font-size:17px;color:var(--ink);text-align:left}
+.lbtn+.lbtn{margin-top:10px}
+.lbtn .r{position:relative;z-index:1;color:var(--ink-muted)}
+.lbtn .plus{font-size:24px;line-height:1}
+.sheet p.hold{color:var(--ink-muted);font-size:13.5px;text-align:center;margin:6px 0 0}
+.sheet p.calm{color:var(--ink-soft);font-size:15.5px;margin:12px 6px 16px}
+.closel{display:block;margin:12px auto 0;min-height:44px;padding:0 20px;color:var(--ink-muted);font-size:16px;font-weight:600}
 /* number changes slide up (a puff) or down (undo) */
 .slideup-out{animation:sOut .26s cubic-bezier(.4,0,.2,1) forwards}
 .slideup-in{animation:sIn .32s cubic-bezier(.2,.9,.3,1.15) both}
 .slidedn-out{animation:sOutD .26s ease forwards}.slidedn-in{animation:sInD .32s cubic-bezier(.2,.9,.3,1.15) both}
-.cnt .slideup-out,.cnt .slidedn-out{position:absolute;left:0;top:0}
 @keyframes sOut{to{transform:translateY(-70%);opacity:0}}@keyframes sIn{from{transform:translateY(70%);opacity:0}to{transform:none;opacity:1}}
 @keyframes sOutD{to{transform:translateY(70%);opacity:0}}@keyframes sInD{from{transform:translateY(-70%);opacity:0}to{transform:none;opacity:1}}
+.measuring,.measuring *{transition:none!important}
 /* banner: "Two puffs left" and the like, over the top of the screen for a few seconds */
 .banner{position:fixed;left:16px;right:16px;top:calc(var(--safe-top) + 60px);z-index:25;padding:14px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line-2);font-size:15px;line-height:1.4;transform:translateY(-12px);opacity:0;transition:.3s;pointer-events:none;max-width:var(--content-max);margin:0 auto}
 .banner.show{transform:none;opacity:1}
@@ -344,9 +425,9 @@ main::-webkit-scrollbar{display:none}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:var(--tap);padding:0 14px;border-radius:var(--r-pill);background:var(--surface-2);font-size:15px;font-weight:var(--fw-semi);display:inline-flex;align-items:center}
 .chip[aria-pressed=true]{background:var(--calm-deep);color:var(--on-calm)}
-.seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-sm);padding:3px}
-.seg button{min-height:38px;padding:0 12px;border-radius:var(--r-xs);font-size:14px;font-weight:var(--fw-semi);color:var(--ink-muted)}
-.seg button[aria-pressed=true]{background:var(--surface-3);color:var(--ink)}
+.sheet .seg{display:inline-flex;background:var(--surface-2);border-radius:var(--r-sm);padding:3px;box-shadow:none}
+.sheet .seg button{flex:none;min-height:44px;padding:0 12px;border-radius:var(--r-xs);font-size:14px;font-weight:var(--fw-semi);color:var(--ink-muted)}
+.sheet .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
 .list{display:grid;gap:2px}
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .li:last-child{border:0}
@@ -364,25 +445,15 @@ details .body{padding:0 18px 16px;color:var(--ink-soft)}
 details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 
 
-/* ===================================================================== SCREENS (round 3)
-   Ported from design/round3/index.html by tools/port_r3.py, adapted: screens render into <main> as
-   <section class="screen scr scr-NAME">; the SOS view is .sosv.open; Settings and Help are sub-screens with a
-   back button (#app.sub-screen). The look's own rules are in themes/aero/theme.css. */
+/* ===================================================================== SHARED PIECES (from round 3)
+   Sheets, forms, cards (plain sections inside a .panel), rows, chips, steppers, the SOS view. The look's own
+   finish for them is in themes/aero/theme.css. */
 .scr{display:flex;flex-direction:column;gap:12px;padding:2px 16px 24px}
 .scr .card{margin:0}
 .sosv.open{display:flex}
 .sheet h2{font-size:20px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
 .sheet p{font-size:15px;color:var(--ink-soft);line-height:1.45;margin:0}
 .sheet .chips{margin-top:12px}
-.sbtns{display:grid;gap:10px;margin-top:16px}
-.sbtn{height:52px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-2);font-size:16px;font-weight:600}
-.back{display:none}
-#app.sub-screen .back{display:grid}
-#app.sub-screen .word{display:none}
-#app.sub-screen .hdr{padding-left:4px}
-.htitle{display:none;font-size:19px;font-weight:600;margin-right:auto}
-#app.sub-screen .htitle{display:block}
-.h1{font-size:30px;font-weight:600;letter-spacing:-.02em;padding:4px 4px 2px}
 .card{position:relative;border-radius:22px;padding:16px 18px;background:var(--surface-1);border:1px solid var(--line)}
 .card>.lay{position:relative;z-index:1}
 .kicker{font-size:15px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
@@ -427,27 +498,23 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .plan-if{padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.45}
 .plan-if:first-of-type{border-top:0}
 .plan-if b{font-weight:600}
-.sosv{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;background:#0a0b0c;color:#f3f2ef;padding:calc(var(--safe-top) + 4px) 16px calc(16px + var(--safe-bottom))}
-.sosv .top{display:flex;align-items:center;height:56px;margin:0 -8px}
-.sosv .close{height:48px;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:24px;font-size:17px;font-weight:600}
-.sosv .tmr{margin-left:auto;font:500 18px/1 var(--font-display);font-variant-numeric:tabular-nums;color:#c9cbd0;padding-right:10px}
-.sosv .lead{font-size:20px;line-height:1.4;margin-top:6px;max-width:28ch}
-.sosv .q{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:16px;color:#c9cbd0;flex-wrap:wrap}
-.sosv .q button{height:44px;min-height:48px;padding:0 14px;border-radius:24px;border:1px solid #3a3d43;font-size:16px;color:#f3f2ef}
-.sosv .q button[aria-pressed=true]{border-color:#f3f2ef;background:#2c2e33}
-.breath{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;min-height:220px}
-.breath .orbw{width:min(56vw,220px);aspect-ratio:1;position:relative;transform:scale(.62);animation:breathe 10s ease-in-out infinite}
-.breath .orbw svg{width:100%;height:100%;overflow:visible}
-@keyframes breathe{0%,100%{transform:scale(.62)}50%{transform:scale(1)}}
-.breath .cue{font-size:24px;font-weight:600;text-align:center;line-height:1.2}
-.breath .cue small{display:block;font-size:18px;font-weight:400;color:#c9cbd0;margin-top:4px}
-.sosv .line{font-size:18px;line-height:1.45;color:#dcdde0;min-height:52px;text-align:center;padding:0 8px}
-.sosv .acts{display:grid;gap:10px;margin-top:12px}
-.sosv .acts .btnp{height:60px;font-size:19px}
-.sosv .btns{color:#f3f2ef;border-color:#3a3d43;font-size:15px;padding:0 8px;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){
-  .breath .orbw{transform:scale(.8)}
-}
+.sosv{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;background:radial-gradient(120% 70% at 50% 40%,#0b3a42,#05222a 70%);color:#e6fff6;padding:calc(var(--safe-top) + 4px) 16px calc(14px + var(--safe-bottom))}
+.sosv .top{display:flex;align-items:center;justify-content:space-between;height:60px;margin:0 -6px}
+.sosv .close{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:17px;font-weight:600;color:#e6fff6}
+.sosv .tmr{font-size:16px;color:#b6d9d4;font-variant-numeric:tabular-nums;padding-right:4px}
+.breath{flex:1;display:grid;place-items:center;min-height:200px}
+.sorb{position:relative;width:min(240px,60vw);aspect-ratio:1;display:grid;place-items:center}
+.sorb .orbw{position:absolute;inset:0;transform:scale(.78);animation:breathe 10s ease-in-out infinite}
+.sorb .orbw svg{width:100%;height:100%;overflow:visible}
+@keyframes breathe{0%,100%{transform:scale(.78)}50%{transform:scale(1)}}
+.sosv .cue{position:relative;text-align:center;color:#04363c;font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1.15;margin-top:10px}
+.sosv .cue small{display:block;font-family:var(--font-body);font-size:16px;font-weight:400;color:#1f4f4c;margin-top:2px}
+.sosv .line{font-size:19px;line-height:1.4;color:#e6fff6;min-height:54px;text-align:center;padding:0 8px;margin:8px 0 18px}
+.sosv .acts{display:grid;gap:10px}
+.sosv .acts .btnp{height:60px;font-size:19px;border-radius:30px}
+.sosv .acts .btns{height:58px;font-size:17px;border-radius:29px;color:#06343a}
+.sosv .urg{justify-self:center;min-height:44px;color:#b6d9d4;font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(182,217,212,.4)}
+@media (max-height:640px){.sosv .line{min-height:0;margin:4px 0 10px;font-size:17px}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip2{position:relative;min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line-2);font-size:15.5px;font-weight:500;color:var(--ink)}
 .chip2[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -468,10 +535,12 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .sheet .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;align-items:end}
 .sheet .row2 .btns, .sheet .row2 .btnp{height:56px;margin-top:0}
 .sheet .plancard{margin-top:14px;border-radius:16px;padding:14px 16px;border:1px solid var(--line-2);font-size:16px;line-height:1.45}
-.ckin .head{display:flex;align-items:baseline;justify-content:space-between}
-.ckin .head small{font-size:14px;color:var(--ink-soft)}
-.ckin .acts{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
-.ckin .acts .btns{width:auto;padding:0 18px}
+.ckform .ckrow1{min-height:48px;border-top:0}
+.ckform .ckurge{border-top:1px solid var(--hair);padding-top:8px;font-size:16px}.ckform .urge button{height:48px}.ckform .urge-l{font-size:14px}
+.ckflags{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--hair);padding-top:10px;margin-top:8px}.ckflags .chip2{height:48px;width:100%;padding:0 8px}
+/* on: a tick before the label, so the state never depends on colour alone */
+.ckflag[aria-pressed=true] .lay::before{content:"";display:inline-block;width:5px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-2px);margin-right:8px}
+.ckform .acts{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:14px}.ckform .acts .btns{width:auto;padding:0 20px}.ckform .acts .btnp{margin-top:0}
 .foot{font-size:14px;color:var(--ink-soft);text-align:center;padding:8px 0 4px}
 .tel{font:600 22px/1.2 var(--font-display);letter-spacing:.01em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .callrow{display:grid;grid-template-columns:1fr auto 48px;align-items:center;gap:10px;min-height:60px;border-top:1px solid var(--line);color:inherit;text-decoration:none;padding:4px 0}
@@ -481,12 +550,6 @@ details ul{padding-left:20px;margin:6px 0}details li{margin:6px 0}
 .callrow .cn{font:600 19px/1 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .callrow .cbtn{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
 .urgent-top{padding:6px 14px}
-#app.sub-screen .htitle{margin-right:auto}
-.podgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.podt{position:relative;border-radius:18px;padding:12px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:180px}
-.podt svg.pod{width:64px;height:110px;overflow:visible}
-.podt b{font-size:16px;font-weight:600}
-.podt small{font-size:14px;color:var(--ink-soft)}
 
 
 /* ===================================================================== PROGRESS: trend chart */
@@ -576,32 +639,28 @@ textarea.prose{font-family:inherit;font-size:16px} /* free text, as opposed to b
 <div id="scene" aria-hidden="true"></div>
 <div id="app">
 <header class="hdr">
-  <button class="ib back" data-act="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="htitle" id="htitle"></div>
+  <button class="mbtn back" data-act="back" aria-label="Back"><div class="skin" data-skin="menu"></div><svg class="ic" width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="word" id="word"><b>ex</b>hale</div>
-  <button class="bkchip" id="bkChip" data-act="backup" aria-label="Backup"><span id="bkT">No backup yet</span></button>
-  <button class="ib" data-act="help" aria-label="Help"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg></button>
-  <button class="ib" data-act="settings" aria-label="Settings and look"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6V11L3.9 9.4l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <h1 class="title" id="htitle"></h1>
+  <button class="mbtn" data-act="menu" aria-label="Menu" aria-haspopup="dialog"><div class="skin" data-skin="menu"></div><svg class="ic" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
 </header>
 <main id="main"></main>
 <nav class="tabs" id="nav" aria-label="Tabs">
-  <div class="glass"></div><div class="skin" data-skin="dock"></div>
-  <button class="tab lay" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Today</button>
-  <button class="tab lay" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V7M17 16v-6"/></svg>Progress</button>
-  <button class="tab lay" data-tab="plan"><svg viewBox="0 0 24 24"><path d="M4 19h4v-4h4v-4h4V7h4"/></svg>Plan</button>
-  <button class="tab lay" data-tab="kit"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="3"/><path d="M8 9h8"/></svg>Kit</button>
+  <button class="tab" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Today</span></button>
+  <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M10 20V5M15 20v-10M20 20v-4"/></svg><span>Stats</span></button>
+  <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h5v-5h5V9h5V4h3"/></svg><span>Plan</span></button>
 </nav>
 </div>
 <div class="banner" id="banner" role="status"></div>
 <div class="sheetbg" id="sheetbg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <section class="sosv" id="sos" role="dialog" aria-modal="true" aria-label="Craving SOS">
-  <div class="top"><button class="close" data-act="sosClose"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Close</button><span class="tmr" id="sosLeft">3:00 left</span></div>
-  <p class="lead">You opened this instead of reaching for one. Let's get through the next few minutes.</p>
-  <div class="q">Urge to <button aria-pressed="false" data-act="sosKind" data-v="smoke">smoke</button><button aria-pressed="false" data-act="sosKind" data-v="vape">vape</button><span style="font-size:14px">optional</span></div>
-  <div class="breath"><div class="orbw" id="orbw"></div><div class="cue" id="cue">Breathe in<small>through your nose</small></div></div>
+  <div class="top"><button class="close" data-act="sosClose"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Close</button><span class="tmr" id="sosLeft">3:00 left</span></div>
+  <div class="breath"><div class="sorb"><div class="orbw" id="orbw"></div><div class="cue" id="cue" aria-live="polite">Breathe in<small>through your nose</small></div></div></div>
   <p class="line" id="sosLine">It's at its worst now. It will drop.</p>
   <div class="acts">
     <button class="btnp" data-act="sosEnd" data-ok="1"><div class="skin" data-skin="btnp"></div><span class="lay">It passed</span></button>
-    <div class="btnrow"><button class="btns" data-act="sosEnd" data-ok="0"><div class="skin" data-skin="btns"></div><span class="lay">Have a proper session</span></button><button class="btns" data-act="sosMove"><div class="skin" data-skin="btns"></div><span class="lay">Move for 5 minutes</span></button></div>
+    <button class="btns stone" data-act="sosEnd" data-ok="0"><div class="skin" data-skin="sostone"></div><span class="lay">Have a session instead</span></button>
+    <button class="urg" data-act="sosHelp">Urgent help</button>
   </div>
 </section>
 <div class="full limit" id="limit" role="alertdialog" aria-modal="true">
@@ -1203,81 +1262,83 @@ const undoCore=()=>{const snap=JSON.stringify(S.core);return ()=>{const keep=S.c
 const KIND=['You are still doing the hard part. A pause is not a failure.','Moving slower is still moving. Your plan, your pace.','Most people who quit for good take a few detours. This is one of them.','Good call. Pushing through misery makes relapse likelier than taking an extra week.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-/* ---------- tabs ---------- */
-/* Saved tab names from before the four-tab layout map onto the new tabs (Guide now lives in Help). */
-const TAB_OLD={session:'today',free:'progress',prods:'kit',guide:'today'};
+/* ---------- tabs and pages (round 4: Today, Stats, Plan; the menu opens Help, My vape, Backup, Settings) ---------- */
+/* Saved tab names from older layouts map onto the new ones. */
+const TAB_OLD={session:'today',free:'stats',progress:'stats',prods:'vape',kit:'vape',guide:'help'};
 let tab='today';try{const t=localStorage.getItem('exhale.tab')||'today';tab=TAB_OLD[t]||t}catch(e){}
 let chartMetric='n',chartRange=7,editingPhases=false;
-function setTab(t){t=TAB_OLD[t]||t;if(SUB[t]&&!SUB[tab])tabBack=tab;tab=t;try{localStorage.setItem('exhale.tab',tab)}catch(e){}render();$('#main').scrollTop=0}
-const SCREENS={today:rToday,progress:rProgress,plan:rPlan,kit:rKit,settings:rSettings,help:rHelp},SUB={settings:'Settings',help:'Help'};
+function setTab(t){t=TAB_OLD[t]||t;if(SUB[t]&&!SUB[tab])tabBack=tab;tab=t;try{localStorage.setItem('exhale.tab',SUB[tab]?tabBack:tab)}catch(e){}render();const sc=$('#main .panel,#main .vwrap');if(sc)sc.scrollTop=0}
+const SCREENS={today:rToday,stats:rStats,plan:rPlan,vape:rVape,items:rItems,more:rMore,settings:rSettings,help:rHelp};
+/* pages with a title chip instead of the wordmark; SUB ones also get a back button and no current tab */
+const PAGE={stats:'Stats',plan:'Plan'},SUB={vape:'My vape',items:'Liquids and pods',more:'More numbers',settings:'Settings',help:'Help'};
 let tabBack='today';
 function render(){
  if(!SCREENS[tab])tab='today';
+ const app=$('#app'),title=SUB[tab]||PAGE[tab]||'',sess=tab==='today'&&!!A;
  for(const b of document.querySelectorAll('#nav [data-tab]'))if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
- $('#app').classList.toggle('on',!!A&&tab==='today');$('#app').classList.toggle('ckin-open',tab==='today'&&!A&&ckDue());$('#app').classList.toggle('sub-screen',!!SUB[tab]);if(SUB[tab])$('#app').dataset.sub=tab;else delete $('#app').dataset.sub;$('#htitle').textContent=SUB[tab]||'';
- $('#main').innerHTML='<section class="screen screen-'+tab+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
+ app.dataset.scr=tab==='today'?(sess?'session':'today'):tab==='vape'?'vape':'page';
+ if(title)app.dataset.page=tab;else delete app.dataset.page;if(SUB[tab])app.dataset.sub=tab;else delete app.dataset.sub;$('#htitle').textContent=title;
+ app.classList.toggle('on',sess);
+ $('#main').innerHTML='<section class="screen screen-'+(sess?'session':tab)+'" data-screen="'+tab+'">'+SCREENS[tab]()+'</section>';
  tick();setSync();renderSkins();fit()}
+const PANEL=h=>'<div class="panel">'+h+'</div>';
 
 /* ---------- today ---------- */
 const eur0=n=>'€'+Math.max(0,Math.floor(n||0));
-/* Label for a liquid on the pod toggle: "0.6 Citrus" when its pod has a resistance, else its name. */
-function podLabel(l){const o=C.parseOhm(l.pod);return o!=null?esc(String(o))+' <small>'+esc(l.name)+'</small>':esc(l.name)}
-const ICON_PLAY='<svg class="lay play" width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
-const ICON_WAVES='<svg class="ic lay" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10c3-3 6-3 9 0s6 3 9 0M3 16c3-3 6-3 9 0s6 3 9 0M3 22c3-3 6-3 9 0"/></svg>';
-const ICON_CHEV='<svg class="chev lay" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
-/* Daily check-in about yesterday (the day starts at the check-in hour). Shown on Today until saved or "Not now" (for the
-   rest of the day); not during a session, and not before the quit date. */
+const ICON_CHEV='<svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_X='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5l12 12M17 5L5 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const ICON_WAVES='<svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M2 6c3-3 5-3 8 0s5 3 8 0 5-3 6-1M2 14c3-3 5-3 8 0s5 3 8 0 5-3 6-1" stroke="#0a8f9a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+const ICON_SWAP='<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 4h12l-3-3M15 10H3l3 3" stroke="#143400" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* "Citrus 0.6": a liquid's name and its pod's resistance */
+function podName(l){const pd=prod(l.podId),o=pd&&pd.ohm!=null?pd.ohm:C.parseOhm(l.pod);return esc(l.name)+(o!=null?' <b>'+esc(String(o))+'</b>':'')}
+/* Daily check-in about yesterday (the day starts at the check-in hour): a prompt row on Today until saved or
+   "Not now" (for the rest of the day); not during a session, and not before the quit date. */
 const CK_LATER='exhale.ckLater';
 function ckDay(){const now=Date.now(),h=st().checkinHour||4;return dk(now-h*36e5-DAY)}
 function ckDue(){const day=ckDay();if(C.keyTs(day)+DAY<=st().quit)return false;let later='';try{later=localStorage.getItem(CK_LATER)||''}catch(e){}
  return later!==dk(Date.now())&&!all('k').some(k=>k.day===day)}
-/* The questions, used in the card and (when large text needs the room) in a sheet. */
+/* The check-in questions, shown in a sheet. */
 function ckinForm(){const day=ckDay(),chip=(f,lbl)=>'<button class="chip2 ckflag" data-act="ckFlag" data-f="'+f+'" aria-label="'+lbl+'" aria-pressed="false"><div class="skin" data-skin="chip"></div><span class="lay">'+lbl+'</span></button>';
  return '<div class="ckform"><div class="yn ckrow1"><span>Cigarettes</span><div class="stepper"><button data-act="ckCig" data-v="-1" aria-label="One less"><div class="skin" data-skin="round"></div><span class="lay">−</span></button><output class="ckN">'+all('x').filter(x=>dk(x.t)===day).length+'</output><button data-act="ckCig" data-v="1" aria-label="One more"><div class="skin" data-skin="round"></div><span class="lay">+</span></button></div></div>'+
   '<div class="ckurge"><span>Urge to smoke</span><div class="urge ckUrge" role="group">'+[0,1,2,3,4,5].map(n=>'<button data-act="ckPick" aria-pressed="false" data-v="'+n+'"><div class="skin" data-skin="urgeb"></div><span class="lay">'+n+'</span></button>').join('')+'</div>'+
   '<div class="urge-l"><span>0 none</span><span>2 moderate</span><span>5 extremely strong</span></div></div>'+
   '<div class="ckflags">'+chip('stress','Stressful day')+chip('close','Nearly smoked')+'</div>'+
   '<div class="acts">'+BS('Not now','ckLater')+BP('Save','ckSave')+'</div></div>'}
-function ckinCard(){if(!ckDue())return '';
- return CARD('<div class="head"><div class="kicker" style="margin:0">Yesterday</div><small>about 10 seconds</small></div>'+ckinForm()+
-  '<button class="rowl ckrow" data-act="ckSheet">Check in for yesterday<span class="v">10 s</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>','ckin')}
-function rToday(){
- const s=st(),now=Date.now(),f=C.smokeFreeSummary(S,now),liq=liquids(),cur=prod(A?A.prod:s.cur)||liq[0],td=dayStats(dk(now));
- const last=td.list.reduce((m,x)=>Math.max(m,x.t),0),lc=f.lastCigaretteDaysAgo,d=f.days;
- const sub='<span class="s1">Day <b>'+(f.sinceQuit+1)+'</b> since you quit</span><span class="sep">·</span><span class="s2"><b>'+eur0(f.money.net)+'</b> saved</span><br>'+
-  '<span class="s3">'+(lc==null?'No cigarettes since you quit':lc===0?'Last cigarette <b>today</b>':'Last cigarette <b>'+lc+(lc===1?' day':' days')+'</b> ago')+'</span>'+
-  (f.paused?'<br><span class="s4">'+f.paused+(f.paused===1?' day':' days')+' paused until you answer</span>':'');
- const pods=liq.length?'<div class="pods idle" role="radiogroup" aria-label="Liquid"><div class="skin" data-skin="podtrack"></div>'+liq.slice(0,3).map(l=>'<button class="pod lay" role="radio" aria-checked="'+(cur&&cur.id===l.id)+'" data-act="pickProd" data-id="'+esc(l.id)+'"><div class="skin" data-skin="pod"></div><span class="lay">'+podLabel(l)+'</span></button>').join('')+'</div>':'';
- const sess=A?'<section class="sess lay" id="sess" aria-live="polite"><div class="skin" data-skin="sess"></div><div class="lay">'+
-  '<div class="sess-top"><b>Session on</b><span>'+(prod(A.prod)?esc(prod(A.prod).name):'')+'</span><span class="sep">·</span><span id="aMin">'+span(now-A.t)+'</span></div>'+
-  '<button class="pad" id="pad" aria-label="Tap to count a puff, or press and hold while you draw"><div class="cnt" id="cntBox"><span class="n"></span></div><div class="of" id="of"></div></button>'+
-  '<div class="ticks" id="ticks"></div><button class="undo" data-act="undoPuff" id="undoP">Undo puff</button><p class="sess-line" id="sline"></p>'+
-  '<div class="sess-act"><button class="end press" data-act="endSession"><div class="skin" data-skin="end"></div><span class="lay">End session</span></button>'+
-  (canFloat()||canNotif()?'<button class="popout" data-act="popOut">'+(A.pop?'Close pop-out counter':'Pop out counter')+'</button>':'')+'</div></div></section>':'';
- return '<section class="headline" aria-label="'+d+' smoke-free '+(d===1?'day':'days')+'"><div class="orb"><div class="skin" data-skin="orb"></div><div class="big lay"><span class="n" id="days">'+d+'</span></div></div>'+
-  '<div class="lblwrap"><div class="lbl">smoke-free <br>'+(d===1?'day':'days')+'</div><p class="sub">'+sub+'</p></div></section>'+
-  ckinCard()+
-  '<button class="strip" data-act="tab" data-t="progress"><span>'+(td.n?'<b>'+td.n+(td.n===1?' session':' sessions')+'</b> today<span class="sep">·</span>last '+hm(last):'No sessions yet today')+'</span>'+ICON_CHEV+'</button>'+
-  '<div class="console" id="console"><div class="glass"></div><div class="skin" data-skin="console"></div>'+pods+
-  (A?'':'<button class="start press idle lay" data-act="start"><div class="skin" data-skin="start"></div><span class="go lay"><div class="skin" data-skin="go"></div>'+ICON_PLAY+'</span><span class="t lay">Start session</span><span class="s lay">Guide: about '+s.limP+' puffs</span></button>')+
-  sess+
-  '<button class="sos press lay" data-act="sos"><div class="skin" data-skin="sos"></div>'+ICON_WAVES+'<span class="lay">Craving SOS</span>'+ICON_CHEV+'</button>'+
-  '<div class="row3 lay"><button class="sec press" data-act="saidNo"><div class="skin" data-skin="sec"></div><span class="lay">Said no to one</span></button>'+
-  '<button class="sec press" data-act="refill"><div class="skin" data-skin="sec"></div><span class="lay">Refilled</span></button>'+
-  '<button class="sec slip press" data-act="slipAsk"><div class="skin" data-skin="sec"></div><span class="lay">I smoked one</span></button>'+
-  '<button class="sec more press" data-act="more"><div class="skin" data-skin="sec"></div><span class="lay">More: I smoked one, said no, refilled</span></button></div></div>'}
+/* Today's one prompt row, in this order: away days, check-in, ready to step down, Sunday, backup older than 7 days.
+   × hides it for the rest of the day (kept on this device only). */
+const later=k=>{try{return localStorage.getItem('exhale.later.'+k)===dk(Date.now())}catch(e){return false}};
+function promptRow(){const now=Date.now(),away=C.awayPending(S).length;let p=null;
+ if(away&&!later('away'))p=['<b>'+away+(away===1?' day':' days')+' paused.</b><span>Any cigarettes?</span>','away','laterAway'];
+ else if(ckDue())p=['<b>How was yesterday?</b><span>about 10 seconds</span>','ckSheet','ckLater'];
+ else if(!later('ready')){const r=C.canStepDown(S,now);if(r.ok&&r.next)p=['<b>All checks are green.</b><span>See your next step</span>','nextSheet','laterReady']}
+ if(!p&&!later('sunday')&&sundayText())p=['<b>Your week</b><span>a short look back</span>','sundaySheet','laterSunday'];
+ if(!p&&!later('backup')){const lb=st().lastBackup,age=lb?Math.floor((now-lb)/DAY):null;if(age!=null?age>=7:now-st().quit>=7*DAY)p=['<b>Back up your data</b><span>'+(age==null?'no backup yet':age+' days since the last')+'</span>','backup','laterBackup']}
+ return p?'<div class="prompt"><button class="pmain" data-act="'+p[1]+'">'+p[0]+ICON_CHEV+'</button><button class="x" data-act="'+p[2]+'" aria-label="Not now">'+ICON_X+'</button></div>':''}
+function rToday(){if(A)return rSession();
+ const s=st(),f=C.smokeFreeSummary(S,Date.now()),d=f.days,l=prod(s.cur)||liquids()[0];
+ return '<div class="hero"><button class="orb" data-act="tab" data-t="stats" aria-label="'+d+' smoke-free '+(d===1?'day':'days')+'. Opens Stats"><div class="skin" data-skin="orb"></div><div class="num" aria-hidden="true"><b id="days">'+d+'</b><span>smoke-free '+(d===1?'day':'days')+'</span></div></button>'+
+  '<div class="saved dchip"><b>'+eur0(f.money.net)+'</b> saved</div></div>'+
+  '<section class="console">'+promptRow()+
+  '<div class="start"><div class="skin" data-skin="start"></div><button class="startb" data-act="start"><span class="t">Start session</span></button>'+
+   (l?'<button class="podchip" data-act="podSwitch" aria-label="Liquid: '+esc(l.name)+'. Switch">'+podName(l)+ICON_SWAP+'</button>':'')+'</div>'+
+  '<button class="sos press" data-act="sos"><div class="skin" data-skin="sos"></div><span class="lay">'+ICON_WAVES+'</span><span class="lay">Craving SOS</span><span class="lay chev">'+ICON_CHEV+'</span></button>'+
+  '<button class="logrow" data-act="logSheet">Log something<small>smoked, said no, refill</small>'+ICON_CHEV+'</button></section>'}
+/* The session takes over Today: the puff bubble (tap = puff, hold = timed puff), End session, Undo puff. */
+function rSession(){const l=prod(A.prod);
+ return '<div class="sesstop"><span class="dchip">Session'+(l?' · '+podName(l):'')+' · <span id="aMin">'+span(Date.now()-A.t)+'</span></span></div>'+
+  '<div class="bubwrap"><button class="bigbub" id="pad" aria-label="Tap for a puff, or press and hold while you draw"><div class="skin" data-skin="bub" id="bubSkin" data-level="1"></div><div class="cnum"><span class="cnt" id="cntBox"><span class="n"></span></span></div></button></div>'+
+  '<div class="ofline"><span class="dchip" id="of" aria-live="polite"></span></div><div class="sgap"></div>'+
+  '<section class="console"><button class="end press" data-act="endSession"><div class="skin" data-skin="end"></div><span class="lay">End session</span></button><button class="undo" data-act="undoPuff" id="undoP" hidden>Undo puff</button></section>'}
 
-/* Live session panel: count left against the guide, ticks, undo and the session line. anim: slide the number
-   (dir 1 after a puff, -1 after an undo). Called from tick(), so it runs every 250 ms during a session. */
+/* Live session: count left against the guide, the liquid level, undo. anim: slide the number (dir 1 after a puff,
+   -1 after an undo). Called from tick(), so it runs every 250 ms during a session: only changed things are written. */
 let holdShown='';
-/* set text or an attribute only when it changes: an identical write still costs a layout and a repaint */
 const setText=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v},setHtml=(el,v)=>{if(el&&el.innerHTML!==v)el.innerHTML=v};
 function updSession(anim,dir){if(!A||!$('#cntBox'))return;const g=st().limP,n=A.puffs.length,left=g-n;
  swapNum($('#cntBox'),left>=0?String(left):'+'+(-left),anim,dir);const pad=$('#pad');if(pad.dataset.puffs!=n)pad.dataset.puffs=n;
- setHtml($('#of'),(left>0?'left of about '+g:left===0?'that is the guide':'over the guide of '+g)+'<span>'+(holdShown||(NATIVE?'Tap here or the bubble for a puff':'Tap here, or hold while you draw'))+'</span>');
- const tk=$('#ticks'),want=Math.max(g,n);if(tk.children.length!==want||tk.dataset.n!=n){tk.dataset.n=n;let h='';for(let i=want-1;i>=0;i--)h+='<i'+(i<n?' class="'+(i>=g?'over':'used')+'"':'')+'></i>';tk.innerHTML=h}
- const u=$('#undoP');if(u.disabled!==!n)u.disabled=!n;const vis=n?'':'hidden';if(u.style.visibility!==vis)u.style.visibility=vis;setText(u,n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff');
- setText($('#sline'),left===2?'Two puffs left in this session.':left<=0?"That's your session. Put it somewhere out of reach.":'Session on. Take what you need, then put it away.');
+ const sk=$('#bubSkin'),lv=(Math.max(0,left)/g).toFixed(3),ov=left<0?'1':'0';if(sk&&(sk.dataset.level!==lv||sk.dataset.over!==ov)){sk.dataset.level=lv;sk.dataset.over=ov;reskin(pad)}
+ setHtml($('#of'),holdShown?esc(holdShown):(left>=0?'<b>'+left+'</b> left of about '+g:'<b>'+(-left)+'</b> over the guide of '+g)+' · '+(left<=0?'that\'s your session':'tap the bubble for a puff'));
+ const u=$('#undoP');if(u.hidden!==!n)u.hidden=!n;setText(u,n?'Undo puff (back to '+(left+1>=0?left+1:'+'+(-(left+1)))+')':'Undo puff');
  setText($('#aMin'),span(Date.now()-A.t))}
 /* Swap the number in host for val; with anim, the old one slides out and the new one in. */
 function swapNum(host,val,anim,dir){const old=host.querySelector('.n:not(.out)');if(old&&old.textContent===val)return;
@@ -1289,31 +1350,12 @@ function banner(t){const b=$('#banner');b.textContent=t;b.classList.add('show');
 
 /* Android's text size setting scales every font-size in the WebView, also ones set from script: 1.3 at 130%. */
 function textZoom(){const x=document.createElement('span');x.style.cssText='position:absolute;visibility:hidden;font-size:100px';document.body.appendChild(x);const z=parseFloat(getComputedStyle(x).fontSize)/100;x.remove();return z>0?z:1}
-/* Large text or a short screen: make room so Start, SOS and the small buttons stay above the tabs, step by step.
-   Tested by measured layout (line boxes, overflow), not by a font-scale number. */
-function fit(){const app=$('#app');app.classList.remove('tightL','tight1','tight2','tight3','tight4','ckin-row');if(tab!=='today')return;
- app.classList.add('measuring');void app.offsetHeight;
- const lines=x=>{if(!x||!x.offsetParent)return 0;const r=document.createRange();r.selectNodeContents(x);return new Set([...r.getClientRects()].filter(q=>q.width>0).map(q=>Math.round(q.top/4))).size};
- const over=x=>x&&x.offsetParent&&x.scrollWidth>x.clientWidth+1;
- const labelBad=()=>over($('.lbl'))||lines($('.lbl'))>2;
- const rowBad=()=>[...document.querySelectorAll('.row3 .sec:not(.more)')].some(x=>{const sp=x.querySelector('span');return over(x)||lines(sp)>1||sp.getBoundingClientRect().width>x.clientWidth-20});
- const spaceOk=()=>{void app.offsetHeight;const t=$('#nav').getBoundingClientRect().top,r=$('.row3').getBoundingClientRect(),m=$('#main');
-  const wraps=[...document.querySelectorAll('.start .t,.sos>span,.end>span')].some(x=>lines(x)>1);
-  return !wraps&&r.bottom<=t-8&&m.scrollHeight<=m.clientHeight+1};
- if(labelBad())app.classList.add('tightL');
- if(rowBad())app.classList.add('tight2');
- // First shrink the big number just enough (it is the tallest thing and the line height is .8), down to 60% of
- // its size; only if that isn't enough, fall back to the fixed steps. Last resort: the check-in card becomes one row.
- const big=$('.big');
- const squeeze=()=>{app.classList.remove('tight1','tight3','tight4');if(big)big.style.fontSize='';
-  if(!spaceOk()&&big&&big.offsetParent){const r=$('.row3').getBoundingClientRect(),t=$('#nav').getBoundingClientRect(),m=$('#main');
-   const need=Math.max(m.scrollHeight-m.clientHeight,r.bottom-(t.top-8)),f=parseFloat(getComputedStyle(big).fontSize),f2=Math.floor(f-need/.8-2);
-   if(f2>=f*.6){big.style.fontSize=(f2/textZoom()).toFixed(1)+'px';if(!spaceOk())big.style.fontSize=''}}
-  if(!big||!big.style.fontSize)for(const c of ['tight1','tight2','tight3','tight4']){if(spaceOk())break;app.classList.add(c)}};
- if(A&&$('.ckin'))app.classList.add('ckin-row');   // during a session the card would push SOS under the tabs
- squeeze();
- if(!spaceOk()&&$('.ckin')&&!app.classList.contains('ckin-row')){app.classList.add('ckin-row');squeeze()}
- app.classList.remove('measuring')}
+/* Size the orb and the puff bubble to the room left between the header and the console (short screens, large text).
+   Their numbers scale with them; --fz undoes the WebView text zoom for those numbers only. */
+function fit(){const app=$('#app');if(tab!=='today')return;app.style.setProperty('--fz',(1/textZoom()).toFixed(3));
+ const h=$('.hero');if(h){const sv=h.querySelector('.saved');sv.hidden=false;let av=h.clientHeight-sv.offsetHeight-20;if(av<96){sv.hidden=true;av=h.clientHeight-8}app.style.setProperty('--orb',Math.round(Math.max(72,Math.min(214,av,h.clientWidth-40)))+'px')}
+ const b=$('.bubwrap');if(b){const m=$('#main'),used=[...m.querySelectorAll('.sesstop,.ofline,.console')].reduce((a,e)=>a+e.offsetHeight,0);
+  app.style.setProperty('--bub',Math.round(Math.max(110,Math.min(270,m.clientHeight-used-36-90,b.clientWidth-40)))+'px')}}
 addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,120)});
 /* Fonts swap in after the first layout (font-display: swap), which changes every measure: fit again once they are in. */
 try{document.fonts.ready.then(()=>fit());document.fonts.addEventListener('loadingdone',()=>fit())}catch(e){}
@@ -1325,7 +1367,7 @@ const BS=(t,act,attr)=>'<button class="btns" data-act="'+act+'"'+(attr||'')+'><d
 const btnLabel=b=>((b.querySelector('.lay')||b).textContent||'').trim();
 const CHIP=(t,act,on,attr)=>'<button class="chip2" data-act="'+act+'" aria-pressed="'+!!on+'"'+(attr||'')+'><div class="skin" data-skin="chip"></div><span class="lay">'+esc(t)+'</span></button>';
 const PILL=(t,act,on,attr)=>'<button data-act="'+act+'" aria-pressed="'+!!on+'"'+(attr||'')+'><div class="skin" data-skin="pill"></div><span class="lay">'+esc(t)+'</span></button>';
-const ROW=(t,v,act,attr)=>'<button class="rowl"'+(act?' data-act="'+act+'"':'')+(attr||'')+'>'+t+(v!=null&&v!==''?'<span class="v">'+v+'</span>':'')+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>';
+const ROW=(t,v,act,attr)=>'<button class="rowl"'+(act?' data-act="'+act+'"':'')+(attr||'')+'>'+t+(v!=null&&v!==''?'<span class="v">'+v+'</span>':'')+ICON_CHEV+'</button>';
 const CARD=(inner,cls)=>'<section class="card'+(cls?' '+cls:'')+'"><div class="skin" data-skin="card"></div><div class="lay">'+inner+'</div></section>';
 const KICK=t=>'<div class="kicker">'+t+'</div>';
 /* redraw one component's skin after its state changed (aria-pressed and the like) */
@@ -1334,31 +1376,54 @@ function reskin(el){const sk=el&&el.querySelector(':scope>[data-skin]');if(sk){s
 function pickOne(b){for(const x of b.parentElement.children){if(x.tagName!=='BUTTON')continue;x.setAttribute('aria-pressed',x===b);reskin(x)}}
 function toggle(b){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');reskin(b)}
 
-/* ---------- progress tab (round 3): smoke-free days, the week, Sunday pattern, money, next milestone, rows ---------- */
-function weekHtml(){const now=Date.now(),q=st().quit,m=themeMod(),cell=k=>(m&&m.weekCell&&m.weekCell(k))||'';
- const bySlip={};for(const x of all('x'))bySlip[dk(x.t)]=(bySlip[dk(x.t)]||0)+1;
- return C.lastDays(now,7,0).slice().sort().map(k=>{const t=C.keyTs(k),today=k===dk(now),n=bySlip[k]||0,before=t+DAY<=dayStartTs(q);
-  const kind=before?'none':n?'slip':today?'today':'free',lbl=today?'<b style="color:var(--ink);font-weight:700">Today</b>':new Date(t).toLocaleDateString('en-GB',{weekday:'short'});
-  return '<div class="d"><div class="m">'+cell(kind)+'<span>'+(n?n:'')+'</span></div>'+lbl+'</div>'}).join('')}
+/* ---------- stats (round 4): what sets it off, when, smoke-free, money; More numbers one tap down ---------- */
 const dayStartTs=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
-/* Sunday pattern: the two most common session triggers and the cigarettes of the last 7 days. Shown on Sundays. */
-function sundayCard(){const now=Date.now();if(new Date(now).getDay()!==0)return '';const keys=new Set(C.lastDays(now,7,0)),cnt={};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const WEEKDAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const BAND_NAMES={morning:['Morning','4 to 11'],midday:['Midday','11 to 15'],afternoon:['Afternoon','15 to 19'],evening:['Evening','19 to 23'],night:['Night','23 to 4']};
+const plural=(n,one,many)=>n+' '+(n===1?one:many||one+'s');
+/* Sunday look back: the two most common session reasons and the cigarettes of the last 7 days ('' when nothing to say). */
+function sundayText(){const now=Date.now();if(new Date(now).getDay()!==0)return '';const keys=new Set(C.lastDays(now,7,0)),cnt={};
  for(const x of all('s'))if(keys.has(dk(x.t))&&x.trigger)cnt[x.trigger]=(cnt[x.trigger]||0)+1;
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2),xs=all('x').filter(x=>keys.has(dk(x.t)));if(!top.length&&!xs.length)return '';
- return CARD(KICK('This week, Sunday')+'<p class="p">'+(top.length?'Most sessions came after '+top.map(([t,n])=>'<b>'+esc(t)+'</b> ('+n+')').join(' and ')+'. ':'')+
-  (xs.length?(xs.length===1?'One cigarette':xs.length+' cigarettes')+'.':'No cigarettes.')+'</p>')}
-function rProgress(){const now=Date.now(),f=C.smokeFreeSummary(S,now),m=f.money,lc=f.lastCigaretteDaysAgo,next=C.milestones(S,now).find(x=>!x.done);
- const ss=all('s'),days7=C.lastDays(now,7,0),avg=days7.reduce((a,k)=>a+dayStats(k).n,0)/7,today=dayStats(dk(now));
- return '<h1 class="h1">Progress</h1>'+
- (f.away.length?'<button class="card row sp nudge" data-act="away"><span class="sm"><b>'+f.away.length+(f.away.length===1?' day':' days')+' paused, not at zero.</b> Any cigarettes while you were away?</span><span class="sm nudge-cta">Answer</span></button>':'')+
- CARD(KICK('Smoke-free days')+'<div style="display:flex;align-items:flex-end;gap:14px"><div class="bign" id="fDays">'+f.days+'</div><p class="p" style="padding-bottom:4px">Day '+(f.sinceQuit+1)+' since you quit.<br>'+(lc==null?'No cigarettes since you quit.':lc===0?'Last cigarette today.':'Last cigarette '+lc+(lc===1?' day':' days')+' ago.')+'</p></div>'+
-  (f.paused?'<p class="p m" style="margin-top:8px">'+f.paused+(f.paused===1?' day':' days')+' paused until you answer.</p>':'')+'<p class="p m" style="margin-top:12px">Around '+Math.floor(m.notSmoked)+' cigarettes you didn\'t smoke.</p>')+
- CARD(KICK('This week')+'<div class="week" id="week">'+weekHtml()+'</div><div class="legend"><span>Filled: smoke-free</span><span>"1": cigarettes that day</span></div>')+
- sundayCard()+
- CARD(KICK('Money')+'<div style="display:flex;align-items:flex-end;gap:12px"><div class="bign" style="font-size:56px" id="fMoney">'+eur0(m.net)+'</div><p class="p m" style="padding-bottom:2px">saved, after '+eur(m.spent)+'<br>spent on liquid and pods</p></div>')+
- (next?CARD(KICK('Next milestone, in '+span(next.at-now))+'<p class="p"><b>'+esc(next.label)+'.</b> '+esc(next.line)+'</p>'):'')+
- CARD(ROW('Trends',avg.toFixed(1)+' sessions a day','trends')+ROW('Today\'s sessions',today.n,'listSessions')+ROW('Cigarettes logged',all('x').length,'listSlips')+ROW('Said no to one',all('n').length,'listSaidNo')+
-  ROW('Craving SOS used',all('c').length,'listSos')+ROW('Check-ins',all('k').length,'')+ROW('Per pod','','perPod')+ROW('Milestones',C.milestones(S,now).filter(x=>x.done).length+' of 8','listMilestones'))}
+ return (top.length?'Most sessions came after '+top.map(([t,n])=>'<b>'+esc(t)+'</b> ('+n+')').join(' and ')+'. ':'')+(xs.length?(xs.length===1?'One cigarette':xs.length+' cigarettes')+'.':'No cigarettes.')}
+let statsP='week',statsK='s',statsAll=false;
+const barRows=(rows,max)=>rows.map((r,i)=>'<span class="l">'+r[0]+'</span><div class="trk" aria-hidden="true"><div class="fill'+(r[1]===max&&max>0?' top':'')+'" style="width:'+(max?r[1]/max*100:0).toFixed(1)+'%"></div></div><span class="c">'+r[1]+'</span>').join('');
+function rStats(){const now=Date.now(),x=C.stats(S,now,statsP),k=statsK,g=k==='s'?x.sessions:k==='x'?x.slips:x.resisted,wk=statsP==='week';
+ const seg=(grp,v,on,label)=>'<button data-act="'+grp+'" data-v="'+v+'" aria-pressed="'+on+'"><div class="skin" data-skin="seg"></div><span class="lay">'+label+'</span></button>';
+ const noun=k==='s'?['session','sessions']:k==='x'?['cigarette','cigarettes']:['time','times'];
+ const list=statsAll?g.reasons:g.reasons.slice(0,5),max=list.length?list[0].n:0;
+ const foot=[];if(g.none)foot.push(plural(g.none,noun[0],noun[1])+' had no reason');
+ if(g.reasons.length>5)foot.push('<button data-act="statsAll">'+(statsAll?'Show top 5':'Show all '+g.reasons.length+' ›')+'</button>');
+ const empty={s:'No sessions '+(wk?'this week':'yet')+'. The reason you pick after each session shows up here.',x:wk?'No cigarettes this week.':'No cigarettes logged.',n:'Nothing yet. After "Said no to one" or a Craving SOS that passed, pick what set it off.'}[k];
+ let whyHtml='<section class="grp"><div class="shead"><h2>What sets it off</h2></div>'+
+  '<div class="seg small" role="group" aria-label="Show" style="margin-bottom:16px">'+seg('statsK','s',k==='s','Vaped')+seg('statsK','x',k==='x','Smoked'+(x.slips.total?'<span class="badge" aria-label=", '+x.slips.total+'">'+x.slips.total+'</span>':''))+seg('statsK','n',k==='n','Said no')+'</div>'+
+  (list.length?(k==='x'&&g.given>1&&sum(g.reasons.map(r=>r.n))>g.given?'<p class="pfoot" style="margin:-6px 0 10px">Reasons: a cigarette can have more than one.</p>':'')+'<div class="bars">'+barRows(list.map(r=>[esc(r.reason),r.n]),max)+'</div>':'<p class="empty">'+(g.total?'No reasons picked '+(wk?'this week':'yet')+'.':empty)+'</p>')+
+  (foot.length?'<p class="pfoot">'+foot.join(' · ')+'</p>':'')+
+  (k==='x'&&x.slips.hadVape.answered?'<p class="pfoot">'+x.slips.hadVape.without+' of '+x.slips.hadVape.answered+' when the vape was empty or not with you.</p>':'')+'</section>';
+ const t=g.time,timed=sum(Object.values(t.bands)),bmax=Math.max(...Object.values(t.bands));
+ const whenHtml='<section class="grp"><div class="shead"><h2>When</h2>'+(t.busiestDay!=null?'<span class="r">Busiest day: '+WEEKDAYS[t.busiestDay]+'</span>':'')+'</div>'+
+  (timed?'<div class="bars">'+barRows(C.BANDS.map(([b])=>[BAND_NAMES[b][0]+'<small>'+BAND_NAMES[b][1]+'</small>',t.bands[b]]),bmax)+'</div>':'<p class="empty">Nothing with a time '+(wk?'this week':'yet')+'.</p>')+
+  (t.unknownTime?'<p class="pfoot">'+plural(t.unknownTime,'cigarette')+' with no time.</p>':'')+'</section>';
+ const f=C.smokeFreeSummary(S,now),strip=C.dayStrip(S,now,wk?7:28),tk=dk(now),cw=x.cigarettes;
+ const cell=d=>'<i class="'+(d.before?'before':d.slips?'slip':d.paused?'paused':'ok')+(d.day===tk?' today':'')+'"></i>';
+ const tiles='<section class="grp"><div class="tiles">'+
+  '<div class="tile"><h3>Smoke-free</h3><div class="n">'+f.days+'</div><div class="wk'+(wk?'':' dots')+'" role="img" aria-label="'+(wk?'Last 7 days':'Last 4 weeks')+': '+strip.filter(d=>!d.before&&!d.slips&&!d.paused).length+' smoke-free">'+strip.map(cell).join('')+'</div><p>Cigarettes: '+cw.thisWeek+' this week, '+cw.lastWeek+' last week</p></div>'+
+  '<div class="tile"><h3>Money</h3><div class="n">'+eur0(x.money.net)+'</div><p>saved'+(wk?' this week':'')+', after '+eur(x.money.spent)+' on liquid and pods</p></div></div></section>';
+ return PANEL('<div class="seg wide" role="group" aria-label="Period">'+seg('statsP','week',wk,'This week')+seg('statsP','all',!wk,'All time')+'</div>'+
+  whyHtml+whenHtml+tiles+'<section class="grp" style="padding-top:6px">'+LROW('More numbers','sessions, puffs, nicotine','tab',' data-t="more"')+'</section>')}
+/* a plain row in a panel: label, value, chevron (no act: not tappable) */
+const LROW=(t,v,act,attr)=>act?'<button class="lrow" data-act="'+act+'"'+(attr||'')+'>'+t+(v!==''&&v!=null?'<span class="d">'+v+'</span>':'')+ICON_CHEV+'</button>':'<div class="lrow">'+t+'<span class="d">'+v+'</span></div>';
+/* More numbers: everything from the old Progress and Kit that isn't needed daily */
+function rMore(){const now=Date.now(),today=dayStats(dk(now)),days7=C.lastDays(now,7,0),avg=days7.reduce((a,k)=>a+dayStats(k).n,0)/7,ss=all('s').filter(s=>s.t>=now-7*DAY);
+ const nw=C.nicotineWeek(S,now),ks=all('k').filter(k=>C.keyTs(k.day)>=dayStartTs(now)-7*DAY),urg=ks.filter(k=>k.urge!=null),st7=C.stats(S,now,'all');
+ return PANEL('<section class="grp"><h2>Sessions</h2>'+LROW('Today',plural(today.n,'session'),'listSessions')+LROW('Trends',avg.toFixed(1)+' a day','trends')+
+  LROW('Puffs per session',ss.length?(sum(ss.map(s=>s.p))/ss.length).toFixed(1)+' (7 days)':'none yet','')+LROW('Per pod','','perPod')+'</section>'+
+  '<section class="grp"><h2>Nicotine and liquid</h2>'+LROW('Nicotine this week',Math.round(nw.week.mg)+' mg ('+nw.week.ml.toFixed(1)+' ml)','')+LROW('Last week',Math.round(nw.prev.mg)+' mg ('+nw.prev.ml.toFixed(1)+' ml)','')+LROW('Refills',all('r').length,'listRefills')+'</section>'+
+  '<section class="grp"><h2>Cravings and cigarettes</h2>'+LROW('Cigarettes logged',all('x').length,'listSlips')+LROW('Said no to one',all('n').length,'listSaidNo')+
+  LROW('Craving SOS used',all('c').length+(st7.sos.total?', '+st7.sos.helped+' passed':''),'listSos')+'</section>'+
+  '<section class="grp"><h2>Check-ins, last 7 days</h2>'+LROW('Check-ins',ks.length+' of 7','')+LROW('Average urge',urg.length?(sum(urg.map(k=>k.urge))/urg.length).toFixed(1)+' of 5':'none yet','')+LROW('Stressful days',ks.filter(k=>k.stress===true).length,'')+'</section>'+
+  '<section class="grp">'+LROW('Milestones',C.milestones(S,now).filter(x=>x.done).length+' of 8','listMilestones')+'</section>')}
 /* Progress sheets */
 function trendsSheet(){openSheet('<h2>Trends</h2><div class="seg mt-2" role="group" aria-label="Metric"><button data-act="metric" data-v="n" aria-pressed="'+(chartMetric==='n')+'">Sessions</button><button data-act="metric" data-v="p" aria-pressed="'+(chartMetric==='p')+'">Puffs</button><button data-act="metric" data-v="d" aria-pressed="'+(chartMetric==='d')+'">Draw time</button></div><div class="seg mt-2" role="group" aria-label="Range"><button data-act="range" data-v="7" aria-pressed="'+(chartRange===7)+'">7 days</button><button data-act="range" data-v="28" aria-pressed="'+(chartRange===28)+'">28 days</button></div><div class="tchart" id="chart"></div><p class="sm m-0 mt-3" id="trend"></p>'+BS('Close','closeSheet',' style="margin-top:14px"'));drawChart()}
 function listSheet(title,rows,empty){openSheet('<h2>'+title+'</h2>'+(rows.length?'<div class="list mt-2">'+rows.join('')+'</div>':'<p>'+empty+'</p>')+BS('Close','closeSheet',' style="margin-top:14px"'))}
@@ -1437,7 +1502,7 @@ function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(t
    2. styles: themes/aero/theme.css, linked in <head> (render-blocking, so the first paint is right), every rule
       scoped to :root[data-theme="aero"]; restyles components by their usual classes (.start, .sos, .card ...);
    3. script: themes/aero/theme.js, loaded just before this script, registers
-      window.ExhaleThemes.aero = {start(el, env), stop(), skins, count, sosOrb, podSVG, weekCell}.
+      window.ExhaleThemes.aero = {start(el, env), stop(), skins, count, sosOrb, bottle}.
       start/stop: the background scene in #scene (fixed, behind everything). env.reduced: one still frame, no loop.
       The engine calls stop() when the page is hidden or the motion level changes.
       skins: {name(w, h, el) => SVG string} fills every <div class="skin" data-skin="name"> at its parent's size
@@ -1552,7 +1617,6 @@ function endSheet(s){openSheet('<h2>Logged. What set this one off?</h2><p>'+s.p+
 /* ---------- smoke-free tab ---------- */
 /* milestones: ExhaleCore.milestones (NHS wording, verbatim) */
 /* I smoked one: confirm first (slide, or the Log it button), then it is logged at once and the details are optional. */
-function slipAsk(){openSheet('<h2>Log 1 cigarette?</h2><p class="mut">Nothing is logged until you slide or tap Log it.</p><div class="cslide" id="cslide"></div><div class="stack2 mt-3"><button class="btn quiet wide" data-act="slipGo">Log it</button><button class="btn link wide" data-act="closeSheet">Cancel</button></div>');requestAnimationFrame(()=>buildSlide($('#cslide'),'slide to log one',slipGo))}
 let slipId='';
 function slipGo(){const x=C.logSlip(S,Date.now(),{});slipId=x.id;slipMore=[];save([mk(x.t)]);render();toast('Logged 1 cigarette. Your next session is just a normal session.',0,undoAdd('x',x));slipSheet()}
 /* After "Log it": four short optional steps, each saved into the cigarette just logged, so leaving early keeps what's there. */
@@ -1566,72 +1630,66 @@ function slipSheet(n){const x=all('x').find(i=>i.id===slipId);if(!x){closeSheet(
  if(n===3)openSheet(step+'<h2>Did you have your vape with you?</h2><div class="stack2 mt-3">'+BS('Yes','slipVape',' data-v="yes"')+BS('No','slipVape',' data-v="no"')+BS('It was empty','slipVape',' data-v="empty"')+'</div>');
  if(n===4){const pl=S.core.plans;openSheet(step+'<h2>Next time, I\'ll...</h2><input class="field" id="slipNext" maxlength="140" placeholder="Optional, one line" aria-label="Next time, I\'ll" value="'+esc(x.next||'')+'">'+
   (pl.length?'<p style="margin-top:12px">Or use one of your plans:</p><div class="chips">'+pl.map(p=>CHIP(p.text,'slipPlan',false)).join('')+'</div>':'')+'<div class="row2">'+BS('Skip','slipDone')+BP('Done','slipDone',' data-save="1"')+'</div>')}}
-/* Slide to confirm: drag the knob to the end. Enter or Space on the knob, or the Log it button, does the same. */
-function buildSlide(sl,label,done){if(!sl)return;sl.innerHTML='<div class="skin" data-skin="slide"></div><div class="slab" aria-hidden="true">'+esc(label)+'</div><div class="knob" role="button" tabindex="0" aria-label="'+esc(label)+'. Or use the Log it button."><div class="skin" data-skin="knob"></div><svg class="arr" width="28" height="28" viewBox="0 0 28 28"><path d="M6 14h15M15 7l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
- renderSkins(sl);const k=sl.querySelector('.knob'),lab=sl.querySelector('.slab');let sx=null,x=0;const max=()=>sl.clientWidth-k.offsetWidth-8;
- k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();done()}});
- k.addEventListener('pointerdown',e=>{try{k.setPointerCapture(e.pointerId)}catch(_){}sx=e.clientX-x;k.style.transition='none'});
- k.addEventListener('pointermove',e=>{if(sx===null)return;x=Math.max(0,Math.min(max(),e.clientX-sx));k.style.transform='translateX('+x+'px)';lab.style.opacity=1-x/max()*1.4});
- const up=()=>{if(sx===null)return;sx=null;const hit=x>=max()-6;k.style.transition='transform .35s cubic-bezier(.2,1.3,.4,1)';x=0;k.style.transform='';lab.style.opacity=1;if(hit){buzz(20);done()}};
+/* Slide to confirm: drag the knob to the end. Or hold the knob still for a second ("Can't slide? Tap and hold."),
+   or Enter / Space on it. Screen readers get a plain button next to it (see logSheet). */
+function buildSlide(sl,label,done){if(!sl)return;sl.innerHTML='<div class="skin" data-skin="slide"></div><div class="slab" aria-hidden="true">'+esc(label)+'</div><div class="knob" role="button" tabindex="0" aria-label="'+esc(label.replace(' · slide',''))+'. Slide, or tap and hold."><div class="skin" data-skin="knob"></div><svg class="arr" width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M3 10h18M15 4l6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+ renderSkins(sl);const k=sl.querySelector('.knob'),lab=sl.querySelector('.slab');let sx=null,x=0,ht=0,fired=false;const max=()=>sl.clientWidth-k.offsetWidth-8;
+ const fire=()=>{if(fired)return;fired=true;buzz(20);done()};
+ k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fire()}});
+ k.addEventListener('pointerdown',e=>{try{k.setPointerCapture(e.pointerId)}catch(_){}sx=e.clientX-x;k.style.transition='none';clearTimeout(ht);ht=setTimeout(()=>{if(sx!==null&&x<8){sx=null;k.style.transform='';fire()}},1000)});
+ k.addEventListener('pointermove',e=>{if(sx===null)return;x=Math.max(0,Math.min(max(),e.clientX-sx));if(x>=8)clearTimeout(ht);k.style.transform='translateX('+x+'px)';lab.style.opacity=1-x/max()*1.4});
+ const up=()=>{clearTimeout(ht);if(sx===null)return;sx=null;const hit=x>=max()-6;k.style.transition='transform .35s cubic-bezier(.2,1.3,.4,1)';x=0;k.style.transform='';lab.style.opacity=1;if(hit)fire()};
  k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)}
 
-/* ---------- plan tab ---------- */
-/* ---------- plan tab (round 3) ---------- */
+/* ---------- plan (round 4): now, next step (checks in a sheet), the ladder, three rows ---------- */
 const RULE_ICON={green:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
  amber:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--wait)" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4" stroke-dasharray="4 3"/><path d="M8 12h8"/></svg>',
  red:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--no)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r=".6" fill="var(--no)"/></svg>'};
 const RULE_WORD={green:'Ready',amber:'Too early to tell',red:'Not yet'},RULE_CLS={green:'pass',amber:'wait',red:'no'};
-function rPlan(){const now=Date.now(),cur=C.current(S),{entry,index,step,next,plan}=cur,inStep=C.dayDiff(entry.start,now),r=C.canStepDown(S,now),due=C.dueAt(S);
- const need=index===0?Math.max(step.minDays,C.RULES.settleDays):step.minDays,frac=Math.min(1,(inStep+1)/Math.max(1,need)),todo=r.rules.filter(x=>!x.ok).length;
- const mg=entry.mg!=null?entry.mg:step.mg;
- const steps=plan.steps.map((p,i)=>'<div class="stp'+(i===index?' now':i<index?' done':'')+'"><span class="n">'+(p.final?'✓':esc(p.mg))+'</span><span class="t">'+esc(p.name)+'<small>'+esc(p.note||'')+'</small></span><span class="w">'+(i===index?'now':i===index+1&&next?'from '+dShort(due):i<index?'done':'')+'</span></div>').join('');
- return '<h1 class="h1">Plan</h1>'+
- CARD(KICK('Now')+'<div style="display:flex;align-items:baseline;gap:10px"><div class="bign" style="font-size:44px">'+esc(step.name)+'</div><p class="p m">'+esc(mg)+' mg</p></div><div class="track"><i style="width:'+(frac*100).toFixed(1)+'%"></i></div>'+
-  '<p class="p m">Day '+(inStep+1)+' of at least '+need+'. Guide: about '+st().limP+' puffs a session, a guide and not a limit.</p>'+
-  (next?'<p class="p" style="margin-top:10px">'+(index===0?'First step down':'Next step')+': '+dLong(due)+' at the earliest, and only when you\'re ready.</p>':'<p class="p" style="margin-top:10px">This is the last step.</p>'))+
- (next?CARD(KICK('Ready to step down?')+'<p class="p" style="margin-bottom:6px">'+(todo?'Not yet. '+todo+(todo===1?' check':' checks')+' to go.':'All checks read Ready.')+'</p>'+
-  r.rules.map(x=>'<div class="rule '+RULE_CLS[x.status]+'">'+RULE_ICON[x.status]+'<div><b>'+RULE_WORD[x.status]+'</b>'+esc(x.text)+'</div></div>').join('')+ROW('Why these checks?','','whyChecks',' style="border-top:1px solid var(--line);margin-top:2px"')):'')+
- '<div class="btnrow">'+(next?BS('Postpone a week','postpone'):'')+(index>0?BS('Step back','stepBack'):'')+'</div>'+
- CARD(KICK('The steps')+'<div class="steps">'+steps+'</div>'+ROW('Adjust the steps','','adjustSteps',' style="border-top:1px solid var(--line);margin-top:6px"'))+
- CARD(KICK('My if-then plans')+S.core.plans.map(p=>'<p class="plan-if"><b>If</b> '+esc(p.trigger?p.trigger.toLowerCase():'it')+', <b>then</b> '+esc(p.text)+'</p>').join('')+
-  (S.core.plans.length?'':'<p class="p m">One sentence each, for the moments that catch you out. Up to 3.</p>')+
-  (S.core.plans.length<C.RULES.maxPlans?ROW('Add a plan',S.core.plans.length+' of '+C.RULES.maxPlans,'planAdd',' style="border-top:1px solid var(--line)"'):ROW('Edit plans','3 of 3','planEdit',' style="border-top:1px solid var(--line)"')))+
- CARD(ROW('Nights out checklist','','nightsOut')+ROW('Stopping the vape, later','','stopVape'))+
- (next?'<div class="sticky">'+(todo?BS('I\'m ready now','advance',' id="readyNow"'):BP('I\'m ready now','advance',' id="readyNow"'))+'</div>':'')}
+function planNow(){const now=Date.now(),cur=C.current(S),{entry,index,step,next}=cur,inStep=C.dayDiff(entry.start,now),r=C.canStepDown(S,now),due=C.dueAt(S);
+ const need=index===0?Math.max(step.minDays,C.RULES.settleDays):step.minDays,todo=r.rules.filter(x=>!x.ok).length;
+ return {now,cur,entry,index,step,next,inStep,r,due,need,todo,frac:Math.min(1,(inStep+1)/Math.max(1,need)),mg:entry.mg!=null?entry.mg:step.mg}}
+function rPlan(){const P=planNow(),{now,index,step,next,r,due,todo}=P,plan=P.cur.plan;
+ const nx=!next?['This is the last step','Take the time you need']:r.ok?['Next step: ready when you are','All checks are green']:now<due?['Next step: not before '+dLong(due),plural(todo,'check')+' to go']:['Next step: '+plural(todo,'check')+' to go','Earliest date was '+dShort(due)];
+ const off=C.stepBackOffer(S,now);
+ const ladder=plan.steps.map((p,i)=>'<tr'+(i===index?' class="cur"':'')+'><td class="lmg"><button data-act="stepNote" data-id="'+esc(p.id)+'" aria-label="'+esc(p.name)+(p.final?'':', '+esc(p.mg)+' mg')+'">'+(p.final?'':esc(p.mg)+' mg')+'</button></td><td><button data-act="stepNote" data-id="'+esc(p.id)+'" tabindex="-1" aria-hidden="true">'+esc(p.name)+'</button></td><td class="w">'+
+  (i===index?'now':i<index?'done':i===index+1&&next?'from '+dShort(due):p.skippable?'optional':'')+'</td></tr>').join('');
+ return PANEL('<section class="grp now"><div class="k">Now</div><div class="st">'+esc(step.name)+(step.final?'':'<small>'+esc(P.mg)+' mg</small>')+'</div>'+
+  '<div class="ptrack" role="progressbar" aria-valuemin="0" aria-valuemax="'+P.need+'" aria-valuenow="'+Math.min(P.need,P.inStep+1)+'"><div class="f" style="width:'+(P.frac*100).toFixed(1)+'%"><div class="skin" data-skin="pfill"></div></div></div><p>Day '+(P.inStep+1)+' of at least '+P.need+'</p>'+
+  (off.offer?'<div class="offer">'+(off.reasons.includes('cigarette')?'A cigarette since this step started.':'Two or more close calls this week.')+' Going back a step for a while is fine, no penalty.<br><button data-act="stepBack">Step back</button><button data-act="offerLater">Not now</button></div>':'')+
+  '<button class="next" data-act="nextSheet"><div class="skin" data-skin="next"></div><span class="lay"><b>'+nx[0]+'</b><span>'+nx[1]+'</span></span>'+ICON_CHEV+'</button></section>'+
+  '<section class="grp"><div class="shead"><h2>The steps</h2></div><table class="ladder">'+ladder+'</table></section>'+
+  '<section class="grp" style="padding-top:4px">'+LROW('My if-then plans',S.core.plans.length+' of '+C.RULES.maxPlans,'planEdit')+LROW('Nights out checklist','','nightsOut')+LROW('Stopping the vape','','stopVape')+'</section>')}
+/* The checks behind "Next step", with Why, Postpone, I'm ready now and Step back. */
+function nextSheet(){const P=planNow(),{r,next,index,todo}=P;
+ if(!next){openSheet('<h2>This is the last step</h2><p>Stopping the vape is up to you. See "Stopping the vape" on Plan.</p>'+BS('Close','closeSheet',' style="margin-top:14px"'));return}
+ openSheet('<h2>Ready to step down?</h2><p style="margin-bottom:6px">'+(todo?'Not yet. '+plural(todo,'check')+' to go. Earliest: '+dLong(P.due)+'.':'All checks read Ready.')+'</p>'+
+  r.rules.map(x=>'<div class="rule '+RULE_CLS[x.status]+'">'+RULE_ICON[x.status]+'<div><b>'+RULE_WORD[x.status]+'</b>'+esc(x.text)+'</div></div>').join('')+
+  ROW('Why these checks?','','whyChecks',' style="border-top:1px solid var(--hair)"')+
+  '<div class="row2">'+BS('Postpone a week','postpone')+(todo?BS('I\'m ready now','advance',' id="readyNow"'):BP('I\'m ready now','advance',' id="readyNow"'))+'</div>'+
+  (index>0?BS('Step back','stepBack',' style="margin-top:10px"'):'')+'<button class="closel" data-act="closeSheet">Close</button>')}
+function stepNote(id){const p=S.core.plan.steps.find(x=>x.id===id);if(!p)return;
+ openSheet('<h2>'+esc(p.name)+(p.final?'':' · '+esc(p.mg)+' mg')+'</h2><p>'+esc(p.note||'')+'</p>'+(p.final?'':'<p class="note">At least '+plural(p.minDays,'day')+(p.skippable?'. Can be skipped.':'.')+'</p>')+
+  '<div class="row2">'+BS('Adjust the steps','adjustSteps')+BP('OK','closeSheet')+'</div>')}
 const WHY_CHECKS='<ul><li><b>12 weeks without a cigarette first.</b> Switching from cigarettes is the big change. No step down until then.</li><li><b>Then 20, 10 or 12, 6, 3 (can be skipped), 0 mg.</b> Each drop is noticeable but manageable.</li><li><b>At least 3 to 4 weeks per step, and only when you\'re ready.</b> The checks use your check-ins: urges, confidence, stressful days, and whether you puff more after a drop.</li><li><b>Amber never passes.</b> "Too early to tell" means not enough check-ins yet.</li><li><b>Stepping down early is your call.</b> Waiting usually makes it easier. Stepping back has no penalty.</li></ul>';
 function phaseSheet(id){const p=S.core.plan.steps.find(x=>x.id===id);if(!p)return;
  openSheet('<h2>Edit step</h2><label class="f">Name<input type="text" id="phN" value="'+esc(p.name)+'" maxlength="40"></label><div class="two"><label class="f">Nicotine (mg/ml)<input type="number" id="phM" inputmode="decimal" min="0" max="20" step="0.5" value="'+esc(p.mg)+'"></label><label class="f">At least this many days<input type="number" id="phW" inputmode="numeric" min="0" max="365" value="'+esc(p.minDays)+'"></label></div><label class="f">Max sessions a day<input type="number" id="phT" inputmode="numeric" min="0" max="60" value="'+esc(p.target)+'"></label><label class="f">What this step means<textarea id="phX" class="prose" maxlength="300">'+esc(p.note)+'</textarea></label><div class="two"><button class="btn danger" data-act="delPhase" data-id="'+esc(id)+'">Delete step</button><button class="btn pri" data-act="savePhase" data-id="'+esc(id)+'">Save</button></div>')}
 
-/* ---------- products tab ---------- */
-/* ---------- kit tab (round 3) ---------- */
-/* A pod drawn as an object with its fill level (0 to 1, or null when unknown). Themes can replace it (podSVG). */
-function podSVG(level){const m=themeMod();return m&&m.podSVG?m.podSVG(level==null?0:level):''}
-/* Estimated fill of a pod: puffs since its last refill against this pod's own puffs per ml (needs 4 ml of history). */
-function podLevel(p){const now=Date.now(),rs=all('r').filter(r=>r.pod===p.id);if(!rs.length)return null;const last=rs[rs.length-1],fill=p.fillMl||last.ml||2;
- const since=all('s').filter(x=>x.pod===p.id&&x.t>=last.t).reduce((a,x)=>a+x.p,0);
- const from=now-28*DAY,ml=rs.filter(r=>r.t>=from&&r.t<last.t).reduce((a,r)=>a+r.ml,0),puffs=all('s').filter(x=>x.pod===p.id&&x.t>=from&&x.t<last.t).reduce((a,x)=>a+x.p,0);
- if(ml<4||!puffs)return null;return Math.max(0,Math.min(1,1-since/(fill*puffs/ml)))}
-let kitPod='';
-function rKit(){const now=Date.now(),pods=C.pods(S),liq=liquids(),cur=prod(st().cur);
- if(!pods.find(p=>p.id===kitPod))kitPod=(cur&&cur.podId)||(pods[0]&&pods[0].id)||'';const sel=prod(kitPod);
- const ohm=p=>{const o=C.parseOhm(p.pod||p.name);return o!=null?o+' Ω':esc(p.name)};
- const tiles=pods.map(p=>{const fit=C.podFitted(S,p.id),age=fit?Math.floor((now-fit)/DAY):null,lv=podLevel(p),l=C.podLiquid(S,p.id);
-  return '<button class="podt" data-act="kitPod" data-id="'+esc(p.id)+'" aria-pressed="'+(p.id===kitPod)+'"><div class="skin" data-skin="podtile"></div><span class="lay">'+podSVG(lv)+'</span><b class="lay">'+ohm(p)+(l?' '+esc(l.name):'')+'</b><small class="lay">'+
-   (age!=null?age+(age===1?' day':' days')+' old':'not fitted yet')+(lv!=null?', about '+Math.round(lv*10)*10+'% full':'')+'</small></button>'}).join('');
- const low=C.lowStock(S,now),nw=C.nicotineWeek(S,now),rs=all('r').slice().reverse(),spent=C.savings(S,now).spent;
- return '<h1 class="h1">Kit</h1>'+
- CARD(KICK('Pods')+'<div class="podgrid">'+tiles+'</div>'+(sel?'<div style="margin-top:6px">'+BS('New pod in the '+ohm(sel),'fitted',' data-id="'+esc(sel.id)+'"')+'</div>':'')+
-  '<p class="p m" style="margin-top:10px">A new pod resets the compensation check for that pod, so a fresh coil doesn\'t look like extra puffing.</p>')+
- CARD(KICK('Liquid at home')+liq.map(l=>{const ml=C.stockMl(S,l),b=ml!=null?Math.floor(ml/(l.bottleMl||10)):null;return ROW(esc(l.name)+(l.mg!=null?', '+esc(l.mg)+' mg':''),b==null?'count them':b+(b===1?' bottle':' bottles'),'stockSheet',' data-id="'+esc(l.id)+'"')}).join('')+
-  low.filter(x=>x.low).map(x=>'<p class="p" style="margin-top:8px">'+esc(lowLine(x))+'</p>').join(''))+
- CARD(KICK('Nicotine per week')+'<div style="display:flex;align-items:flex-end;gap:12px"><div class="bign" style="font-size:52px">'+Math.round(nw.week.mg)+'</div><p class="p m" style="padding-bottom:2px">mg this week<br>'+nw.week.ml.toFixed(1)+' ml refilled</p></div>'+
-  '<p class="p m" style="margin-top:10px">Last week '+Math.round(nw.prev.mg)+' mg ('+nw.prev.ml.toFixed(1)+' ml). A sturdier measure than puffs.</p>')+
- CARD(KICK('Refill log')+rs.slice(0,3).map(r=>{const pd=prod(r.pod);return ROW(dk(r.t)===dk(now)?'Today, '+hm(r.t):dLong(r.t),(pd?ohm(pd)+' · ':'')+r.ml+' ml','delRefillAsk',' data-id="'+esc(r.id)+'"')}).join('')+
-  ROW('All refills',rs.length,'listRefills')+(rs.length?'':'<p class="p m">Tap "Log a refill" below, or "Refilled" on Today.</p>'))+
- CARD(KICK('Spending')+ROW('Since you quit',eur(spent),'kitItems')+ROW('Prices and items','edit','kitItems'))+
- '<p class="foot">Keep liquid and pods out of reach of children.</p>'+
- '<div class="sticky">'+BP('Log a refill','refillSheet')+'</div>'}
-function lowLine(x){const l=prod(x.liquid)||{name:'Liquid'};return x.reason==='empty'?l.name+' is nearly out: less than one pod fill left.':l.name+' runs out before the shops open again ('+x.closedName+(x.reopen?'; open again '+dShort(C.keyTs(x.reopen)):'')+').'}
+/* ---------- my vape (round 4, menu): one card per liquid, its pod and the liquid at home ---------- */
+const mlText=ml=>ml<1?'less than 1 ml':'about '+Math.round(ml)+' ml';
+function rVape(){const now=Date.now(),low=C.lowStock(S,now),cur=st().cur,m=themeMod(),liq=liquids();
+ const vline=(k,v,btn,act,id,warn)=>'<div class="vl'+(warn?' warn':'')+'"><span><small>'+k+'</small><b>'+v+'</b></span><button class="chipb" data-act="'+act+'" data-id="'+esc(id)+'"><div class="skin" data-skin="sec"></div><span class="lay">'+btn+'</span></button></div>';
+ return '<div class="vwrap">'+liq.map(l=>{const pod=prod(l.podId),fit=pod?C.podFitted(S,pod.id):0,age=fit?C.dayDiff(fit,now):null,ml=C.stockMl(S,l),lw=low.find(x=>x.liquid===l.id&&x.low);
+  const o=pod&&pod.ohm!=null?pod.ohm:C.parseOhm(l.pod),mg=C.liquidMg(l),inuse=l.id===cur;
+  const stock=ml==null?'Not counted · <button class="count" data-act="stockSheet" data-id="'+esc(l.id)+'">Count it ›</button>':
+   '<button class="count" style="text-decoration:none;font-weight:inherit;color:inherit" data-act="stockSheet" data-id="'+esc(l.id)+'" aria-label="'+mlText(ml)+'. Count again">'+mlText(ml)+(lw?(lw.reason==='empty'?', buy more soon':', buy more before '+esc(lw.closedName)):'')+'</button>';
+  return '<section class="vcard'+(inuse?' inuse':'')+'"><button class="vh" data-act="useProd" data-id="'+esc(l.id)+'"'+(inuse?' aria-current="true"':'')+'><span class="vpod">'+(m&&m.bottle?m.bottle(l):'')+'</span><span><b>'+esc(l.name)+'</b><span class="sub">'+[o!=null?o+' Ω':'',mg!=null?mg+' mg':''].filter(Boolean).join(' · ')+'</span></span>'+(inuse?'<span class="tag">In use</span>':'')+'</button>'+
+   (pod?vline('Pod',age==null?'not fitted yet':age===0?'fitted today':'fitted '+plural(age,'day')+' ago','New pod','vapeNewPod',pod.id):'')+
+   vline('Liquid at home',stock,'Refilled','vapeRefill',l.id,!!lw)+'</section>'}).join('')+
+  (liq.length?'':'<section class="vcard"><p class="empty" style="padding:8px 4px 14px">No liquids yet. Add your liquid and its pod below.</p></section>')+
+  '<button class="vedit" data-act="tab" data-t="items">Edit liquids, pods and prices'+ICON_CHEV+'</button>'+
+  '<p class="vsafe"><span class="dchip">Keep liquid and pods out of reach of children.</span></p></div>'}
+function rItems(){return PANEL(kitItemsHtml())}
 function kitItemsHtml(){
  const s=st(),ps=S.core.prods,buys=all('b');const m=mk(Date.now());
  const mSpent=buys.filter(b=>mk(b.t)===m).reduce((a,b)=>a+(+b.price||0),0),tSpent=buys.filter(b=>b.t>=s.quit).reduce((a,b)=>a+(+b.price||0),0);
@@ -1657,10 +1715,10 @@ function prodSheet(id){const p=id?prod(id):{id:'',kind:'liquid',name:'',flav:'',
 const G=[
 ['Priming a new pod','<ul><li>Fill it, close it, then <b>wait 5 to 10 minutes</b> so the cotton soaks right through. Skipping this is the number one cause of a burnt pod on day one.</li><li>Your Luxe Q3 fires when you draw, so take the first few puffs short and gentle.</li><li>A drop or two straight onto the cotton you can see through the pod\'s opening speeds it up.</li></ul>'],
 ['Don\'t let it run dry','<ul><li>Refill before the liquid drops below the intake holes at the base of the coil. A dry coil burns in a few puffs and never tastes right again.</li><li>Sweet and fruity liquids (like your citrus) gunk up coils faster than tobacco ones.</li><li>Gurgling usually means flooding: blow gently through the mouthpiece with the device off, or tap it on a tissue.</li></ul>'],
-['When to replace a pod','<ul><li>Burnt, harsh or muted taste that lasts more than a puff or two.</li><li>Constant gurgling or leaking that cleaning doesn\'t fix.</li><li>Typically every 1 to 2 weeks, sooner with sweet liquids. My kit shows how long each pod has been in.</li><li>Dark gunk on the coil is the giveaway.</li></ul>'],
+['When to replace a pod','<ul><li>Burnt, harsh or muted taste that lasts more than a puff or two.</li><li>Constant gurgling or leaking that cleaning doesn\'t fix.</li><li>Typically every 1 to 2 weeks, sooner with sweet liquids. My vape shows how long each pod has been in.</li><li>Dark gunk on the coil is the giveaway.</li></ul>'],
 ['One pod per flavour','<ul><li>Flavours "ghost": a pod that has had citrus never fully lets go of it. Keep the 0.6 Ω for citrus and the 0.8 Ω for Red tobacco.</li><li>A tiny dot of nail varnish or a sticker on each pod saves guesswork.</li><li>Lower resistance (0.6 Ω) gives warmer, denser vapour and a bit more nicotine per puff; 0.8 Ω is gentler.</li></ul>'],
-['Avoid grazing','<ul><li><b>Vape in sessions, not all day.</b> Start a session, take your puffs, put it away. That\'s what the Session tab is for.</li><li>Not in bed, not while scrolling, not at your desk. Give it a spot (a drawer, a bag pocket) that isn\'t your hand.</li><li>Link sessions to your old smoke breaks, then thin them out as the plan steps down.</li><li>Long, slow draws of 2 to 4 seconds satisfy more than lots of quick ones.</li></ul>'],
-['Cravings','<ul><li>A craving peaks and passes within about 3 to 5 minutes. Use Craving SOS on the Session tab to breathe through one.</li><li><b>Delay, breathe, drink water, do something else.</b> A short walk is surprisingly effective.</li><li>Know your triggers: coffee, after meals, stress, alcohol. The tags you add after sessions will show yours.</li></ul>'],
+['Avoid grazing','<ul><li><b>Vape in sessions, not all day.</b> Start a session, take your puffs, put it away. That\'s what Start session on Today is for.</li><li>Not in bed, not while scrolling, not at your desk. Give it a spot (a drawer, a bag pocket) that isn\'t your hand.</li><li>Link sessions to your old smoke breaks, then thin them out as the plan steps down.</li><li>Long, slow draws of 2 to 4 seconds satisfy more than lots of quick ones.</li></ul>'],
+['Cravings','<ul><li>A craving peaks and passes within about 3 to 5 minutes. Use Craving SOS on Today to breathe through one.</li><li><b>Delay, breathe, drink water, do something else.</b> A short walk is surprisingly effective.</li><li>Know your triggers: coffee, after meals, stress, alcohol. The tags you add after sessions will show yours.</li></ul>'],
 ['If you slip','<ul><li>One cigarette is a slip, not a relapse. Log it and carry on with your next session as normal.</li><li>Ask what was going on: who, where, how you felt. That\'s the trigger to plan for next time.</li><li>Many people notice the cigarette now tastes worse than they remember. That\'s progress.</li></ul>'],
 ['The first few weeks','<ul><li><b>Taste and smell come back</b>, often within days. Food may suddenly taste stronger.</li><li><b>Dry throat and mouth</b> are common (propylene glycol pulls moisture). Drink more water than feels necessary; lip balm helps.</li><li>A cough can appear for a while as your airways clear out. If it lasts more than a few weeks, or you\'re short of breath, see a doctor.</li><li>Irritability, restlessness and poor sleep can show up early. They fade.</li><li>Headache, nausea or dizziness can mean too much nicotine: take a break and space your sessions.</li></ul>'],
 ['Safety basics','<ul><li>Nicotine liquid is poisonous if swallowed, especially for children and pets. Cap it and store it out of reach.</li><li>Use the cable that came with the device and don\'t leave it charging unattended overnight.</li><li>Vaping is considered far less harmful than smoking, but not harmless. The step-down plan is your route to stopping both.</li></ul>']];
@@ -1674,14 +1732,14 @@ function urgentHelp(){const g=poisonCentre();return ['Urgent help','<ul><li>Ches
 /* ---------- settings (round 3): a sub-screen of rows, each opens a small sheet ---------- */
 const onOff=v=>v?'on':'off';
 function rSettings(){const s=st(),lb=s.lastBackup?Math.floor((Date.now()-s.lastBackup)/DAY):null;
- return CARD(ROW('Motion',s.motion==='reduce'?'less':'as on phone','motionSheet'))+
- CARD(KICK('You')+ROW('My reason',s.reason?esc(s.reason.length>24?s.reason.slice(0,22)+'…':s.reason):'not set','fieldSheet',' data-k="reason"')+ROW('Quit date',dShort(s.quit)+' '+new Date(s.quit).getFullYear(),'fieldSheet',' data-k="quit"')+
-  ROW('Step-down plan starts',dShort(S.core.plan.start),'fieldSheet',' data-k="planStart"')+ROW('Cigarettes a day before',s.cpd,'fieldSheet',' data-k="cpd"')+ROW('Pack price',eur(s.pack)+' for '+s.per,'fieldSheet',' data-k="pack"'))+
+ return PANEL(CARD(KICK('You')+ROW('My reason',s.reason?esc(s.reason.length>24?s.reason.slice(0,22)+'…':s.reason):'not set','fieldSheet',' data-k="reason"')+ROW('Quit date',dShort(s.quit)+' '+new Date(s.quit).getFullYear(),'fieldSheet',' data-k="quit"')+
+  ROW('Step-down plan starts',dShort(S.core.plan.start),'fieldSheet',' data-k="planStart"')+ROW('Adjust the steps','','adjustSteps')+ROW('Cigarettes a day before',s.cpd,'fieldSheet',' data-k="cpd"')+ROW('Pack price',eur(s.pack)+' for '+s.per,'fieldSheet',' data-k="pack"'))+
  CARD(KICK('Sessions')+ROW('Puff guide','about '+s.limP,'fieldSheet',' data-k="guide"')+ROW(NATIVE?'Bubble and permissions':'Pop-out counter','','bubbleSheet')+ROW('Vibration',onOff(s.vib),'flip',' data-k="vib"')+ROW('Sound',onOff(s.snd),'flip',' data-k="snd"'))+
  CARD(KICK('Reminders')+ROW('Plan reminders',onOff(s.remind),'flip',' data-k="remind"')+ROW('Check-in time','after '+pad(s.checkinHour||4)+':00','fieldSheet',' data-k="checkinHour"'))+
- CARD(ROW('Backup',lb==null?'none yet':lb?lb+(lb===1?' day':' days')+' ago':'today','backup')+ROW('Safety info','','safetySheet'))+
- CARD('<button class="rowl danger" data-act="wipe">Erase all data'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</button>')+
- '<p class="foot">Support tool, not medical advice.'+(NATIVE?' App version '+esc((()=>{try{return ExhaleNative.version()}catch(e){return ''}})()):'')+'</p>'}
+ CARD(KICK('Display')+ROW('Motion',s.motion==='reduce'?'less':'as on phone','motionSheet'))+
+ CARD(KICK('Data')+ROW('Backup',lb==null?'none yet':lb?lb+(lb===1?' day':' days')+' ago':'today','backup')+'<button class="rowl danger" data-act="wipe">Erase all data'+ICON_CHEV+'</button>')+
+ CARD(ROW('Safety info','','safetySheet'))+
+ '<p class="foot">Support tool, not medical advice.'+(NATIVE?' App version '+esc((()=>{try{return ExhaleNative.version()}catch(e){return ''}})()):'')+'</p>')}
 /* one field per sheet; fieldSave writes it back with the same limits as before */
 const FIELDS={
  reason:s=>'<h2>My reason</h2><p>One line, in your words. It shows next to your milestones.</p><input class="field" id="fv" maxlength="200" value="'+esc(s.reason||'')+'">',
@@ -1709,17 +1767,15 @@ function backupSheet(){const s=st(),lb=s.lastBackup?Math.floor((Date.now()-s.las
 const ICON_CALL='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>';
 const CALL=(label,sub,num)=>'<a class="callrow" href="tel:'+num.replace(/\s/g,'')+'"><span class="cl">'+label+(sub?'<small>'+sub+'</small>':'')+'</span><span class="cn">'+esc(num)+'</span><span class="cbtn" aria-hidden="true">'+ICON_CALL+'</span></a>';
 function rHelp(){const g=poisonCentre(),gn='Giftnotruf '+esc(g.short?g.short+' ('+g.name+')':g.name);
- return CARD(CALL('Swallowed e-liquid?',gn+(g.h24?', 24 h':''),g.tel),'urgent-top')+
- CARD(KICK('Guide')+G.map(([t],i)=>ROW(t,'','guideTopic',' data-i="'+i+'"')).join(''))+
+ return PANEL(CARD(KICK('Urgent numbers')+CALL('Swallowed e-liquid?',gn+(g.h24?', 24 h, free':''),g.tel)+CALL('Emergency','','112')+CALL('Out-of-hours doctor','free, day and night','116 117')+
+  ROW('What to do in an emergency','','urgentSheet')+ROW('Poison centre region',esc(g.name),'poisonSheet'))+
  CARD(KICK('Support in Germany')+'<p class="p">BIÖG Rauchfrei-Telefon, free, in German</p><p class="tel">0800 8 31 31 31</p><p class="p m">Mon to Thu 10 to 22, Fri to Sun 10 to 18. If no one answers, check the website for current hours.</p>'+
   '<div style="margin-top:12px"><a class="btnp" href="tel:08008313131" style="display:grid;place-items:center;text-decoration:none"><div class="skin" data-skin="btnp"></div><span class="lay">Call the quit line</span></a></div>'+
-  '<div style="margin-top:10px">'+'<a class="rowl" href="https://www.rauchfrei-info.de" style="color:inherit;text-decoration:none">rauchfrei-info.de<span class="v">German</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</a>'+
-  '<a class="rowl" href="https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/vaping-to-quit-smoking/how-to-quit-vaping/" style="color:inherit;text-decoration:none">NHS: how to quit vaping<span class="v">English</span>'+ICON_CHEV.replace('class="chev lay"','class="chev"')+'</a></div>'+
+  '<div style="margin-top:10px"><a class="rowl" href="https://www.rauchfrei-info.de" style="color:inherit;text-decoration:none">rauchfrei-info.de<span class="v">German</span>'+ICON_CHEV+'</a>'+
+  '<a class="rowl" href="https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/vaping-to-quit-smoking/how-to-quit-vaping/" style="color:inherit;text-decoration:none">NHS: how to quit vaping<span class="v">English</span>'+ICON_CHEV+'</a></div>'+
   '<p class="p m" style="margin-top:8px">Your Krankenkasse may pay for a certified course (§20 SGB V).</p>')+
- CARD(KICK('Urgent numbers')+CALL(gn,'poison centre'+(g.h24?', 24 h, free':''),g.tel)+CALL('Emergency','','112')+CALL('Out-of-hours doctor','free, day and night','116 117')+ROW('Poison centre region',esc(g.name),'poisonSheet'))+
- CARD(ROW('What to do in an emergency','','urgentSheet'))+
- CARD(ROW('Safety info, from your first day','','safetySheet')+ROW('Too much nicotine?','','tooMuchSheet'))+
- '<p class="foot">Support tool, not medical advice.</p>'}
+ CARD(KICK('Guide')+G.map(([t],i)=>ROW(t,'','guideTopic',' data-i="'+i+'"')).join('')+ROW('Safety info, from your first day','','safetySheet')+ROW('Too much nicotine?','','tooMuchSheet'))+
+ '<p class="foot">Support tool, not medical advice.</p>')}
 
 /* ---------- settings & backup ---------- */
 const toLocalInput=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -1738,23 +1794,46 @@ let pendingRestore=null;
 
 /* ---------- sheets ---------- */
 /* sheet-open on <html> lets the look pause its scene while a sheet covers it. */
-function openSheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheetbg').classList.add('open');document.documentElement.classList.add('sheet-open');renderSkins($('#sheet'))}
+function openSheet(h,o){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#sheetbg').classList.toggle('menu',!!(o&&o.menu));$('#sheetbg').classList.add('open');document.documentElement.classList.add('sheet-open');renderSkins($('#sheet'))}
 function closeSheet(){$('#sheetbg').classList.remove('open');document.documentElement.classList.remove('sheet-open')}
 $('#sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
 
 /* ---------- SOS ---------- */
 /* Craving SOS: breathing 5 s in, 5 s out (the orb's CSS animation; the cue follows it), a 3 minute count,
    a calming line every 50 s. The orb is the only thing that moves; the scene pauses underneath. */
-const SOS_LINES=["It's at its worst now. It will drop.","Cravings usually pass in a few minutes.","Sip some water. Slowly.","You don't have to do anything about it. Just let it pass.","When did you last eat? If it's been a while, eat something small."];
-let sosT=null,sosEnd=0,sosK=0,sosKind=null;
-function sosOpen(){audio();sosEnd=Date.now()+180000;sosK=0;sosKind=null;const v=$('#sos');v.classList.add('open');document.documentElement.classList.add('sheet-open');
- for(const b of v.querySelectorAll('.q button'))b.setAttribute('aria-pressed','false');
+const SOS_LINES=["It's at its worst now. It will drop.","Move for five minutes: a short walk, the stairs, anything.","Cravings usually pass in a few minutes.","Sip some water. Slowly.","You don't have to do anything about it. Just let it pass.","When did you last eat? If it's been a while, eat something small."];
+let sosT=null,sosEnd=0,sosK=0;
+function sosOpen(){audio();closeSheet();sosEnd=Date.now()+180000;sosK=0;const v=$('#sos');v.classList.add('open');document.documentElement.classList.add('sheet-open');
  const m=themeMod(),f=m&&m.sosOrb;$('#orbw').innerHTML=f?f(250):'';$('#sosLine').textContent=SOS_LINES[0];renderSkins(v);
  const step=()=>{const l=Math.max(0,sosEnd-Date.now()),s=Math.ceil(l/1000);$('#sosLeft').textContent=l>0?Math.floor(s/60)+':'+pad(s%60)+' left':'You made it';
   const ph=Math.floor(sosK/5)%2;$('#cue').innerHTML=(ph?'Breathe out':'Breathe in')+'<small>'+(ph?'slowly, through your mouth':'through your nose')+'</small>';
   if(sosK&&sosK%50===0)$('#sosLine').textContent=SOS_LINES[(sosK/50)%SOS_LINES.length];sosK++;if(l<=0&&sosK<1e9){tone([523,784],.5);sosK=1e9}};
  clearInterval(sosT);step();sosT=setInterval(step,1000)}
 function sosClose(){$('#sos').classList.remove('open');document.documentElement.classList.remove('sheet-open');clearInterval(sosT)}
+
+/* ---------- menu, Log something, reason chips ---------- */
+function setLater(k){try{localStorage.setItem('exhale.later.'+k,dk(Date.now()))}catch(e){}render()}
+const ICON_PHONE='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h3l1.3 4-2 1.3a10 10 0 0 0 4.9 4.9l1.3-2 4 1.3v3c0 .9-.7 1.6-1.6 1.6C8.6 16.6 3.4 11.4 3.4 4.1c0-.9.7-1.6 1.6-1.6z" fill="#0a6a70"/></svg>',
+ ICON_POD='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2" width="8" height="16" rx="3" fill="none" stroke="#0a6a70" stroke-width="2"/><rect x="8" y="9" width="4" height="6" rx="1" fill="#5fb800"/></svg>',
+ ICON_CLOUD='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 15h8.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 5.2 9 3 3 0 0 0 6 15z" fill="none" stroke="#0a6a70" stroke-width="2"/></svg>',
+ ICON_GEAR='<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3" fill="none" stroke="#0a6a70" stroke-width="2"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" stroke="#0a6a70" stroke-width="2" stroke-linecap="round"/></svg>';
+/* The menu: Help first, My vape, Backup, Settings. */
+function menuSheet(){const g=poisonCentre(),lb=st().lastBackup,age=lb?Math.floor((Date.now()-lb)/DAY):null;
+ const row=(c,ic,t,sub,act,attr)=>'<button class="mrow" data-act="'+act+'"'+attr+'><span class="mi '+c+'">'+ic+'</span><span><b>'+t+'</b><span class="s">'+sub+'</span></span>'+ICON_CHEV+'</button>';
+ openSheet('<div class="mh"><b id="mTitle">Menu</b><button data-act="closeSheet" aria-label="Close menu">'+ICON_X+'</button></div>'+
+  row('urg',ICON_PHONE,'Help and urgent numbers','Poison centre '+esc(g.tel)+', 112, 116 117, quit line','page',' data-t="help"')+
+  row('',ICON_POD,'My vape','Pods and liquid','page',' data-t="vape"')+
+  row('',ICON_CLOUD,'Backup','Last backup: '+(age==null?'none yet':age?plural(age,'day')+' ago':'today'),'backup','')+
+  row('',ICON_GEAR,'Settings','Sessions, reminders, data','page',' data-t="settings"'),{menu:true});$('#sheet').setAttribute('aria-labelledby','mTitle')}
+/* Log something: I smoked one (slide, or tap and hold; a plain button for screen readers), Said no, Refilled, New pod. */
+function logSheet(){openSheet('<h2>Log something</h2><div class="cslide" id="cslide"></div><p class="hold" aria-hidden="true">Can\'t slide? Tap and hold.</p><button class="sr" data-act="slipGo">I smoked one: log a cigarette</button>'+
+ '<p class="calm">It happens. Logging it keeps your plan honest.</p>'+
+ '<button class="lbtn" data-act="saidNo"><div class="skin" data-skin="sec"></div><span class="lay">Said no to one</span><span class="r plus" aria-hidden="true">+</span></button>'+
+ '<button class="lbtn" data-act="refillSheet"><div class="skin" data-skin="sec"></div><span class="lay">Refilled</span><span class="r">'+ICON_CHEV+'</span></button>'+
+ '<button class="lbtn" data-act="newPodSheet"><div class="skin" data-skin="sec"></div><span class="lay">New pod</span><span class="r">'+ICON_CHEV+'</span></button>'+
+ '<button class="closel" data-act="closeSheet">Close</button>');requestAnimationFrame(()=>buildSlide($('#cslide'),'I smoked one · slide',slipGo))}
+/* After Said no or an SOS: one optional row of reasons. One tap saves it into the item just logged; Skip is fine. */
+function reasonSheet(kind,id,title){openSheet('<h2>'+title+'</h2><p>One tap saves it. Skip is fine.</p><div class="chips">'+C.TRIGGERS.map(t=>CHIP(t,'reasonPick',false,' data-k="'+kind+'" data-id="'+esc(id)+'" data-tag="'+esc(t)+'"')).join('')+'</div><div class="row2">'+BS('Skip','closeSheet')+'</div>')}
 
 /* ---------- actions ---------- */
 const num=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)?v:def};
@@ -1763,7 +1842,7 @@ const ACT={
  tab:b=>setTab(b.dataset.t),
  ckPick:b=>pickOne(b),ckFlag:b=>toggle(b),
  ckCig:b=>{const o=b.closest('.ckform').querySelector('.ckN');o.textContent=Math.max(0,Math.min(80,+o.textContent+(+b.dataset.v)))},
- ckSheet:()=>openSheet('<h2>Check in for yesterday</h2>'+ckinForm()),
+ ckSheet:()=>openSheet('<h2>How was yesterday?</h2><p>About 10 seconds. Every answer is optional.</p>'+ckinForm()),
  ckLater:()=>{try{localStorage.setItem(CK_LATER,dk(Date.now()))}catch(e){}closeSheet();render()},
  ckSave:b=>{const F=b.closest('.ckform'),now=Date.now(),day=ckDay(),u=F.querySelector('.ckUrge [aria-pressed=true]'),yn=f=>{const x=F.querySelector('.ckflag[data-f='+f+']');return x?x.getAttribute('aria-pressed')==='true':null};closeSheet();
   const n=+F.querySelector('.ckN').textContent,have=all('x').filter(x=>dk(x.t)===day).length,added=[];
@@ -1784,8 +1863,7 @@ const ACT={
  guideTopic:b=>{const g=G[+b.dataset.i];if(g)openSheet('<h2>'+g[0]+'</h2><div class="body">'+g[1]+'</div>'+BS('Close','closeSheet',' style="margin-top:14px"'))},
  poisonSheet:()=>{const s=st();openSheet('<h2>Poison centre region</h2><p>Germany has one poison centre per region. Pick yours.</p><label class="f">Giftnotruf<select id="sGI">'+C.POISON_CENTRES.map(c=>'<option value="'+c.id+'"'+(c.id===s.poison?' selected':'')+'>'+esc(c.name+(c.areas?' ('+c.areas+')':'')+', '+c.tel)+'</option>').join('')+'</select></label>'+BP('Save','poisonSave'))},
  poisonSave:()=>{st().poison=$('#sGI').value;save(['core']);closeSheet();render()},
- kitPod:b=>{kitPod=b.dataset.id;render()},
- kitItems:()=>openSheet('<h2>Prices and items</h2>'+kitItemsHtml()+BS('Done','closeSheet',' style="margin-top:10px"')),
+ kitItems:()=>setTab('items'),
  listRefills:()=>listSheet('All refills',all('r').slice().reverse().map(r=>{const pd=prod(r.pod);return '<div class="li"><div class="grow"><b>'+dLong(r.t)+'</b> <span class="mut sm">'+hm(r.t)+' · '+(pd?esc(pd.name)+' · ':'')+r.ml+' ml</span></div><button class="btn sm ghost" data-act="delRefill" data-id="'+esc(r.id)+'">Remove</button></div>'}),'None yet.'),
  delRefillAsk:b=>{const r=all('r').find(x=>x.id===b.dataset.id);if(r)openSheet('<h2>Remove this refill?</h2><p>'+dLong(r.t)+', '+hm(r.t)+', '+r.ml+' ml.</p><div class="row2">'+BS('Keep','closeSheet')+BS('Remove','delRefill',' data-id="'+esc(r.id)+'"')+'</div>')},
  delRefill:b=>{const r=all('r').find(x=>x.id===b.dataset.id);if(r){delItem('r',r);closeSheet();render();toast('Refill removed.',0,undoDel('r',r))}},
@@ -1800,8 +1878,10 @@ const ACT={
  listMilestones:()=>listSheet('Since you stopped smoking',C.milestones(S,Date.now()).map(m=>'<div class="ms'+(m.done?' done':'')+'"><i></i><div><div><b>'+esc(m.label)+'</b></div><div>'+esc(m.line)+'</div><div class="xs mut">'+(m.done?'Reached '+dShort(m.at):'In '+span(m.at-Date.now()))+'</div></div></div>'),''),
  help:()=>setTab('help'),
  backup:()=>backupSheet(),
- saidNo:()=>{const n=C.logSaidNo(S,Date.now());save([mk(n.t)]);toast('Logged: said no to one. Those count most.',0,undoAdd('n',n))},
- refillSheet:()=>{const pods=C.pods(S),cur=prod(st().cur),pd=cur&&cur.podId||(pods[0]&&pods[0].id);
+ saidNo:()=>{const n=C.logSaidNo(S,Date.now());save([mk(n.t)]);render();toast('Logged: said no to one. Those count most.',0,undoAdd('n',n));reasonSheet('n',n.id,'Said no. What was it?')},
+ reasonPick:b=>{const x=all(b.dataset.k).find(i=>i.id===b.dataset.id);if(!x){closeSheet();return}x.trigger=b.dataset.tag;save([mk(x.t)]);render();
+  const pl=C.plansFor(S,x.trigger)[0];if(pl){openSheet('<h2>'+esc(x.trigger)+'</h2><p>Your plan for this one:</p><div class="plancard">'+esc(pl.text)+'</div>'+BP('OK','closeSheet'))}else{closeSheet();toast('Saved: '+x.trigger+'.')}},
+ refillSheet:b=>{const pods=C.pods(S),cur=prod(st().cur),pd=b&&b.dataset&&b.dataset.pod||cur&&cur.podId||(pods[0]&&pods[0].id);
   openSheet('<h2>Refilled</h2>'+(pods.length>1?'<div class="yn" style="border-top:0"><span>Pod</span><div class="two" id="rfPod">'+pods.map(p=>PILL(C.parseOhm(p.pod||p.name)!=null?String(C.parseOhm(p.pod||p.name)):p.name,'rfPod',p.id===pd,' data-id="'+esc(p.id)+'"')).join('')+'</div></div>':'<input type="hidden" id="rfPodOne" value="'+esc(pd||'')+'">')+
   '<div class="chips" id="rfMl">'+[['Full pod',0],['1.5 ml',1.5],['1 ml',1],['0.5 ml',.5]].map(([t,v],i)=>CHIP(t,'rfMl',i===0,' data-v="'+v+'"')).join('')+'</div>'+BP('Save','refillSave'))},
  rfPod:b=>pickOne(b),rfMl:b=>pickOne(b),
@@ -1809,12 +1889,24 @@ const ACT={
   const r=C.logRefill(S,Date.now(),Object.assign({pod},ml?{ml}:{}));save([mk(r.t)]);closeSheet();render();toast('Refilled. '+r.ml+' ml.',0,undoAdd('r',r))},
  refill:()=>{const l=prod(A?A.prod:st().cur)||liquids()[0];const r=C.logRefill(S,Date.now(),{liquid:l?l.id:'',pod:l?l.podId:''});save([mk(r.t)]);
   toast('Refilled'+(l?' '+(C.parseOhm(l.pod)!=null?C.parseOhm(l.pod)+' ':'')+l.name:'')+'. '+r.ml+' ml.',0,undoAdd('r',r))},
- more:()=>openSheet('<h2>More</h2><div class="stack2 mt-3"><button class="btn wide" data-act="saidNo" data-close>Said no to one</button><button class="btn wide" data-act="refill" data-close>Refilled</button><button class="btn wide" data-act="slipAsk">I smoked one</button></div><button class="btn ghost wide mt-3" data-act="closeSheet">Cancel</button>'),
- slipAsk:()=>slipAsk(),
+ slipAsk:()=>logSheet(),logSheet:()=>logSheet(),
+ menu:()=>menuSheet(),page:b=>{closeSheet();setTab(b.dataset.t)},
+ podSwitch:()=>{const ls=liquids();if(ls.length<2){setTab('vape');return}
+  if(ls.length>2){openSheet('<h2>Which liquid?</h2>'+ls.map(l=>'<button class="lbtn" data-act="useProd" data-id="'+esc(l.id)+'" data-close><div class="skin" data-skin="sec"></div><span class="lay">'+podName(l)+'</span>'+(l.id===st().cur?'<span class="r">in use</span>':'')+'</button>').join('')+'<button class="closel" data-act="closeSheet">Close</button>');return}
+  const i=ls.findIndex(l=>l.id===st().cur),n=ls[(i+1)%ls.length];st().cur=n.id;save(['core']);render();toast('Using '+n.name+'.')},
+ newPodSheet:()=>{const ps=C.pods(S);if(ps.length===1){ACT.vapeNewPod({dataset:{id:ps[0].id}});closeSheet();return}if(!ps.length){closeSheet();setTab('items');return}
+  openSheet('<h2>New pod</h2><p>Which one did you change?</p><div style="margin-top:12px">'+ps.map(p=>{const l=C.podLiquid(S,p.id);return '<button class="lbtn" data-act="vapeNewPod" data-id="'+esc(p.id)+'" data-close><div class="skin" data-skin="sec"></div><span class="lay">'+(l?podName(l):esc(p.name))+'</span></button>'}).join('')+'</div><button class="closel" data-act="closeSheet">Close</button>')},
+ vapeNewPod:b=>{const p=prod(b.dataset.id);if(!p)return;const e=C.logNewPod(S,Date.now(),p.id);save([mk(e.t)]);render();toast('Fresh coil noted. Extra puffs today won\'t count as more vaping.',0,undoAdd('p',e))},
+ vapeRefill:b=>{const l=prod(b.dataset.id);ACT.refillSheet({dataset:{pod:l&&l.podId||''}})},
+ statsP:b=>{statsP=b.dataset.v==='all'?'all':'week';statsAll=false;render()},statsK:b=>{statsK=b.dataset.v;statsAll=false;render()},statsAll:()=>{statsAll=!statsAll;render()},
+ nextSheet:()=>nextSheet(),stepNote:b=>stepNote(b.dataset.id),
+ offerLater:()=>{const u=undoCore();C.dismissStepBack(S,Date.now());save(['core']);render();toast('OK. It comes back only after a new cigarette or close call.',0,u)},
+ laterReady:()=>setLater('ready'),laterAway:()=>setLater('away'),laterSunday:()=>setLater('sunday'),laterBackup:()=>setLater('backup'),
+ sundaySheet:()=>openSheet('<h2>This week</h2><p>'+(sundayText()||'Nothing to report this week.')+'</p>'+BP('OK','closeSheet')),
  slipGo:()=>slipGo(),
  undo:()=>runUndo(),
  away:()=>awaySheet(),
- awayLater:()=>{try{localStorage.setItem(AWAY_LATER,dk(Date.now()))}catch(e){}closeSheet()},
+ awayLater:()=>{try{localStorage.setItem(AWAY_LATER,dk(Date.now()))}catch(e){}closeSheet();render()},
  awayNo:()=>{const u=undoCore();C.confirmAway(S,Date.now(),{});save(['core']);closeSheet();render();toast('Thanks. Those days count as smoke-free.',0,u)},
  awayYes:()=>{const days=C.awayPending(S);openSheet('<h2>Cigarettes while you were away</h2><p class="mut sm">Fill in what you remember. Leave a day blank for none.</p>'+days.map(k=>'<label class="f">'+dLong(C.keyTs(k))+'<input type="number" inputmode="numeric" min="0" max="80" data-day="'+k+'"></label>').join('')+'<div class="two"><button class="btn ghost" data-act="away">Back</button><button class="btn pri" data-act="awaySave">Save</button></div>')},
  awaySave:()=>{const m={};for(const i of document.querySelectorAll('#sheet input[data-day]')){const n=parseInt(i.value,10);if(n>0)m[i.dataset.day]=Math.min(80,n)}
@@ -1831,10 +1923,10 @@ const ACT={
  noteSave:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){s.note=$('#sNote').value.trim().slice(0,140);save([mk(s.t)])}closeSheet()},
  delSession:b=>{const s=all('s').find(x=>x.id===b.dataset.id);if(s){delItem('s',s);render();if($('#sheetbg').classList.contains('open'))ACT.listSessions();toast('Session deleted.',0,undoDel('s',s))}},
  range:b=>{chartRange=+b.dataset.v;trendsSheet()},metric:b=>{chartMetric=b.dataset.v;trendsSheet()},
- sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed',kind:sosKind}).t)]);sosClose()},
- sosKind:b=>{const on=b.getAttribute('aria-pressed')!=='true';for(const x of document.querySelectorAll('#sos .q button'))x.setAttribute('aria-pressed',x===b&&on);sosKind=on?b.dataset.v:null},
- sosMove:()=>{const c=C.logSos(S,Date.now(),{outcome:'eased',kind:sosKind});save([mk(c.t)]);sosClose();toast('Go for a walk. Five minutes, then see how it feels.',0,undoAdd('c',c))},
- sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session',kind:sosKind});save([mk(c.t)]);sosClose();toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35)},
+ sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose()},
+ sosHelp:()=>{save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose();setTab('help')},
+ sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session'});save([mk(c.t)]);sosClose();render();
+  toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35);reasonSheet('c',c.id,ok?'It passed. What set it off?':'What set it off?')},
  limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
  toggleChip:b=>toggle(b),
@@ -1848,7 +1940,7 @@ const ACT={
  slipPlan:b=>{$('#slipNext').value=btnLabel(b)},
  slipDone:b=>{if(b.dataset.save){const x=all('x').find(i=>i.id===slipId);if(x){x.next=$('#slipNext').value.trim().slice(0,140);save([mk(x.t)])}}closeSheet();render();toast('Your next session is just a normal session.')},
  delSlip:b=>{const x=all('x').find(i=>i.id===b.dataset.id);if(x){delItem('x',x);render();if($('#sheetbg').classList.contains('open'))ACT.listSlips();toast('Cigarette removed.',0,undoDel('x',x))}},
- postpone:()=>{const u=undoCore();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
+ postpone:()=>{const u=undoCore();closeSheet();if(C.applyPostpone(S,Date.now())){save(['core']);render();toast(pick(KIND),0,u)}},
  advance:()=>{const r=C.canStepDown(S,Date.now());if(!r.next)return;
   if(r.ok)confirmSheet('Move on now?','All the readiness checks are green. The next step starts today. If it turns out too soon, you can step back with no penalty.','advanceGo','Yes, next step');
   else openSheet('<h2>Not ready yet</h2><p>These checks aren\'t there yet:</p><div class="plancard">'+r.failing.map(f=>esc(f.text)).join('<br>')+'</div><p style="margin-top:12px">Stepping down early is your call. Waiting usually makes it easier.</p><div class="row2">'+BS('Step down anyway','advanceGo')+BP('Wait','closeSheet')+'</div>')},
@@ -1858,8 +1950,9 @@ const ACT={
  adjustSteps:()=>{const pl=S.core.plan.steps;openSheet('<h2>Adjust the steps</h2><p>Plan start: '+dLong(S.core.plan.start)+'. Change it in Settings.</p><div class="list mt-2">'+pl.map(p=>'<div class="li"><div class="grow"><b>'+esc(p.name)+'</b> <span class="mut sm">'+esc(p.mg)+' mg · at least '+esc(p.minDays)+' days</span></div><button class="btn sm ghost" data-act="editPhase" data-id="'+esc(p.id)+'">Edit</button></div>').join('')+'</div><div class="row2">'+BS('Add a step','addPhase')+BS('Reset to default','resetPlan')+'</div>'+BS('Done','closeSheet',' style="margin-top:10px"'))},
  planAdd:()=>openSheet('<h2>Add an if-then plan</h2><p>When it happens:</p><div class="chips" id="plTrig">'+C.TRIGGERS.map((t,i)=>CHIP(t,'plTrig',i===0)).join('')+'</div><p style="margin-top:12px">Then I\'ll...</p><input class="field" id="plText" maxlength="200" placeholder="e.g. take the vape outside and drink a glass of water first">'+BP('Save','planSave')),
  plTrig:b=>pickOne(b),
- planSave:()=>{const t=$('#plTrig [aria-pressed=true]'),text=$('#plText').value.trim();if(!text){toast('Write what you\'ll do first.');return}const p=C.addPlan(S,Date.now(),{trigger:t?btnLabel(t):'',text});if(p){save(['core']);closeSheet();render();toast('Plan saved.',0,()=>{S.core.plans=S.core.plans.filter(x=>x.id!==p.id);save(['core']);render()})}},
- planEdit:()=>openSheet('<h2>My if-then plans</h2><div class="list mt-2">'+S.core.plans.map(p=>'<div class="li"><div class="grow"><b>'+esc(p.trigger||'Any time')+'</b><div class="xs mut">'+esc(p.text)+'</div></div><button class="btn sm ghost" data-act="planDel" data-id="'+esc(p.id)+'">Remove</button></div>').join('')+'</div>'+BS('Done','closeSheet',' style="margin-top:10px"')),
+ planSave:()=>{const t=$('#plTrig [aria-pressed=true]'),text=$('#plText').value.trim();if(!text){toast('Write what you\'ll do first.');return}const p=C.addPlan(S,Date.now(),{trigger:t?btnLabel(t):'',text});if(p){save(['core']);render();ACT.planEdit();toast('Plan saved.',0,()=>{S.core.plans=S.core.plans.filter(x=>x.id!==p.id);save(['core']);render()})}},
+ planEdit:()=>openSheet('<h2>My if-then plans</h2>'+(S.core.plans.length?'<div class="list mt-2">'+S.core.plans.map(p=>'<div class="li plan-if"><div class="grow"><b>If</b> '+esc(p.trigger?p.trigger.toLowerCase():'it')+', <b>then</b> '+esc(p.text)+'</div><button class="btn sm ghost" data-act="planDel" data-id="'+esc(p.id)+'">Remove</button></div>').join('')+'</div>':'<p>One sentence each, for the moments that catch you out. Up to '+C.RULES.maxPlans+'.</p>')+
+  '<div class="row2">'+BS('Done','closeSheet')+(S.core.plans.length<C.RULES.maxPlans?BP('Add a plan','planAdd'):'')+'</div>'),
  planDel:b=>{const p=S.core.plans.find(x=>x.id===b.dataset.id);if(!p)return;S.core.plans=S.core.plans.filter(x=>x!==p);save(['core']);render();ACT.planEdit();toast('Plan removed.',0,()=>{S.core.plans.push(p);save(['core']);render()})},
  nightsOut:()=>openSheet('<h2>Nights out checklist</h2><ul class="checklist"><li>Vape charged. Cold drains the battery, so keep it in an inside pocket.</li><li>Spare pod.</li><li>Ready answer: "No thanks, I\'ve stopped."</li><li>Decided before the first drink: no cigarettes tonight.</li><li>No cigarettes or lighter in my pockets or bag.</li><li>Know where the smokers will be.</li><li>Leaving early is fine.</li></ul>'+BS('Close','closeSheet',' style="margin-top:10px"')),
  stopVape:()=>{const mg=C.current(S).step.mg;openSheet('<h2>Stopping the vape, later</h2><ul class="checklist"><li>Two ways from here: stretch the gaps over about 12 weeks, or stop in one go. Your call.</li><li>Or ask at the Apotheke about nicotine gum, lozenges or mouth spray to bridge the last weeks. They\'re stepped down too.</li>'+(mg>0?'<li>If you stop from a nicotine strength, expect 1 to 4 weeks of hunger, short temper and poor sleep. That\'s withdrawal, not your life getting worse.</li>':'<li>No nicotine left to miss. What\'s left is habit: the hand, the throat hit, the routine. That fades with each day you don\'t do it.</li>')+'</ul>'+BS('Close','closeSheet',' style="margin-top:10px"'))},

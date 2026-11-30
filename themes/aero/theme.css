@@ -1,134 +1,46 @@
-/* Frutiger Aero: component styles. Ported from the approved round 2 Today (design/round2/today.html) by
-   tools/port_theme_css.py, then the extras below. Tokens (colours, fonts) are inline in index.html.
-   Every rule is scoped to :root[data-theme="aero"]. Skins (water glass, gel, the dew orb) and the scene are in
-   theme.js. Performance rule from the phone test: backdrop blur only on the console and the tab bar, and nothing
-   that moves sits under them. */
-:root[data-theme="aero"] .strip{border:1px solid rgba(255,255,255,.85);color:#2f5d5c;font-weight:600;margin:auto auto 8px 0;padding:0 10px 0 16px;gap:8px;height:48px;border-radius:24px;background:rgba(240,255,250,.9);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,50,30,.25);position:relative;z-index:3}
-:root[data-theme="aero"] .strip b{color:#06343a;font-weight:700}
-:root[data-theme="aero"] .strip .sep{color:#244f4e}
-:root[data-theme="aero"] .sess-top .sep{color:#2f5d5c}
-:root[data-theme="aero"] .hdr{color:#fff}
-:root[data-theme="aero"] .word{font-weight:400;font-size:24px;letter-spacing:.01em;text-shadow:0 0 12px rgba(160,255,120,.6),0 1px 2px rgba(0,40,40,.5)}
-:root[data-theme="aero"] .word b{font-weight:700;color:#d6ff7a}
-:root[data-theme="aero"] .ib{color:#fff}
-:root[data-theme="aero"] .bkchip span{color:#fff;border:1px solid rgba(255,255,255,.55);background:rgba(2,36,44,.85);font-weight:600}
-:root[data-theme="aero"] .headline{color:#fff;grid-template-columns:auto 1fr;padding:0;column-gap:10px;align-items:center}
-:root[data-theme="aero"] .headline .lblwrap{display:block;align-self:center;padding:11px 14px 12px;border-radius:20px;background:linear-gradient(rgba(2,40,48,.78),rgba(2,34,42,.84));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 18px rgba(0,30,30,.3)}
-:root[data-theme="aero"] .lbl br, :root[data-theme="aero"] .sub br, :root[data-theme="aero"] .sub .sep{display:none}
-:root[data-theme="aero"] .sub span{display:block}
-:root[data-theme="aero"] .orb{position:relative;width:156px;height:156px;display:grid;place-items:center}
-:root[data-theme="aero"] .orb .skin{inset:-10px}
-:root[data-theme="aero"] .big{font-weight:700;font-size:92px;letter-spacing:-.04em;line-height:1;color:#04363c;margin:12px 0 0;padding:0;
-  text-shadow:0 0 10px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.8)}
-:root[data-theme="aero"] .lbl{font-weight:700;font-size:21px;line-height:1.1;padding:0;color:#fff}
-:root[data-theme="aero"] .sub{margin-top:6px;color:#e8fff6;font-weight:600;font-size:15px;line-height:1.4}
-:root[data-theme="aero"] .sub b{color:#e4ff9e;font-weight:700}
-:root[data-theme="aero"] .sep{color:#b9f5c9}
-:root[data-theme="aero"] .console{margin:auto -16px -12px;padding:20px 16px 14px}
-:root[data-theme="aero"] .pods{background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 3px rgba(0,60,60,.25);border-radius:25px}
-:root[data-theme="aero"] .pod{border-radius:22px;font-weight:600;color:#244f4e;font-size:16px}
-:root[data-theme="aero"] .pod small{color:#244f4e;font-size:16px}
-:root[data-theme="aero"] .pod[aria-checked=true]{background:linear-gradient(#fff,#e2f7f1);box-shadow:0 1px 3px rgba(0,60,60,.3),inset 0 -2px 4px rgba(120,200,180,.3);color:#06343a}
-:root[data-theme="aero"] .start{background:none;height:136px;border-radius:30px;color:#0f3300}
-:root[data-theme="aero"] .start .t{font-weight:700;font-size:29px;text-shadow:0 1px 0 rgba(255,255,255,.6)}
-:root[data-theme="aero"] .start .s{font-weight:600;opacity:1;color:#143400;font-size:16px}
-:root[data-theme="aero"] .start .go{background:none;width:58px;height:58px;right:20px;top:auto;bottom:22px}
-:root[data-theme="aero"] .sess{background:none;border:0}
-:root[data-theme="aero"] .sess-top{color:#2f5d5c;font-weight:600;font-size:16px}
-:root[data-theme="aero"] .sess-top b{color:#06343a;font-weight:700}
-:root[data-theme="aero"] .cnt{color:#0d5a1a;font-weight:700;font-size:108px;text-shadow:0 1px 0 #fff,0 0 18px rgba(255,255,255,.9)}
-:root[data-theme="aero"] .of{font-weight:600;font-size:18px}
-:root[data-theme="aero"] .of span{font-size:15px}
-:root[data-theme="aero"] .ticks i{height:9px;border-radius:5px;background:linear-gradient(#d8ff7a,#6cc400 55%,#3f9a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 6px rgba(160,255,80,.6)}
-:root[data-theme="aero"] .ticks i.used{background:rgba(255,255,255,.45);box-shadow:inset 0 1px 2px rgba(0,60,60,.25)}
-:root[data-theme="aero"] .sess-line{color:#2f5d5c;font-size:16px}
-:root[data-theme="aero"] .undo{color:#2f5d5c;font-size:16px;text-decoration-color:rgba(0,60,60,.3)}
-:root[data-theme="aero"] .end{position:relative;background:none;border:0;border-radius:26px;height:54px;font-size:17px;color:#06343a;font-weight:700}
-:root[data-theme="aero"] .sos{background:none;border:0;height:70px;border-radius:35px;color:#03363e;font-weight:700;font-size:22px}
-:root[data-theme="aero"] .sos .ic{color:#0a8f9a}
-:root[data-theme="aero"] .sos .chev{color:#2f6f70}
-:root[data-theme="aero"] .sec{border:0;border-radius:25px;color:#06343a;font-weight:600;font-size:15.5px}
-:root[data-theme="aero"] .tabs{background:none;border:0;z-index:3}
-:root[data-theme="aero"] .tab{color:#e6fff6;font-weight:600;font-size:14px;text-shadow:0 1px 2px rgba(0,40,40,.7);z-index:1}
-:root[data-theme="aero"] .tab[aria-current=page]{color:#d6ff7a}
-:root[data-theme="aero"] .tab[aria-current=page]::before{display:none}
-:root[data-theme="aero"] .tab[aria-current=page]::before{top:6px;bottom:6px;left:12%;right:12%;height:auto;border-radius:20px;z-index:-1;
-  background:none;box-shadow:inset 0 0 0 1.5px rgba(200,255,140,.75)}
-:root[data-theme="aero"] .banner, :root[data-theme="aero"] .sheet, :root[data-theme="aero"] .toast{background:rgba(240,255,250,.96);color:#06343a;border-color:#fff}
-:root[data-theme="aero"] .console>.glass{backdrop-filter:blur(16px) saturate(1.7);-webkit-backdrop-filter:blur(16px) saturate(1.7);
-  background:linear-gradient(rgba(255,255,255,.66),rgba(236,255,246,.58) 40%,rgba(220,250,240,.5));border-radius:30px 30px 0 0;
-  box-shadow:inset 0 1px 0 #fff,inset 0 2px 14px rgba(255,255,255,.7),0 -6px 30px rgba(0,40,40,.25)}
-:root[data-theme="aero"] .tabs>.glass{backdrop-filter:blur(16px) saturate(1.7);-webkit-backdrop-filter:blur(16px) saturate(1.7);background:linear-gradient(rgba(3,52,60,.72),rgba(2,34,44,.86));border-top:1px solid rgba(255,255,255,.5)}
-:root[data-theme="aero"] .orb{display:grid}
-:root[data-theme="aero"] .headline .lblwrap{align-self:center}
-:root[data-theme="aero"] #app.on .orb{width:136px;height:136px}
-:root[data-theme="aero"] #app.on .big{font-size:76px}
-:root[data-theme="aero"] .orb, :root[data-theme="aero"] .big{transition:width .35s,height .35s,font-size .35s}
-@media (max-height:860px){
-  :root[data-theme="aero"] #app.on .orb{width:112px;height:112px}
-  :root[data-theme="aero"] #app.on .big{font-size:62px}
-  :root[data-theme="aero"] #app.on .lbl{padding-bottom:0}
-  :root[data-theme="aero"] .console{padding-top:14px}
-  :root[data-theme="aero"] .sos{height:64px}
-}
-:root[data-theme="aero"] #app.tightL .headline{grid-template-columns:auto 1fr}
-:root[data-theme="aero"] #app.tight1 .orb{width:92px!important;height:92px!important}
-:root[data-theme="aero"] #app.tight1 .big{font-size:46px!important;margin-top:4px}
+/* Frutiger Aero: the finish for the shared pieces (sheets, forms, rows, chips, buttons) and the scene layers.
+   The round 4 layout itself (header, Today, session, panels, My vape, menu) is styled in index.html.
+   Every rule is scoped to :root[data-theme="aero"]. Skins (water glass, gel, the dew orb, the liquid bubble) and the
+   scene are in theme.js. Performance rule from the phone test: backdrop blur only on Today's console and the tab
+   bar, and nothing that moves sits under them. */
 
-/* ---- extras: scene layers, other tabs until their round 3 build */
+/* ---- scene layers (see theme.js) */
 :root[data-theme="aero"] #scene>*,:root[data-theme="aero"] #scene .layer>svg{position:absolute;inset:0;width:100%;height:100%}
-:root[data-theme="aero"] #scene .layer{will-change:transform}
-/* moving sky layers cover only the top 42%: their motion must not overlap the blurred console and tab bar */
-:root[data-theme="aero"] #scene .layer.sky{inset:0 0 auto 0;height:42%;overflow:visible}
-:root[data-theme="aero"][data-motion="full"] #scene .aur{transform-origin:50% 30%;animation:aur 18s ease-in-out infinite alternate}
-:root[data-theme="aero"][data-motion="full"] #scene .aur2{animation-duration:24s;animation-direction:alternate-reverse}
-:root[data-theme="aero"][data-motion="full"] #scene .rise{animation:rise 16s ease-in-out infinite alternate}
-@keyframes aur{from{transform:translateX(-14px) skewX(-3deg);opacity:.85}to{transform:translateX(14px) skewX(3deg);opacity:1}}
-@keyframes rise{from{transform:translateY(8px)}to{transform:translateY(-22px)}}
+:root[data-theme="aero"] #scene .layer.aurora{inset:0 0 auto 0;overflow:visible;will-change:transform}
+:root[data-theme="aero"][data-motion="full"] #scene .aurora{animation:aur 22s ease-in-out infinite alternate}
+@keyframes aur{from{transform:translateX(-12px)}to{transform:translateX(12px)}}
 :root[data-theme="aero"].sheet-open #scene *{animation-play-state:paused!important}
-:root[data-theme="aero"] .screen-title,:root[data-theme="aero"] .screen-lead,:root[data-theme="aero"] .group-title{color:#fff;text-shadow:0 1px 3px rgba(0,40,40,.7)}
-:root[data-theme="aero"] .card,:root[data-theme="aero"] details{border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(0,40,40,.25)}
-:root[data-theme="aero"] .btn.pri{background:linear-gradient(#f4ffbe,#b6ec3a 50%,#8fd410 52%,#58a800);color:#123800;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,60,20,.3)}
-:root[data-theme="aero"] .bkchip.due span{color:#e4ff9e}
-:root[data-theme="aero"] .cslide{background:none;border:0}
-:root[data-theme="aero"] .cslide .slab{color:#d8efe8}
-:root[data-theme="aero"] .cslide .knob{background:none;color:#123800}
-/* UX review fixes (1.0.6): Log it is a quiet button; Aero sheets opaque; darker unselected pod in Aero */
-:root[data-theme="aero"] .btn.quiet{background:linear-gradient(#fff,#e8fff8);border:1.5px solid #fff;color:#06343a;box-shadow:0 2px 6px rgba(0,60,60,.2)}
-:root[data-theme="aero"] .sheet{background:#f0fffa}
-:root[data-theme="aero"] .pod{color:#123634}:root[data-theme="aero"] .pod small{color:#123634}
 
-/* ---- round 3 screens: ported by tools/port_r3.py from design/round3/index.html */
-:root[data-theme="aero"] .sbtn{background:rgba(255,255,255,.7);border-color:#fff}
-:root[data-theme="aero"] .sticky{background:linear-gradient(rgba(4,60,70,0),rgba(4,60,70,.75) 40%)}
-:root[data-theme="aero"] .h1{color:#fff;font-weight:700;align-self:flex-start;padding:6px 18px 4px;border-radius:20px;background:linear-gradient(rgba(2,40,48,.8),rgba(2,34,42,.86));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14)}
-:root[data-theme="aero"] .card{background:none;border:0}
+/* ---- sheets, toast, banner */
+:root[data-theme="aero"] .banner,:root[data-theme="aero"] .toast{background:rgba(240,255,250,.96);color:#06343a;border-color:#fff}
+:root[data-theme="aero"] .sheet{background:rgba(240,255,250,.98);color:#06343a;border-radius:30px 30px 0 0;padding:10px 16px calc(18px + var(--safe-bottom));box-shadow:inset 0 1px 0 #fff,0 -10px 40px rgba(0,30,30,.35)}
+:root[data-theme="aero"] .sheet h2{font-size:22px;font-weight:700;margin:0 4px 10px}
+:root[data-theme="aero"] .grab{background:rgba(0,70,70,.25);margin:0 auto 14px}
+:root[data-theme="aero"] .toast-undo{color:#2f6b00;text-decoration:underline;text-underline-offset:3px}
+
+/* ---- buttons */
+:root[data-theme="aero"] .btn.pri{background:linear-gradient(#f4ffbe,#b6ec3a 50%,#8fd410 52%,#58a800);color:#123800;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,60,20,.3)}
+:root[data-theme="aero"] .btn.quiet{background:linear-gradient(#fff,#e8fff8);border:1.5px solid #fff;color:#06343a;box-shadow:0 2px 6px rgba(0,60,60,.2)}
+:root[data-theme="aero"] .btnp{background:none;color:#0f3300;font-weight:700;font-size:18px;border-radius:28px}
+:root[data-theme="aero"] .btns{background:none;border:0;font-weight:700;border-radius:26px;color:#06343a}
+:root[data-theme="aero"] .cslide{background:none;border:0;margin:4px 0 0}
+:root[data-theme="aero"] .cslide .slab{color:#e8fff6;font-size:17px}
+:root[data-theme="aero"] .cslide .knob{background:none;color:#123800}
+
+/* ---- content inside panels and sheets */
+:root[data-theme="aero"] .card{border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(0,40,40,.25)}
 :root[data-theme="aero"] .kicker{color:#244f4e;font-weight:700}
 :root[data-theme="aero"] .p{font-weight:600;font-size:16.5px}
 :root[data-theme="aero"] .bign{font-weight:700;color:#0d5a1a}
-:root[data-theme="aero"] .rowl{border-color:rgba(0,70,70,.15);font-weight:600}
-:root[data-theme="aero"] .btnp{background:none;color:#0f3300;font-weight:700;font-size:18px;border-radius:28px}
-:root[data-theme="aero"] .btns{background:none;border:0;font-weight:700;border-radius:26px;color:#06343a}
-:root[data-theme="aero"] .rule{border-color:rgba(0,70,70,.15);font-weight:600}
-:root[data-theme="aero"] .stp .n{background:rgba(255,255,255,.7);border-color:#fff;color:#244f4e;font-weight:700}
-:root[data-theme="aero"] .stp.now .n{background:radial-gradient(circle at 35% 30%,#f4ffbe,#9be82a 55%,#4fae16);border-color:#fff;color:#123800;box-shadow:0 0 10px rgba(190,255,100,.7)}
-:root[data-theme="aero"] .stp:not(:last-child)::after{background:rgba(255,255,255,.9);width:2px}
-:root[data-theme="aero"] .track{height:14px;border-radius:7px;background:rgba(255,255,255,.45);box-shadow:inset 0 1px 3px rgba(0,60,60,.3)}
-:root[data-theme="aero"] .track i{border-radius:7px;background:linear-gradient(#e9ff9a,#7fd12a 50%,#3f9a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 8px rgba(160,255,80,.6)}
-:root[data-theme="aero"] .plan-if{border-color:rgba(0,70,70,.15);font-weight:600}
-:root[data-theme="aero"] .sosv{background:#04232a}
-:root[data-theme="aero"] .sosv .btns{color:#06343a}
-:root[data-theme="aero"] .foot{color:#fff;font-weight:600;align-self:center;padding:6px 14px;border-radius:14px;background:rgba(2,40,48,.8)}
-:root[data-theme="aero"] .chip2, :root[data-theme="aero"] .stepper button, :root[data-theme="aero"] .urge button, :root[data-theme="aero"] .yn .two button{border:0;font-weight:600;color:#06343a}
-:root[data-theme="aero"] .chip2[aria-pressed=true], :root[data-theme="aero"] .urge button[aria-pressed=true], :root[data-theme="aero"] .yn .two button[aria-pressed=true]{background:none;color:#123800}
-:root[data-theme="aero"] .yn{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .rowl{border-color:rgba(0,70,70,.14);font-weight:600}
+:root[data-theme="aero"] .rule{border-color:rgba(0,70,70,.14);font-weight:600}
+:root[data-theme="aero"] .plan-if{border-color:rgba(0,70,70,.14);font-weight:600}
+:root[data-theme="aero"] .chip2,:root[data-theme="aero"] .stepper button,:root[data-theme="aero"] .urge button,:root[data-theme="aero"] .yn .two button{border:0;font-weight:600;color:#06343a}
+:root[data-theme="aero"] .chip2[aria-pressed=true],:root[data-theme="aero"] .urge button[aria-pressed=true],:root[data-theme="aero"] .yn .two button[aria-pressed=true]{background:none;color:#123800}
+:root[data-theme="aero"] .yn{border-color:rgba(0,70,70,.14);font-weight:600}
 :root[data-theme="aero"] .field{background:rgba(255,255,255,.75);border-color:#fff;box-shadow:inset 0 1px 3px rgba(0,60,60,.25)}
 :root[data-theme="aero"] .sheet .plancard{background:rgba(255,255,255,.7);border-color:#fff}
-:root[data-theme="aero"] .callrow{border-color:rgba(0,70,70,.15);font-weight:600}
+:root[data-theme="aero"] .callrow{border-color:rgba(0,70,70,.14);font-weight:600}
 :root[data-theme="aero"] .callrow .cbtn{background:radial-gradient(circle at 40% 30%,#f4ffbe,#9be82a 55%,#4fae16);color:#123800;box-shadow:inset 0 0 0 1.5px #fff,0 2px 6px rgba(0,60,30,.35)}
-:root[data-theme="aero"] .htitle{font-size:24px;font-weight:700;padding:4px 14px 2px;border-radius:16px;background:rgba(2,40,48,.8);color:#fff;margin-right:auto;align-self:center}
-:root[data-theme="aero"] .podt b{font-weight:700}
-:root[data-theme="aero"] .podt small{color:#244f4e}
-
-/* toast Undo: accent darkened for contrast on the light toast (4.5:1+) */
-:root[data-theme="aero"] .toast-undo{color:#2f6b00;text-decoration:underline;text-underline-offset:3px}
+:root[data-theme="aero"] .track{height:14px;border-radius:7px;background:rgba(0,70,70,.1);box-shadow:inset 0 1px 3px rgba(0,60,60,.3)}
+:root[data-theme="aero"] .track i{border-radius:7px;background:linear-gradient(#e9ff9a,#7fd12a 50%,#3f9a00);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
