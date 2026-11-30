@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="aero" data-motion="full">
+<html lang="en" data-theme="aero" data-scheme="light" data-motion="full">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#063a46">
 <title>Exhale</title>
-<script>/* Before the first paint: set the motion level on <html> (the look is fixed: data-theme="aero"). */
-(function(){var d=document.documentElement,s={},r=false;try{s=(JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{}}catch(e){}
+<script>/* Before the first paint: set the light or dark scheme and the motion level on <html> (the look is fixed:
+   data-theme="aero"). Scheme: the saved choice (set.scheme light / dark), else the phone (Android's night mode via the
+   bridge, else prefers-color-scheme). Must match schemeNow() in the main script. */
+(function(){var d=document.documentElement,s={},r=false,k='light';try{s=(JSON.parse(localStorage.getItem('exhale.v1')||'{}').core||{}).set||{}}catch(e){}
+try{k=s.scheme==='light'||s.scheme==='dark'?s.scheme:window.ExhaleNative&&ExhaleNative.nightMode?(ExhaleNative.nightMode()?'dark':'light'):matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}
+d.dataset.scheme=k;
 try{r=s.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches||!!(window.ExhaleNative&&ExhaleNative.reducedMotion&&ExhaleNative.reducedMotion())}catch(e){}
 d.dataset.motion=r?'reduce':'full'})()</script>
 <!-- the look's component styles; render-blocking, so the first paint is already Aero -->
@@ -745,7 +749,7 @@ function defaultSteps(){return [
  {id:'step3',name:'Step 3',mg:3,options:[3],minDays:14,target:7,skippable:true,note:'3 mg. You can skip this one and go straight to 0 mg.'},
  {id:'step4',name:'Step 4',mg:0,options:[0],minDays:14,target:5,note:'0 mg. You keep the ritual while the nicotine is gone.'},
  {id:'stop',name:'Stop the vape',mg:0,options:[],minDays:0,target:0,final:true,note:'Put the device away. Going back to the vape is fine. Going back to cigarettes is the thing to prevent.'}]}
-function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',motion:'auto',poison:POISON_DEFAULT,cur:'',
+function defaultSet(now){return {quit:now,cpd:20,pack:10,per:20,limP:12,limM:10,vib:true,snd:true,popMode:'auto',scheme:'auto',motion:'auto',poison:POISON_DEFAULT,cur:'',
  lastBackup:0,restored:0,lastOpen:0,safetySeen:0,whatsNew:0,reason:'',remind:false,checkinHour:4,sosHaptics:true}}
 function startEntry(step,mg,start){return {id:'h-'+step+'-'+start,step,mg,pod:'',start,end:0,by:'start',postpones:[],dismissed:[]}}
 function emptyMonth(){const m={u:0,del:[]};for(const t of LISTS)m[t]=[];return m}
@@ -834,7 +838,7 @@ function normalise(st,now){const c=st.core;c.v=SCHEMA;c.u=num(c.u,0);
  set.quit=num(set.quit,now);for(const k of ['cpd','pack','per','limP','limM','lastBackup','restored','lastOpen','safetySeen','whatsNew','checkinHour']){const d=defaultSet(now)[k];set[k]=num(set[k],d)}
  set.cpd=Math.max(1,set.cpd);set.per=Math.max(1,set.per);set.pack=Math.max(0,set.pack);
  for(const k of ['vib','snd','remind','sosHaptics'])set[k]=bool(set[k],defaultSet(now)[k]);
- delete set.theme; /* the look picker is gone (Aero only); an old saved theme is dropped */set.reason=str(set.reason,200);set.motion=oneOf(set.motion,['auto','reduce'],'auto');set.poison=oneOf(set.poison,POISON_CENTRES.map(c=>c.id),POISON_DEFAULT);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
+ delete set.theme; /* the look picker is gone (Aero only); an old saved theme is dropped */set.reason=str(set.reason,200);set.motion=oneOf(set.motion,['auto','reduce'],'auto');set.scheme=oneOf(set.scheme,['auto','light','dark'],'auto');set.poison=oneOf(set.poison,POISON_CENTRES.map(c=>c.id),POISON_DEFAULT);set.popMode=oneOf(set.popMode,['auto','float','notif'],'auto');
  c.prods=(Array.isArray(c.prods)?c.prods:[]).filter(isObj);
  c.prods.forEach((p,i)=>{if(typeof p.id!=='string'||!p.id)p.id='prod-'+i;p.kind=p.kind==='pod'?'pod':'liquid';p.name=str(p.name,60)||(p.kind==='pod'?'Pod':'Liquid');
   p.flav=str(p.flav,40);p.notes=str(p.notes,400);p.pod=str(p.pod,40);p.price=num(p.price,null);p.rate=Math.max(0,Math.min(5,num(p.rate,0)));p.again=!!p.again;
@@ -1495,7 +1499,7 @@ function argb(v){if(!v)return null;try{cssCtx=cssCtx||document.createElement('ca
  let r,g,b,al=1;if(a[0]==='#'){r=parseInt(a.slice(1,3),16);g=parseInt(a.slice(3,5),16);b=parseInt(a.slice(5,7),16)}
  else{const m=a.match(/[\d.]+/g);if(!m||m.length<3)return null;[r,g,b]=m.map(Number);if(m[3]!=null)al=+m[3]}
  const h=n=>Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0').toUpperCase();return '#'+h(al*255)+h(r)+h(g)+h(b)}catch(e){return null}}
-function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(tok(BUBBLE_TOKENS[k]));if(v)c[k]=v}return {theme:'aero',colors:c}}
+function bubblePalette(){const c={};for(const k in BUBBLE_TOKENS){const v=argb(tok(BUBBLE_TOKENS[k]));if(v)c[k]=v}return {theme:'aero',scheme:document.documentElement.dataset.scheme||'light',colors:c}}
 /* ---------- LOOK ENGINE ----------
    Frutiger Aero is the only look. It has three layers:
    1. tokens: :root inline in the stylesheet (colours, gradients, fonts, radii);
@@ -1522,8 +1526,17 @@ function paintSkin(el,sk){const f=sk[el.dataset.skin],host=el.parentElement,w=Ma
 const skinRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>{const m=themeMod(),sk=m&&m.skins||{};for(const e of es){const el=e.target.querySelector(':scope>[data-skin]');if(el){el.dataset.sz='';paintSkin(el,sk)}}}):{observe(){}};
 function themeHook(name,el){const m=themeMod();if(m&&typeof m[name]==='function'){try{m[name](el)}catch(e){}}}
 function applyMotion(){const r=reducedMotion()?'reduce':'full',d=document.documentElement;if(d.dataset.motion===r)return;d.dataset.motion=r;sceneStop();sceneRun()}
-/* Copy the look's colours to everything outside CSS: browser bar, Android bars and bubble. Once at startup;
-   the scene starts after the first render (it reads positions in the app). */
+/* Light or dark (data-scheme on <html>, first set in <head>): the saved choice, else the phone. The dark palette
+   (Aero night) arrives with the round 5 skin as :root[data-scheme="dark"] tokens; until then both look the same. */
+function schemeNow(){const v=st().scheme;if(v==='light'||v==='dark')return v;
+ try{if(NATIVE&&typeof ExhaleNative.nightMode==='function')return ExhaleNative.nightMode()?'dark':'light'}catch(e){}
+ try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
+function applyScheme(){const k=schemeNow(),d=document.documentElement;if(d.dataset.scheme===k)return;d.dataset.scheme=k;FL.pal=null;sceneStop();sceneRun();applyLook()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyScheme())}catch(e){}
+/* the Android app calls this when the phone switches between light and dark */
+window.exhaleScheme=()=>applyScheme();
+/* Copy the look's colours to everything outside CSS: browser bar, Android bars and bubble (with the scheme).
+   At startup and on a scheme change; the scene starts after the first render (it reads positions in the app). */
 function applyLook(){applyMotion();Promise.resolve().then(sceneRun);
  const m=document.querySelector('meta[name=theme-color]');if(m&&tok('bg'))m.content=tok('bg');
  if(NATIVE){try{ExhaleNative.barIcons(tok('bar-icons')||'light')}catch(e){}

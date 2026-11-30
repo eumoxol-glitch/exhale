@@ -28,3 +28,13 @@ setting, or Android's animations off) stops them.
 
 The Android bubble is drawn natively in `BubbleView.kt` (the Aero liquid bubble); the page sends the colours
 from the `--bubble-*` and role tokens at startup (`bubblePalette()`).
+
+## Light and dark
+
+`<html data-scheme="light|dark">` is set before the first paint (the `<head>` script) from `set.scheme`: `auto`
+follows the phone (Android: `ExhaleNative.nightMode()`, and `window.exhaleScheme()` is called when the phone
+switches; web: `prefers-color-scheme`), `light` / `dark` fix it. `schemeNow()` / `applyScheme()` in the main script
+keep it current and resend the bubble palette, which carries `"scheme"` (BubblePalette.night on Android).
+A dark palette goes in a `:root[data-scheme="dark"]` token block next to `:root` in `index.html`, plus scoped
+rules in `aero/theme.css` and a night variant of the scene in `aero/theme.js` (read `data-scheme` in `build()`);
+the scene is rebuilt on a scheme change. Keep component styles on tokens so the dark palette only swaps tokens.

@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Start session: a ring with a start mark. Colours from the main theme (accent and on-accent tokens). -->
+<!-- Start session: the lime gel of the Start button with a play mark (Frutiger Aero). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-    <path android:fillColor="#FFFFB38A" android:pathData="M24,0 A24,24 0 1,0 24.001,0 Z" />
-    <path android:fillColor="#FF24130A" android:pathData="M20,16 L33,24 L20,32 Z" />
+    <path android:pathData="M24,0 A24,24 0 1,0 24.001,0 Z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient android:type="linear" android:startX="24" android:startY="0" android:endX="24" android:endY="48">
+                <item android:offset="0" android:color="#FFF4FFBE" />
+                <item android:offset="0.5" android:color="#FFB6EC3A" />
+                <item android:offset="0.52" android:color="#FF8FD410" />
+                <item android:offset="1" android:color="#FF58A800" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FF0F3300" android:pathData="M20,15 L34,24 L20,33 Z" />
 </vector>

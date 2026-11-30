@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Craving SOS: the breathing circle. Colours from the main theme (calm-deep and calm tokens). -->
+<!-- Craving SOS: water glass with the two waves of the SOS button (Frutiger Aero). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-    <path android:fillColor="#FF2D4F4C" android:pathData="M24,0 A24,24 0 1,0 24.001,0 Z" />
-    <path android:fillColor="#FF8FD6CF" android:fillType="evenOdd"
-        android:pathData="M24,11 A13,13 0 1,0 24.001,11 Z M24,14 A10,10 0 1,1 23.999,14 Z" />
-    <path android:fillColor="#FF8FD6CF" android:pathData="M24,19 A5,5 0 1,0 24.001,19 Z" />
+    <path android:pathData="M24,0 A24,24 0 1,0 24.001,0 Z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient android:type="linear" android:startX="24" android:startY="0" android:endX="24" android:endY="48">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.5" android:color="#FFC8F4FF" />
+                <item android:offset="1" android:color="#FF7FDCEB" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#FF0A8F9A" android:strokeWidth="2.8" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M12,20 C15,17 18,17 21,20 S27,23 30,20 S35,17 36,19 M12,28 C15,25 18,25 21,28 S27,31 30,28 S35,25 36,27" />
 </vector>

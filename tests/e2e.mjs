@@ -397,6 +397,30 @@ await check('motion: phone setting, Android animations off and the app setting a
   await q.context().close();
 });
 
+await check('scheme: follows the phone before the first paint, a saved choice wins, Android night mode, bubble told', async () => {
+  const first = () => window.__first;
+  const init = () => document.addEventListener('DOMContentLoaded', () => { window.__first = document.documentElement.dataset.scheme; });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'dark' });
+  const p = await ctx.newPage(); await p.addInitScript(init); await p.goto(url);
+  assert.equal(await p.evaluate(first), 'dark');
+  await p.emulateMedia({ colorScheme: 'light' });
+  await p.waitForFunction(() => document.documentElement.dataset.scheme === 'light');
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('exhale.v1')); s.core.set.scheme = 'light'; localStorage.setItem('exhale.v1', JSON.stringify(s)); });
+  await p.emulateMedia({ colorScheme: 'dark' });
+  await p.reload();
+  assert.equal(await p.evaluate(first), 'light', 'saved choice wins over the phone');
+  await ctx.close();
+  const q = await page({ fn: () => { window.__night = true; window.ExhaleNative = { insets: () => '{"t":0,"r":0,"b":0,"l":0}', barIcons: () => {}, theme: j => { window.__pal = JSON.parse(j); },
+    canOverlay: () => true, version: () => 'test', saveFile: () => true, session: () => {}, takeQueue: () => '[]', nightMode: () => window.__night };
+    document.addEventListener('DOMContentLoaded', () => { window.__first = document.documentElement.dataset.scheme; }); } });
+  assert.equal(await q.evaluate(first), 'dark', 'Android night mode');
+  await q.waitForFunction(() => window.__pal && window.__pal.scheme === 'dark');
+  await q.evaluate(() => { window.__night = false; window.exhaleScheme(); });
+  assert.equal(await q.evaluate(() => [document.documentElement.dataset.scheme, window.__pal.scheme].join()), 'light,light');
+  assert.deepEqual(q.errs, []);
+  await q.context().close();
+});
+
 await check('help: urgent numbers first, 112, 116 117 and the chosen poison centre as tel: links; back returns', async () => {
   const p = await page();
   await menu(p, 'help');

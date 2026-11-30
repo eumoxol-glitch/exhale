@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -156,6 +157,12 @@ class MainActivity : Activity() {
         if (!pageReady || !::web.isInitialized) return
         pendingShortcut = null
         web.evaluateJavascript("window.exhaleShortcut&&window.exhaleShortcut('$a')", null)
+    }
+
+    /** The phone switched light / dark (uiMode is handled here, so the activity is not recreated): tell the page. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::web.isInitialized) web.evaluateJavascript("window.exhaleScheme&&window.exhaleScheme()", null)
     }
 
     override fun onStart() {
@@ -370,6 +377,11 @@ class Bridge(private val a: MainActivity) {
         Store.setTheme(a, json)
         a.onThemeChanged()
     }
+
+    /** True when the phone is in dark mode (night mode). The page's "Auto" scheme follows it. */
+    @JavascriptInterface
+    fun nightMode(): Boolean =
+        (a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     /** True when Android's animations are off (Developer options or Accessibility, "Remove animations"). */
     @JavascriptInterface

@@ -8,12 +8,13 @@ import org.json.JSONObject
  * window behind the page while it loads. Values are ARGB.
  *
  * The page sends the look's colours through ExhaleNative.theme() (see bubblePalette() in index.html),
- * as {"theme":"aero","colors":{"calm":"#FF1A9E6E",...}}. Every key is optional: a missing or
+ * as {"theme":"aero","scheme":"light","colors":{"calm":"#FF1A9E6E",...}} (scheme: light or dark). Every key is optional: a missing or
  * unreadable colour falls back to DEFAULT, which matches the page's Frutiger Aero tokens,
  * so the bubble works before the page has ever sent a palette, and with older pages.
  */
 data class BubblePalette(
     val theme: String,
+    val night: Boolean = false, // the page's scheme is dark (Aero night); BubbleView gets a night palette with round 5
     val calm: Int,       // --calm: rim while plenty of puffs are left, "drawing" label
     val accent: Int,     // --accent: rim when 20% or less is left; notification tint
     val alert: Int,      // --alert: rim at the limit
@@ -82,6 +83,7 @@ data class BubblePalette(
             val d = DEFAULT
             return BubblePalette(
                 theme = d.theme,
+                night = o.optString("scheme", "light") == "dark",
                 calm = col("calm", d.calm),
                 accent = col("accent", d.accent),
                 alert = col("alert", d.alert),

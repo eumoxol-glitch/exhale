@@ -676,3 +676,12 @@ test('stats: the day starts at the check-in hour for weekdays; bands; a tie give
   assert.equal(t.weekday[5], 4, 'midnight day start: all Saturday');
   deq(C.BANDS.map(b => b[0]), ['morning', 'midday', 'afternoon', 'evening', 'night']);
 });
+
+test('scheme setting: auto by default, only auto / light / dark kept', () => {
+  const st = state();
+  assert.equal(st.core.set.scheme, 'auto');
+  for (const [v, want] of [['dark', 'dark'], ['light', 'light'], ['night', 'auto'], [null, 'auto']]) {
+    const x = JSON.parse(json(st)); x.core.set.scheme = v;
+    assert.equal(C.migrate(x, D(2026, 11, 30)).core.set.scheme, want);
+  }
+});

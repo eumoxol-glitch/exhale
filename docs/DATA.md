@@ -66,6 +66,7 @@ shape: `core.set`, `core.plan.phases` (week-based), `core.prods` and month lists
 | `limP`, `limM` | 12, 10 | session soft guide: puffs, minutes (advisory, never a cap) |
 | `vib`, `snd`, `sosHaptics` | true | feedback |
 | `popMode` | `auto` | web pop-out counter style |
+| `scheme` | `auto` | light or dark: `auto` follows the phone (Android night mode, or `prefers-color-scheme` on the web); `light` / `dark` fix it. Applied before the first paint as `data-scheme` on `<html>`. No setting row yet: the dark palette comes with the round 5 skin |
 | `motion` | `auto` | `auto` follows the phone; `reduce` = the app's "Less motion" |
 | `poison` | `bonn` | poison centre shown in Guide > Urgent help (ids in `POISON_CENTRES`) |
 | `cur` | first liquid | liquid in use |
