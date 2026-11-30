@@ -547,6 +547,15 @@ await check('today: 4 things, pod chip, Log something sheet (slide, hold, said n
   await p.click('#sheet [data-act=closeSheet] >> nth=-1');
   // no coloured status dots anywhere on Today
   assert.equal(await p.locator('main .dot, header .dot').count(), 0);
+  // narrow phones: Start session stays on one line; the chip keeps the resistance, the name stays in aria-label
+  await p.setViewportSize({ width: 360, height: 760 });
+  assert.equal(await p.isVisible('.podchip .pn'), false);
+  assert.match(await p.getAttribute('.podchip', 'aria-label'), /Citrus/);
+  assert.ok(await p.evaluate(() => { const t = document.querySelector('.start .t'), r = document.createRange(); r.selectNodeContents(t); return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size === 1; }), 'one line');
+  assert.equal(await p.isVisible('.logrow small'), true);
+  await p.setViewportSize({ width: 320, height: 700 });
+  assert.equal(await p.isVisible('.logrow small'), false);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 320), 'no horizontal overflow');
   assert.deepEqual(p.errs, []);
   await p.context().close();
 });
@@ -588,14 +597,21 @@ await check('round 3 sheets: slip count and steps, plan after a session, SOS kin
   await p.click('#sheet [data-act=closeSheet]');
   const [c] = list(await store(p), 'c');
   assert.equal(c.outcome, 'passed'); assert.equal(c.trigger, 'Coffee'); assert.equal(c.kind, null);
+  // "Have a session instead" starts the session at once, no reason sheet (the session's end asks); Undo removes both
   await p.click('[data-act=sos]');
   await p.click('#sos [data-act=sosEnd][data-ok="0"]');
-  await p.click('#sheet [data-act=closeSheet]');
-  assert.equal(list(await store(p), 'c')[1].trigger, '', 'skip leaves no reason');
+  assert.equal(await p.locator('#pad').count(), 1, 'session started');
+  assert.equal(await p.locator('#sheetbg.open').count(), 0, 'no reason sheet');
+  assert.match(await p.textContent('#toast'), /Session started\. Put it away after\./);
+  assert.equal(list(await store(p), 'c')[1].outcome, 'session');
+  await p.click('#toast [data-act=undo]');
+  assert.equal(list(await store(p), 'c').length, 1, 'SOS record removed');
+  assert.equal(await p.locator('#pad').count(), 0, 'session removed');
+  assert.equal(await p.evaluate(() => localStorage.getItem('exhale.active')), null);
   await p.click('[data-act=sos]');
   await p.click('#sos [data-act=sosHelp]');
   assert.equal(await p.getAttribute('main section', 'data-screen'), 'help');
-  assert.equal(list(await store(p), 'c')[2].outcome, 'closed');
+  assert.equal(list(await store(p), 'c').at(-1).outcome, 'closed');
   // refill sheet with an amount
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'refillSheet'; b.id = 'rfTest'; document.body.appendChild(b); });
   await p.click('#rfTest');
@@ -664,6 +680,7 @@ await check('stats: reasons per kind with Smoked badge, bands and busiest day, t
   await p.click('[data-act=statsK][data-v=x]');
   assert.deepEqual(await rows(), ['Alcohol', 'With smokers']);
   assert.match(await p.textContent('main'), /1 of 1 when the vape was empty or not with you/);
+  assert.doesNotMatch(await p.textContent('main'), /Busiest day/, 'not for a single item');
   await p.click('[data-act=statsK][data-v=n]');
   assert.deepEqual(await rows(), ['Stress']);
   await p.click('[data-act=statsK][data-v=s]');

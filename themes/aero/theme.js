@@ -159,8 +159,8 @@
     bottle: l => bottle(flavourColour(l)),
     skins: {
       // night: about 15 to 20% less glare on the Start gel's highlight (UX review); the gel stays lime
-      // night: the milky centre stays bright behind the number; only the top highlight is dimmed (final round 5 notes)
-      orb: (w, h) => dark() ? dewOrb(w, h, true).replace('<stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/>', '<stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>') : dewOrb(w, h, true),
+      // night: the milky centre a little brighter behind the number (.86/.7); only the top highlight is dimmed (final round 5)
+      orb: (w, h) => dark() ? dewOrb(w, h, true).replace('<stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/>', '<stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>').replace('<stop offset="0" stop-color="#ffffff" stop-opacity=".78"/><stop offset=".55" stop-color="#f2fff6" stop-opacity=".6"/>', '<stop offset="0" stop-color="#ffffff" stop-opacity=".86"/><stop offset=".55" stop-color="#f2fff6" stop-opacity=".7"/>') : dewOrb(w, h, true),
       start: (w, h) => dark() ? gel(w, h, 30, LIME).replace(/(V[\d.]+C[^"]+Z" fill="url\(#[^)]+g\)" opacity=")\.75/, '$1.55').replace('stop-color="#f4ffbe"', 'stop-color="#dcf2a0"') : gel(w, h, 30, LIME),
       btnp: (w, h) => gel(w, h, h / 2, LIME),
       knob: (w, h) => gel(w, h, h / 2, LIME),

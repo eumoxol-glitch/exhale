@@ -228,7 +228,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
  --bar:#4fa800;--bar2:#3a8a00;--trk:rgba(0,60,60,.13);--chip-ink:#0a3550;--chip-b:#1d5400;
  --chipbg:linear-gradient(rgba(255,255,255,.92),rgba(232,247,255,.82));--chip-edge:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.95),0 3px 12px rgba(0,50,110,.22)}
 :root[data-scheme="dark"]{color-scheme:dark;--ink:#eafff8;--ink-soft:#d0efe7;--ink-muted:#b4dcd3;--hair:rgba(160,255,230,.16);--etch:rgba(0,0,0,.35);
- --read1:rgba(8,36,52,.86);--read2:rgba(4,22,36,.84);--readEdge:rgba(150,255,225,.45);--bar:#8fe01a;--bar2:#b6ff3a;--trk:rgba(160,255,230,.13);
+ --read1:rgba(8,30,50,.86);--read2:rgba(4,18,34,.84);--readEdge:rgba(150,255,225,.45);--bar:#8fe01a;--bar2:#b6ff3a;--trk:rgba(160,255,230,.13);
  --chip-ink:#e8fff6;--chip-b:#e4ff9e;--chipbg:linear-gradient(rgba(6,30,46,.7),rgba(2,20,32,.8));--chip-edge:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12);
  --bg:#060c22;--line:rgba(160,255,230,.18);--line-2:rgba(160,255,230,.3);--surface-1:rgba(8,36,52,.82);--surface-2:rgba(20,52,68,.9);--surface-3:rgba(40,80,96,.9);
  --surface-sheet:rgba(10,42,58,.95);--surface-toast:rgba(10,42,58,.96);--backdrop:rgba(0,8,14,.6);--ok:#8fe86a;--wait:#ffd27a;--no:#ff8a80;--alert-ink:#ffb3a6}
@@ -308,6 +308,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-
 .podchip{position:relative;z-index:2;flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:2px 14px 0 16px;border-radius:22px;font-weight:600;font-size:16px;color:#143400;
  background:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.7),0 1px 3px rgba(40,90,0,.25)}
 .podchip b{font-weight:700}
+/* narrow phones: Start session stays on one line (the chip keeps the resistance; the name stays in aria-label) */
+@media (max-width:379px){.podchip .pn{display:none}.podchip{padding:2px 12px 0 14px}}
+@media (max-width:339px){.logrow small{display:none}.logrow .chev{margin-left:auto}}
 .sos{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:64px;padding:0 20px;border-radius:32px;color:#03363e;font-weight:700;font-size:21px}
 .sos .chev{margin-left:auto;color:#2f6f70}
 .logrow{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:2px 10px 0 12px;color:var(--ink);font-weight:600;font-size:17px;border-top:1px solid var(--hair);text-align:left}
@@ -423,6 +426,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-
 .lrow+.lrow,.gr+.gr{box-shadow:inset 0 1px 0 var(--hair),inset 0 2px 0 var(--etch)}
 .grp:not(.flat) .lrow{margin:0 -16px;width:calc(100% + 32px)}
 .grp:not(.flat) h2+.lrow{box-shadow:inset 0 1px 0 var(--hair),inset 0 2px 0 var(--etch)}
+.lrow:not(button){padding-right:38px}
 .lrow .d,.gr .v{margin-left:auto;color:var(--ink-muted);font-weight:400;font-size:16px;text-align:right}
 .lrow .chev,.gr .chev{color:var(--ink-muted)}
 .lrow .d+.chev,.gr .v+.chev{margin-left:0}
@@ -1421,7 +1425,7 @@ const ICON_X='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"
 const ICON_WAVES='<svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M2 6c3-3 5-3 8 0s5 3 8 0 5-3 6-1M2 14c3-3 5-3 8 0s5 3 8 0 5-3 6-1" stroke="#0a8f9a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
 const ICON_SWAP='<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 4h12l-3-3M15 10H3l3 3" stroke="#143400" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* "Citrus 0.6": a liquid's name and its pod's resistance */
-function podName(l){const pd=prod(l.podId),o=pd&&pd.ohm!=null?pd.ohm:C.parseOhm(l.pod);return esc(l.name)+(o!=null?' <b>'+esc(String(o))+'</b>':'')}
+function podName(l){const pd=prod(l.podId),o=pd&&pd.ohm!=null?pd.ohm:C.parseOhm(l.pod);return (o!=null?'<span class="pn">'+esc(l.name)+'</span> <b>'+esc(String(o))+'</b>':esc(l.name))}
 /* Daily check-in about yesterday (the day starts at the check-in hour): a prompt row on Today until saved or
    "Not now" (for the rest of the day); not during a session, and not before the quit date. */
 const CK_LATER='exhale.ckLater';
@@ -1533,7 +1537,7 @@ function rStats(){const now=Date.now(),x=C.stats(S,now,statsP),k=statsK,g=k==='s
   (foot.length?'<p class="pfoot">'+foot.join(' · ')+'</p>':'')+
   (k==='x'&&x.slips.hadVape.answered?'<p class="pfoot">'+x.slips.hadVape.without+' of '+x.slips.hadVape.answered+' when the vape was empty or not with you.</p>':'')+'</section>';
  const t=g.time,timed=sum(Object.values(t.bands)),bmax=Math.max(...Object.values(t.bands));
- const whenHtml='<section class="grp"><div class="shead"><h2>When</h2>'+(t.busiestDay!=null?'<span class="r">Busiest day: '+WEEKDAYS[t.busiestDay]+'</span>':'')+'</div>'+
+ const whenHtml='<section class="grp"><div class="shead"><h2>When</h2>'+(t.busiestDay!=null&&sum(t.weekday)>=5?'<span class="r">Busiest day: '+WEEKDAYS[t.busiestDay]+'</span>':'')+'</div>'+
   (timed?'<div class="bars">'+barRows(C.BANDS.map(([b])=>[BAND_NAMES[b][0]+'<small>'+BAND_NAMES[b][1]+'</small>',t.bands[b]]),bmax)+'</div>':'<p class="empty">Nothing with a time '+(wk?'this week':'yet')+'.</p>')+
   (t.unknownTime?'<p class="pfoot">'+plural(t.unknownTime,'cigarette')+' with no time.</p>':'')+'</section>';
  const f=C.smokeFreeSummary(S,now),strip=C.dayStrip(S,now,wk?7:28),tk=dk(now),cw=x.cigarettes;
@@ -1933,7 +1937,7 @@ function rHelp(){const g=poisonCentre(),gn='Giftnotruf '+esc(g.short?g.short+' (
  return PANEL(CARD(KICK('Urgent numbers')+CALL('Swallowed e-liquid?',gn+(g.h24?', 24 h, free':''),g.tel)+CALL('Emergency','','112')+CALL('Out-of-hours doctor','free, day and night','116 117')+
   ROW('What to do in an emergency','','urgentSheet')+ROW('Poison centre region',esc(g.name),'poisonSheet'))+
  CARD(KICK('Support in Germany')+'<p class="p">BIÖG Rauchfrei-Telefon, free, in German</p><p class="tel">0800 8 31 31 31</p><p class="p m">Mon to Thu 10 to 22, Fri to Sun 10 to 18. If no one answers, check the website for current hours.</p>'+
-  '<div style="margin-top:12px"><a class="btnp" href="tel:08008313131" style="display:grid;place-items:center;text-decoration:none"><div class="skin" data-skin="btnp"></div><span class="lay">Call the quit line</span></a></div>'+
+  '<div style="margin-top:12px"><a class="btns" href="tel:08008313131" style="display:grid;place-items:center;text-decoration:none"><div class="skin" data-skin="btns"></div><span class="lay">Call the quit line</span></a></div>'+
   '<div style="margin-top:10px"><a class="rowl" href="https://www.rauchfrei-info.de" style="color:inherit;text-decoration:none">rauchfrei-info.de<span class="v">German</span>'+ICON_CHEV+'</a>'+
   '<a class="rowl" href="https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/vaping-to-quit-smoking/how-to-quit-vaping/" style="color:inherit;text-decoration:none">NHS: how to quit vaping<span class="v">English</span>'+ICON_CHEV+'</a></div>'+
   '<p class="p m" style="margin-top:8px">Your Krankenkasse may pay for a certified course (§20 SGB V).</p>')+
@@ -2123,8 +2127,11 @@ const ACT={
  range:b=>{chartRange=+b.dataset.v;trendsSheet()},metric:b=>{chartMetric=b.dataset.v;trendsSheet()},
  sos:()=>sosOpen(),sosClose:()=>{if($('#sos').classList.contains('open'))save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose()},
  sosHelp:()=>{save([mk(C.logSos(S,Date.now(),{outcome:'closed'}).t)]);sosClose();setTab('help')},
- sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session'});save([mk(c.t)]);sosClose();render();
-  toast(ok?'Craving beaten. That one counts.':'Logged. Make it a proper session and put it away after.',0,undoAdd('c',c));if(ok)tone([659,784],.35);reasonSheet('c',c.id,ok?'It passed. What set it off?':'What set it off?')},
+ sosEnd:b=>{const ok=b.dataset.ok==='1',c=C.logSos(S,Date.now(),{outcome:ok?'passed':'session'});save([mk(c.t)]);sosClose();
+  if(ok){render();toast('Craving beaten. That one counts.',0,undoAdd('c',c));tone([659,784],.35);reasonSheet('c',c.id,'It passed. What set it off?');return}
+  /* "Have a session instead" starts it at once; the session's own end sheet asks what set it off, so not here */
+  const had=!!A;if(!had){tab='today';startSession()}else render();
+  toast(had?'Logged. Finish this session and put it away after.':'Session started. Put it away after.',0,()=>{undoAdd('c',c)();if(!had&&A&&!A.puffs.length){A=null;persistA();try{wl&&wl.release&&wl.release()}catch(e){}}render()})},
  limitEnd:async()=>{$('#limit').classList.remove('open');await popEnd();endSession()},
  limitSnooze:()=>{$('#limit').classList.remove('open');if(A){A.alerted=false;A.snooze=A.puffs.length+3;A.snoozeT=Date.now()+120000;persistA()}},
  toggleChip:b=>toggle(b),
